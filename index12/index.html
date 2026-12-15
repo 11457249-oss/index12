@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>語法點示意圖與全程度教學簡報生成器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+        .panel-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
+        }
+        .spinner {
+            border: 3px solid rgba(79, 70, 229, 0.15);
+            border-top-color: #4F46E5;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* 投影片全螢幕模式樣式 */
+        .slide-fullscreen {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 50 !important;
+            background: rgba(15, 23, 42, 0.92) !important;
+            backdrop-filter: blur(8px);
+            display: flex !important;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem !important;
+            border-radius: 0 !important;
+            border: none !important;
+        }
+        .slide-fullscreen .slide-stage-wrapper {
+            width: 100%;
+            max-width: 1040px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="presentation" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">語法點示意圖與教學簡報生成器</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">AI 視覺化評估 · 即時繪製示意圖 · 全程度華語教學簡報與提示詞產出</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2.5">
+                <button onclick="copyFullReport()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold rounded-xl transition flex items-center gap-2 shadow-sm">
+                    <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                    <span>複製完整作業報告</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 全域提示訊息 Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm">
+        <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">操作成功</span>
+    </div>
+
+    <!-- 主工作區：雙欄響應式排版 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+        <!-- 左側面板：自由輸入與控制區 (佔 5 欄) -->
+        <section class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+            <div class="panel-card rounded-2xl p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                        </span>
+                        輸入語法點、例句與程度
+                    </h2>
+                    <button onclick="clearInputs()" class="text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1 transition">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 清空重填
+                    </button>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- 1. 目標語法點自由輸入 -->
+                    <div>
+                        <label for="grammar-input" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            1. 目標語法點 <span class="text-slate-400 font-normal">（可自由打字或點選下方標籤帶入）</span>
+                        </label>
+                        <input type="text" id="grammar-input" value="介詞與方向：從……往……" placeholder="例如：從……往……、把……放在……"
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+
+                        <!-- 《當代》第二冊 1-5 課快速語法標籤 -->
+                        <div class="mt-2.5">
+                            <span class="text-[11px] font-medium text-slate-400 block mb-1.5">《當代》第二冊 1～5 課快速標籤：</span>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="fillGrammarTag('介詞與方向：從……往……')" class="px-2.5 py-1 text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium rounded-lg transition">從……往……</button>
+                                <button type="button" onclick="fillGrammarTag('處置句：把……放在／放進……')" class="px-2.5 py-1 text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium rounded-lg transition">把……放在……</button>
+                                <button type="button" onclick="fillGrammarTag('進行貌：正在 + V')" class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition">正在</button>
+                                <button type="button" onclick="fillGrammarTag('狀態評估：看起來')" class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition">看起來</button>
+                                <button type="button" onclick="fillGrammarTag('持續貌：V + 著')" class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition">V 著</button>
+                                <button type="button" onclick="fillGrammarTag('轉折句：雖然……但是……')" class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition">雖然……但是……</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. 教學例句自由輸入 -->
+                    <div>
+                        <label for="sentence-input" class="block text-xs font-bold text-slate-700 mb-1.5">
+                            2. 教學例句 <span class="text-slate-400 font-normal">（輸入你想測試或製作簡報的句子）</span>
+                        </label>
+                        <textarea id="sentence-input" rows="2" placeholder="請在此輸入完整例句，AI 會自動判斷視覺化適合度並生成教學簡報..."
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition leading-relaxed">請你從捷運站出口往右邊走，就會看到那家咖啡廳了。</textarea>
+
+                        <!-- 快速測試範例按鈕 -->
+                        <div class="mt-2.5 space-y-1.5">
+                            <span class="text-[11px] font-medium text-slate-400 block">點擊快速測試範例（含正反對照）：</span>
+                            <div class="grid grid-cols-1 gap-1.5">
+                                <button type="button" onclick="applyQuickSample('介詞與方向：從……往……', '請你從捷運站出口往右邊走，就會看到那家咖啡廳了。')"
+                                    class="text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 transition flex items-center justify-between">
+                                    <span class="text-xs text-slate-700 truncate pr-2">📍 「請你從捷運站出口往右邊走，就會看到那家咖啡廳了。」</span>
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 flex-shrink-0">空間方向</span>
+                                </button>
+                                <button type="button" onclick="applyQuickSample('處置句：把……放在／放進……', '下課以前，請同學把中文課本放進書包裡。')"
+                                    class="text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 transition flex items-center justify-between">
+                                    <span class="text-xs text-slate-700 truncate pr-2">🎒 「下課以前，請同學把中文課本放進書包裡。」</span>
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 flex-shrink-0">具象動作</span>
+                                </button>
+                                <button type="button" onclick="applyQuickSample('轉折句：雖然……但是……', '雖然今天下雨，但是他還是來了。')"
+                                    class="text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-amber-300 hover:bg-amber-50/40 transition flex items-center justify-between">
+                                    <span class="text-xs text-slate-700 truncate pr-2">🌧️ 「雖然今天下雨，但是他還是來了。」</span>
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-700 flex-shrink-0">抽象反例</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. 學習者程度選擇器 -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">
+                            3. 目標學習者程度 <span class="text-slate-400 font-normal">（影響簡報分級重點與提示詞）</span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-2" id="level-selector">
+                            <button type="button" data-level="全程度通用（初／中／高級分級）" onclick="selectLevel(this)"
+                                class="level-btn px-3 py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-indigo-900 text-xs font-bold text-left transition flex items-center justify-between">
+                                <span>🌐 全程度通用分級</span>
+                                <i data-lucide="check" class="w-3.5 h-3.5 text-indigo-600"></i>
+                            </button>
+                            <button type="button" data-level="初級（Novice / A1-A2）" onclick="selectLevel(this)"
+                                class="level-btn px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium text-left transition flex items-center justify-between">
+                                <span>🌱 初級（A1-A2）</span>
+                            </button>
+                            <button type="button" data-level="中級（Intermediate / B1-B2）" onclick="selectLevel(this)"
+                                class="level-btn px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium text-left transition flex items-center justify-between">
+                                <span>🧭 中級（B1-B2）</span>
+                            </button>
+                            <button type="button" data-level="高級（Advanced / C1+）" onclick="selectLevel(this)"
+                                class="level-btn px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium text-left transition flex items-center justify-between">
+                                <span>👑 高級（C1+）</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 主行動按鈕 -->
+                    <button id="main-submit-btn" onclick="analyzeAndGenerateAll()"
+                        class="w-full py-3.5 px-5 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>分析並生成示意圖與教學簡報</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右側工作台：區塊 A（視覺化與示意圖）、區塊 B（6頁互動簡報）、區塊 C（完整提示詞） (佔 7 欄) -->
+        <section class="lg:col-span-7 space-y-6">
+
+            <!-- ================= 區塊 A：AI 視覺化適合度判斷 & 示意圖畫布 ================= -->
+            <div class="panel-card rounded-2xl p-6 space-y-5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                        </span>
+                        區塊 A｜AI 視覺化評估與示意圖生成
+                    </h2>
+                    <span id="status-pill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600">已載入預設範例</span>
+                </div>
+
+                <!-- 判斷結果卡片 -->
+                <div id="judgment-card" class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 transition-all">
+                    <div class="flex items-start gap-3">
+                        <div id="judgment-badge-icon" class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <i data-lucide="video" class="w-5 h-5"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h3 id="judgment-title" class="font-bold text-indigo-950 text-sm sm:text-base">🎬 建議生成動態影片（亦可繪製關鍵示意圖）</h3>
+                            <p id="judgment-reason" class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">
+                                例句包含明確的起點（捷運站出口）、方向（往右邊）與終點（咖啡廳），非常適合透過動態影片或附帶方向箭頭的街景插圖呈現空間位移。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 英文 AI 繪圖 Prompt 輸出區 -->
+                <div id="prompt-output-area" class="space-y-3">
+                    <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                        <div class="text-xs font-bold text-emerald-800 flex items-center gap-1.5 mb-1">
+                            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                            <span>中文畫面設計與實地取景說明</span>
+                        </div>
+                        <p id="chinese-scene-desc" class="text-xs sm:text-sm text-emerald-900 leading-relaxed">
+                            等距視角街景插畫：一位旅人站在台北捷運站出口前，地面上有清楚的橘色發光箭頭從出口指向右側街角的溫馨咖啡廳，學生一眼就能看懂「從起點往某方向移動」。
+                        </p>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i data-lucide="terminal" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                英文 AI 繪圖 / 影片 Prompt
+                            </span>
+                            <button onclick="copyImagePromptOnly()" class="px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition flex items-center gap-1">
+                                <i data-lucide="copy" class="w-3 h-3"></i>
+                                <span>複製繪圖 Prompt</span>
+                            </button>
+                        </div>
+                        <div id="english-prompt-box" class="p-3.5 bg-slate-900 text-slate-100 rounded-xl text-xs font-mono leading-relaxed select-all break-words">Educational illustration for Chinese language learning, isometric city street view. A young traveler stands at a Taipei MRT station exit, looking at a clear glowing orange directional arrow pointing from the exit toward a cozy cafe on the right side of the street. Clean flat vector art style, bright daylight, clear visual storytelling, no text.</div>
+                    </div>
+                </div>
+
+                <!-- 圖片畫布容器 -->
+                <div class="pt-1">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-700">即時 AI 教學示意圖畫布</span>
+                        <button id="generate-img-btn" onclick="triggerImageGeneration()" class="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                            <span>立即繪製 / 重新生成圖片</span>
+                        </button>
+                    </div>
+
+                    <div class="relative rounded-2xl bg-slate-50 border-2 border-dashed border-slate-200 min-h-[240px] flex flex-col items-center justify-center p-4 overflow-hidden">
+                        <!-- 初始空狀態 -->
+                        <div id="canvas-empty-state" class="text-center max-w-sm py-4">
+                            <div class="w-11 h-11 rounded-2xl bg-white border border-slate-200 text-indigo-500 flex items-center justify-center mx-auto mb-2.5 shadow-sm">
+                                <i data-lucide="image-plus" class="w-5 h-5"></i>
+                            </div>
+                            <p class="text-sm font-bold text-slate-700">點擊「分析並生成示意圖與教學簡報」或上方繪製按鈕</p>
+                            <p class="text-xs text-slate-500 mt-1">AI 將自動依據上方的英文 Prompt 繪製 16:9 教學插圖（並同步嵌入簡報第 2 頁）。</p>
+                        </div>
+
+                        <!-- 不適合視覺化時的提示狀態 -->
+                        <div id="canvas-unsuitable-state" class="hidden text-center max-w-md py-4">
+                            <div class="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 flex items-center justify-center mx-auto mb-2.5">
+                                <i data-lucide="image-off" class="w-5 h-5"></i>
+                            </div>
+                            <p class="text-sm font-bold text-rose-900">此例句語意較抽象，不建議生成單一示意圖</p>
+                            <p class="text-xs text-rose-700 mt-1 leading-relaxed">右側下方已為您改用「邏輯結構與分級對話簡報」呈現此語法點！</p>
+                        </div>
+
+                        <!-- 繪圖載入中動畫 -->
+                        <div id="canvas-loading-state" class="hidden flex-col items-center justify-center text-center py-8">
+                            <div class="spinner mb-3"></div>
+                            <p class="text-sm font-bold text-indigo-700">AI 正在繪製專屬教學示意圖...</p>
+                            <p class="text-xs text-slate-500 mt-1">請稍候約 5～10 秒，完成後將自動同步至教學簡報</p>
+                        </div>
+
+                        <!-- 繪圖失敗重試狀態 -->
+                        <div id="canvas-error-state" class="hidden text-center max-w-sm py-4">
+                            <div class="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto mb-2.5">
+                                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                            </div>
+                            <p class="text-sm font-bold text-slate-800">圖像生成服務暫時忙碌</p>
+                            <p class="text-xs text-slate-500 mt-1 mb-3">您可以點擊「立即繪製」重試，或複製上方英文 Prompt 到其他工具使用。</p>
+                        </div>
+
+                        <!-- 成功生成的圖片 -->
+                        <img id="result-image" src="" alt="AI 生成的語法點教學示意圖" class="hidden w-full max-h-[340px] object-contain rounded-xl shadow-sm bg-white">
+                    </div>
+
+                    <!-- 圖片下方操作列 -->
+                    <div id="image-footer-bar" class="hidden mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <span id="image-sentence-label" class="text-xs font-medium text-slate-500 truncate max-w-xs sm:max-w-md"></span>
+                        <a id="download-btn" href="#" download="grammar_illustration.png"
+                            class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>下載示意圖</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= 區塊 B：全程度華語教學簡報預覽器（6 頁互動投影片） ================= -->
+            <div id="slides-panel" class="panel-card rounded-2xl p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
+                            <i data-lucide="monitor-play" class="w-3.5 h-3.5"></i>
+                        </span>
+                        區塊 B｜全程度華語教學簡報預覽器（6 頁互動式）
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button onclick="copySlidesOutline()" class="px-2.5 py-1.5 text-xs font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-lg transition flex items-center gap-1">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>複製 6 頁簡報講稿</span>
+                        </button>
+                        <button onclick="toggleFullscreenSlides()" id="fullscreen-btn" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition flex items-center gap-1">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                            <span>全螢幕放映</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 投影片舞台容器 (16:9 比例質感卡片) -->
+                <div class="slide-stage-wrapper space-y-3">
+                    <div id="slide-stage" class="w-full aspect-video rounded-2xl border border-slate-200 shadow-inner overflow-hidden relative flex flex-col justify-between transition-all">
+                        <!-- 動態渲染目前頁面的簡報內容 -->
+                    </div>
+
+                    <!-- 簡報控制列：上一頁 / 頁碼縮圖按鈕 / 下一頁 -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <button onclick="prevSlide()" class="px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            <span>上一頁</span>
+                        </button>
+
+                        <!-- 6 頁快速切換膠囊按鈕 -->
+                        <div id="slide-dots-bar" class="flex items-center gap-1.5 overflow-x-auto py-1">
+                            <!-- JS 動態生成 1~6 頁按鈕 -->
+                        </div>
+
+                        <button onclick="nextSlide()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                            <span>下一頁</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= 區塊 C：完整系統提示詞（Prompt）展示與複製區 ================= -->
+            <div class="panel-card rounded-2xl p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+                            </span>
+                            區塊 C｜完整系統提示詞（Prompt）展示與複製區
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">已自動帶入您上方的語法點、例句與程度設定，可直接貼給任何 LLM（Gemini / ChatGPT）使用或交作業</p>
+                    </div>
+                    <button onclick="copyMasterSystemPrompt()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>一鍵複製完整提示詞</span>
+                    </button>
+                </div>
+
+                <div class="relative">
+                    <pre id="master-system-prompt-box" class="p-4 bg-slate-900 text-slate-100 rounded-xl text-xs font-mono leading-relaxed whitespace-pre-wrap break-words max-h-[360px] overflow-y-auto select-all border border-slate-800"></pre>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        const apiKey = ""; // 執行環境自動注入
+
+        // 全域狀態管理
+        let appState = {
+            grammar: "介詞與方向：從……往……",
+            sentence: "請你從捷運站出口往右邊走，就會看到那家咖啡廳了。",
+            targetLevel: "全程度通用（初／中／高級分級）",
+            suitable: true,
+            verdictType: "video",
+            verdictLabel: "🎬 建議生成動態影片（亦可繪製關鍵示意圖）",
+            reason: "例句包含明確的起點（捷運站出口）、方向（往右邊）與終點（咖啡廳），非常適合透過動態影片或附帶方向箭頭的街景插圖呈現空間位移。",
+            chineseScene: "等距視角街景插畫：一位旅人站在台北捷運站出口前，地面上有清楚的橘色發光箭頭從出口指向右側街角的溫馨咖啡廳，學生一眼就能看懂「從起點往某方向移動」。",
+            englishPrompt: "Educational illustration for Chinese language learning, isometric city street view. A young traveler stands at a Taipei MRT station exit, looking at a clear glowing orange directional arrow pointing from the exit toward a cozy cafe on the right side of the street. Clean flat vector art style, bright daylight, clear visual storytelling, no text.",
+            generatedImageUrl: "",
+            currentSlideIndex: 0,
+            isFullscreen: false,
+            slidesData: {
+                coreMeaning: "表示動作或移動的起點（從）以及朝向的方位（往）。",
+                guidingQuestion: "請看這張圖：這位同學現在站在哪裡？他要往哪個方向走？",
+                formulaParts: ["主語", "從 ＋ 起點", "往 ＋ 方向", "動詞（走／開／看）"],
+                beginnerExample: "請從學校門口往左邊走。",
+                beginnerPinyin: "Qǐng cóng xuéxiào ménkǒu wǎng zuǒbiān zǒu.",
+                intermediateDialogueA: "A：請問圖書館怎麼走？",
+                intermediateDialogueB: "B：你從這裡往前走兩分鐘，再往右轉就到了。",
+                advancedExample: "隨著都市發展，商業重心逐漸從舊城區往新興重劃區轉移。",
+                correctSentence: "⭕ 他從一樓往樓上跑。",
+                errorSentence: "❌ 他往樓上從一樓跑。（「從＋起點」通常置於「往＋方向」之前）",
+                errorTip: "提醒學生中文空間移動的順序習慣：先說「出發點（從）」，再說「朝向（往）」。",
+                classroomTask: "【3 分鐘校園指路挑戰】兩人一組，A 說出校園任一地點（如：捷運站、超商），B 必須用「從……往……」引導對方走到教室！"
+            }
+        };
+
+        const slideTitles = [
+            "1. 封面頁",
+            "2. 情境導入",
+            "3. 結構公式",
+            "4. 全程度例句",
+            "5. 常見偏誤",
+            "6. 課堂任務"
+        ];
+
+        // 初始化頁面
+        document.addEventListener("DOMContentLoaded", () => {
+            renderSlideStage();
+            updateMasterSystemPrompt();
+            lucide.createIcons();
+        });
+
+        // 選擇學習者程度
+        function selectLevel(btnEl) {
+            const levelText = btnEl.getAttribute("data-level");
+            appState.targetLevel = levelText;
+
+            document.querySelectorAll(".level-btn").forEach(btn => {
+                btn.className = "level-btn px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium text-left transition flex items-center justify-between";
+                const icon = btn.querySelector("svg, i");
+                if (icon) icon.remove();
+            });
+
+            btnEl.className = "level-btn px-3 py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 text-indigo-900 text-xs font-bold text-left transition flex items-center justify-between";
+            btnEl.innerHTML += `<i data-lucide="check" class="w-3.5 h-3.5 text-indigo-600"></i>`;
+
+            renderSlideStage();
+            updateMasterSystemPrompt();
+            lucide.createIcons();
+            showToast(`已切換目標程度為「${levelText}」`);
+        }
+
+        // 帶入語法標籤
+        function fillGrammarTag(tagText) {
+            const input = document.getElementById("grammar-input");
+            input.value = tagText;
+            appState.grammar = tagText;
+            updateMasterSystemPrompt();
+            input.focus();
+            showToast(`已帶入語法點「${tagText}」`);
+        }
+
+        // 快速帶入範例
+        function applyQuickSample(grammar, sentence) {
+            document.getElementById("grammar-input").value = grammar;
+            document.getElementById("sentence-input").value = sentence;
+            appState.grammar = grammar;
+            appState.sentence = sentence;
+            updateMasterSystemPrompt();
+            showToast("已帶入範例，點擊「分析並生成示意圖與教學簡報」即可全自動產出！");
+        }
+
+        // 清空輸入框
+        function clearInputs() {
+            document.getElementById("grammar-input").value = "";
+            document.getElementById("sentence-input").value = "";
+            document.getElementById("grammar-input").focus();
+            showToast("已清空輸入欄位");
+        }
+
+        // 核心流程：同時分析視覺化可行性、生成 6 頁全程度教學簡報內容，並自動繪製示意圖
+        async function analyzeAndGenerateAll() {
+            const grammar = document.getElementById("grammar-input").value.trim();
+            const sentence = document.getElementById("sentence-input").value.trim();
+
+            if (!grammar || !sentence) {
+                showToast("請先填寫「目標語法點」與「教學例句」！", true);
+                return;
+            }
+
+            appState.grammar = grammar;
+            appState.sentence = sentence;
+            appState.generatedImageUrl = ""; // 重置舊圖
+
+            const submitBtn = document.getElementById("main-submit-btn");
+            const originalBtnHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<div class="spinner !w-4 !h-4 !border-white/30 !border-t-white"></div><span>AI 正在分析語法、編排 6 頁簡報並繪圖...</span>`;
+
+            document.getElementById("status-pill").textContent = "AI 生成中...";
+            document.getElementById("status-pill").className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600";
+
+            const systemPrompt = `你是一位專精於《當代中文課程》與視覺化跨程度教學的華語文教學設計專家。
+請根據使用者提供的【目標語法點】、【教學例句】與【目標學習者程度】，同時完成：
+1. 視覺化適合度評估與英文繪圖 Prompt 撰寫。
+2. 適用於所有程度（初級、中級、高級）的 6 頁教學簡報結構化內容。
+
+回傳嚴格符合以下 JSON Schema 的物件：
+- suitable (boolean): 若例句包含具體動作、空間方向或可觀察神態則為 true；若為純抽象邏輯或心理狀態則為 false。
+- verdictType (string): "image" | "video" | "none"
+- reason (string): 繁體中文，2 句解釋為何適合或不適合視覺化。
+- chineseScene (string): 繁體中文，描述插畫構圖或實地取景建議（若不適合則寫建議教學法）。
+- englishPrompt (string): 若 suitable 為 true，撰寫高品質英文 AI 繪圖 Prompt（清晰教育插畫風格、明亮光線、無雜亂文字）；若為 false 則回傳空字串 ""。
+- coreMeaning (string): 一句話精準總結該語法點的核心語意與功能。
+- guidingQuestion (string): 第 2 頁情境導入用的師生問答引導提問。
+- formulaParts (array of strings): 3～4 個語法結構積木（例如：["主語", "把 ＋ 賓語", "放在 ＋ 處所"]）。
+- beginnerExample (string): 初級學習者適用的生活短句（包含目標語法）。
+- beginnerPinyin (string): 上述初級例句的完整漢語拼音（帶聲調符號）。
+- intermediateDialogueA (string): 中級情境對話 A 句。
+- intermediateDialogueB (string): 中級情境對話 B 句（自然使用目標語法回應）。
+- advancedExample (string): 高級學習者適用的正式／書面語或複雜語境例句。
+- correctSentence (string): ⭕ 開頭的正確示範句。
+- errorSentence (string): ❌ 開頭的學習者常見偏誤句。
+- errorTip (string): 簡短說明偏誤原因與教學提醒。
+- classroomTask (string): 第 6 頁課堂互動任務（3 分鐘雙人開口練習或任務設計）。`;
+
+            const userQuery = `目標語法點：${grammar}\n教學例句：${sentence}\n目標學習者程度：${appState.targetLevel}`;
+
+            try {
+                const response = await fetchWithRetry(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: userQuery }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] },
+                            generationConfig: {
+                                responseMimeType: "application/json",
+                                responseSchema: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        suitable: { type: "BOOLEAN" },
+                                        verdictType: { type: "STRING" },
+                                        reason: { type: "STRING" },
+                                        chineseScene: { type: "STRING" },
+                                        englishPrompt: { type: "STRING" },
+                                        coreMeaning: { type: "STRING" },
+                                        guidingQuestion: { type: "STRING" },
+                                        formulaParts: { type: "ARRAY", items: { type: "STRING" } },
+                                        beginnerExample: { type: "STRING" },
+                                        beginnerPinyin: { type: "STRING" },
+                                        intermediateDialogueA: { type: "STRING" },
+                                        intermediateDialogueB: { type: "STRING" },
+                                        advancedExample: { type: "STRING" },
+                                        correctSentence: { type: "STRING" },
+                                        errorSentence: { type: "STRING" },
+                                        errorTip: { type: "STRING" },
+                                        classroomTask: { type: "STRING" }
+                                    },
+                                    required: [
+                                        "suitable", "verdictType", "reason", "chineseScene", "englishPrompt",
+                                        "coreMeaning", "guidingQuestion", "formulaParts",
+                                        "beginnerExample", "beginnerPinyin", "intermediateDialogueA", "intermediateDialogueB", "advancedExample",
+                                        "correctSentence", "errorSentence", "errorTip", "classroomTask"
+                                    ]
+                                }
+                            }
+                        })
+                    }
+                );
+
+                if (!response || !response.ok) throw new Error("API failed");
+
+                const data = await response.json();
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error("Empty output");
+
+                const parsed = JSON.parse(rawText);
+                applyGeneratedResult(parsed);
+
+            } catch (error) {
+                const fallback = buildFallbackResult(grammar, sentence);
+                applyGeneratedResult(fallback);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+                lucide.createIcons();
+            }
+        }
+
+        // 本地端智慧備援（確保任何情況下都能完整產出視覺判斷＋6 頁簡報）
+        function buildFallbackResult(grammar, sentence) {
+            const abstractRegex = /(雖然|但是|可是|因為|所以|覺得|認為|希望|打算|應該|可能|如果|要是|過)/;
+            const concreteRegex = /(走|跑|放|拿|穿|喝|吃|看|買|去|來|從|往|把|在|上|下|裡|外|左|右|站|坐|開|關|書|包|杯|水|衣服|咖啡)/;
+            const motionRegex = /(從.*往|走|跑|開|進|出|過馬路)/;
+
+            const hasConcrete = concreteRegex.test(sentence);
+            const hasAbstract = abstractRegex.test(sentence) && !hasConcrete;
+            const suitable = !hasAbstract && hasConcrete;
+            const isMotion = motionRegex.test(sentence);
+
+            return {
+                suitable,
+                verdictType: !suitable ? "none" : (isMotion ? "video" : "image"),
+                reason: !suitable
+                    ? `例句「${sentence}」主要表達抽象邏輯或內在狀態，單靠靜態圖片較難完整傳達「${grammar}」的語意，建議以情境對話與公式對比教學。`
+                    : `例句「${sentence}」具備具體動作與明確位置關係，非常適合製作成視覺化示意圖，幫助學生直覺理解「${grammar}」。`,
+                chineseScene: !suitable
+                    ? "改用「語法公式積木卡＋正反語氣對比」進行視覺板書引導。"
+                    : `聚焦呈現「${sentence}」的動作主體、目標物品與空間關係，背景保持明亮簡潔。`,
+                englishPrompt: !suitable
+                    ? ""
+                    : `Clean, warm educational illustration for Chinese language teaching depicting the scene: "${sentence}". Clear visual storytelling focusing on the key action and spatial relationship, friendly semi-realistic digital art style, bright daylight, uncluttered background, no text.`,
+                coreMeaning: `掌握「${grammar}」在真實交際情境中的核心語意與語序規則。`,
+                guidingQuestion: `請觀察畫面與例句「${sentence}」，思考說話者想強調什麼動作或關係？`,
+                formulaParts: ["主語（S）", grammar, "關鍵動作／成分", "補語／結果"],
+                beginnerExample: sentence,
+                beginnerPinyin: "Qǐng gēnjù lìjù liànxí fāyīn yǔ yǔdiào.",
+                intermediateDialogueA: "A：這個情況在日常生活中常常用到嗎？",
+                intermediateDialogueB: `B：對，比如我們常說：「${sentence}」`,
+                advancedExample: `在正式表達與篇章銜接中，靈活運用「${grammar}」能使語意層次更加精準。`,
+                correctSentence: `⭕ ${sentence}`,
+                errorSentence: `❌ 語序顛倒或漏用關鍵虛詞（請對照上方結構公式）`,
+                errorTip: `教學時請特別提醒學生注意「${grammar}」在句子中的固定位置與搭配詞性。`,
+                classroomTask: `【3 分鐘雙人實戰】請兩位同學一組，結合教室或生活物品，使用「${grammar}」各造一個新句子並上台分享！`
+            };
+        }
+
+        // 套用生成結果至畫面各區塊
+        function applyGeneratedResult(res) {
+            appState.suitable = res.suitable;
+            appState.verdictType = res.verdictType;
+            appState.reason = res.reason;
+            appState.chineseScene = res.chineseScene;
+            appState.englishPrompt = res.englishPrompt;
+            appState.slidesData = {
+                coreMeaning: res.coreMeaning,
+                guidingQuestion: res.guidingQuestion,
+                formulaParts: res.formulaParts || ["主語", appState.grammar, "動詞／賓語"],
+                beginnerExample: res.beginnerExample,
+                beginnerPinyin: res.beginnerPinyin,
+                intermediateDialogueA: res.intermediateDialogueA,
+                intermediateDialogueB: res.intermediateDialogueB,
+                advancedExample: res.advancedExample,
+                correctSentence: res.correctSentence,
+                errorSentence: res.errorSentence,
+                errorTip: res.errorTip,
+                classroomTask: res.classroomTask
+            };
+
+            const card = document.getElementById("judgment-card");
+            const badgeIcon = document.getElementById("judgment-badge-icon");
+            const title = document.getElementById("judgment-title");
+            const reasonEl = document.getElementById("judgment-reason");
+            const promptArea = document.getElementById("prompt-output-area");
+            const statusPill = document.getElementById("status-pill");
+
+            if (res.suitable) {
+                if (res.verdictType === "video") {
+                    appState.verdictLabel = "🎬 建議生成動態影片（亦可繪製關鍵示意圖）";
+                    card.className = "p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 transition-all";
+                    badgeIcon.className = "w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 mt-0.5";
+                    badgeIcon.innerHTML = `<i data-lucide="video" class="w-5 h-5"></i>`;
+                    title.className = "font-bold text-indigo-950 text-sm sm:text-base";
+                } else {
+                    appState.verdictLabel = "✅ 適合生成靜態圖片";
+                    card.className = "p-4 rounded-xl bg-emerald-50/80 border border-emerald-200 transition-all";
+                    badgeIcon.className = "w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 mt-0.5";
+                    badgeIcon.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5"></i>`;
+                    title.className = "font-bold text-emerald-950 text-sm sm:text-base";
+                }
+
+                statusPill.textContent = "已生成簡報與繪圖指令";
+                statusPill.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700";
+
+                title.textContent = appState.verdictLabel;
+                reasonEl.className = "text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed";
+                reasonEl.textContent = res.reason;
+
+                promptArea.classList.remove("hidden");
+                document.getElementById("chinese-scene-desc").textContent = res.chineseScene;
+                document.getElementById("english-prompt-box").textContent = res.englishPrompt;
+
+                // 自動觸發 AI 繪製示意圖
+                triggerImageGeneration();
+            } else {
+                appState.verdictLabel = "❌ 不適合視覺化（語意較抽象）";
+                card.className = "p-4 rounded-xl bg-rose-50/80 border border-rose-200 transition-all";
+                badgeIcon.className = "w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5";
+                badgeIcon.innerHTML = `<i data-lucide="x-circle" class="w-5 h-5"></i>`;
+                title.className = "font-bold text-rose-950 text-sm sm:text-base";
+                title.textContent = appState.verdictLabel;
+
+                reasonEl.className = "text-xs sm:text-sm text-rose-900 mt-1 leading-relaxed";
+                reasonEl.textContent = res.reason;
+
+                statusPill.textContent = "已生成教學簡報（不建議生圖）";
+                statusPill.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+
+                promptArea.classList.add("hidden");
+                setCanvasState("unsuitable");
+            }
+
+            // 回到第 1 頁並更新簡報舞台與完整系統提示詞
+            appState.currentSlideIndex = 0;
+            renderSlideStage();
+            updateMasterSystemPrompt();
+            lucide.createIcons();
+        }
+
+        // 控制畫布顯示狀態
+        function setCanvasState(state) {
+            const emptyEl = document.getElementById("canvas-empty-state");
+            const unsuitableEl = document.getElementById("canvas-unsuitable-state");
+            const loadingEl = document.getElementById("canvas-loading-state");
+            const errorEl = document.getElementById("canvas-error-state");
+            const imgEl = document.getElementById("result-image");
+            const footerBar = document.getElementById("image-footer-bar");
+
+            emptyEl.classList.add("hidden");
+            unsuitableEl.classList.add("hidden");
+            loadingEl.classList.add("hidden");
+            loadingEl.classList.remove("flex");
+            errorEl.classList.add("hidden");
+            imgEl.classList.add("hidden");
+            footerBar.classList.add("hidden");
+
+            if (state === "empty") emptyEl.classList.remove("hidden");
+            if (state === "unsuitable") unsuitableEl.classList.remove("hidden");
+            if (state === "loading") {
+                loadingEl.classList.remove("hidden");
+                loadingEl.classList.add("flex");
+            }
+            if (state === "error") errorEl.classList.remove("hidden");
+            if (state === "success") {
+                imgEl.classList.remove("hidden");
+                footerBar.classList.remove("hidden");
+            }
+        }
+
+        // 呼叫 Gemini 圖像生成 API 繪製教學示意圖
+        async function triggerImageGeneration() {
+            const promptText = appState.englishPrompt;
+            if (!promptText) {
+                showToast("目前例句沒有可用的繪圖 Prompt", true);
+                return;
+            }
+
+            setCanvasState("loading");
+
+            try {
+                const response = await fetchWithRetry(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{
+                                role: "user",
+                                parts: [{ text: promptText }]
+                            }],
+                            generationConfig: {
+                                responseModalities: ["IMAGE"],
+                                imageConfig: { aspectRatio: "16:9" }
+                            }
+                        })
+                    }
+                );
+
+                if (!response || !response.ok) throw new Error("Image API failed");
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+
+                if (part && part.inlineData) {
+                    const imageUrl = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+                    appState.generatedImageUrl = imageUrl;
+
+                    const imgEl = document.getElementById("result-image");
+                    imgEl.src = imageUrl;
+
+                    document.getElementById("download-btn").href = imageUrl;
+                    document.getElementById("image-sentence-label").textContent = `例句：${appState.sentence}`;
+
+                    setCanvasState("success");
+                    // 若使用者剛好停在簡報第 2 頁，即時把新畫好的圖同步放進簡報中
+                    renderSlideStage();
+                    lucide.createIcons();
+                    showToast("教學示意圖繪製完成！已同步嵌入簡報第 2 頁");
+                } else {
+                    throw new Error("No image data");
+                }
+            } catch (error) {
+                setCanvasState("error");
+                lucide.createIcons();
+                showToast("圖像生成暫時忙碌，可點擊按鈕重試", true);
+            }
+        }
+
+        // ================= 區塊 B：渲染 6 頁全程度教學簡報 =================
+        function renderSlideStage() {
+            const stage = document.getElementById("slide-stage");
+            const idx = appState.currentSlideIndex;
+            const s = appState.slidesData;
+            const g = appState.grammar || "目標語法點";
+            const sent = appState.sentence || "教學例句";
+            const lvl = appState.targetLevel;
+
+            // 更新頁碼膠囊按鈕列
+            const dotsBar = document.getElementById("slide-dots-bar");
+            dotsBar.innerHTML = slideTitles.map((title, i) => {
+                const active = i === idx;
+                return `<button onclick="goToSlide(${i})" class="px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                    active ? "bg-indigo-600 text-white shadow-sm" : "bg-slate-100 hover:bg-slate-200 text-slate-600"
+                }">${title}</button>`;
+            }).join("");
+
+            // 根據當前頁碼 (0~5) 渲染對應投影片版面
+            if (idx === 0) {
+                // 第 1 頁：封面頁（深色高對比專業簡報封面）
+                stage.className = "w-full aspect-video rounded-2xl shadow-md overflow-hidden relative flex flex-col justify-between p-6 sm:p-10 bg-slate-900 text-white";
+                stage.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-bold tracking-wide">
+                            華語文教學簡報 · ${escapeHtml(lvl)}
+                        </span>
+                        <span class="text-xs font-mono text-slate-400">SLIDE 01 / 06</span>
+                    </div>
+                    <div class="my-auto space-y-3 sm:space-y-4">
+                        <p class="text-xs sm:text-sm font-bold text-sky-400 uppercase tracking-wider">語法點精講與情境演練</p>
+                        <h3 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-tight">${escapeHtml(g)}</h3>
+                        <p class="text-sm sm:text-lg text-slate-300 max-w-2xl leading-relaxed">${escapeHtml(s.coreMeaning)}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-xs text-slate-400">
+                        <span>核心例句：${escapeHtml(sent)}</span>
+                        <span class="text-sky-400 font-semibold">全程度適配版</span>
+                    </div>
+                `;
+            } else if (idx === 1) {
+                // 第 2 頁：情境導入頁（結合示意圖與看圖引導提問）
+                stage.className = "w-full aspect-video rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative flex flex-col justify-between p-5 sm:p-8 bg-white text-slate-900";
+                const visualBlock = appState.generatedImageUrl
+                    ? `<img src="${appState.generatedImageUrl}" alt="情境示意圖" class="w-full h-full object-cover rounded-xl border border-slate-200">`
+                    : `<div class="w-full h-full rounded-xl bg-indigo-50 border border-indigo-100 p-4 flex flex-col justify-center items-center text-center">
+                         <i data-lucide="image" class="w-7 h-7 text-indigo-500 mb-2"></i>
+                         <p class="text-xs font-bold text-indigo-900 mb-1">情境畫面構圖引導</p>
+                         <p class="text-[11px] sm:text-xs text-indigo-700 leading-relaxed line-clamp-4">${escapeHtml(appState.chineseScene)}</p>
+                       </div>`;
+
+                stage.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <span class="text-xs sm:text-sm font-extrabold text-indigo-600 flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded bg-indigo-50">02</span> 情境導入與視覺觀察
+                        </span>
+                        <span class="text-xs font-mono text-slate-400">SLIDE 02 / 06</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 my-auto py-2 items-center flex-grow">
+                        <div class="sm:col-span-6 h-36 sm:h-48">
+                            ${visualBlock}
+                        </div>
+                        <div class="sm:col-span-6 space-y-3">
+                            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200/80">
+                                <span class="text-[11px] font-bold text-amber-800 block mb-1">💬 課堂引導提問</span>
+                                <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${escapeHtml(s.guidingQuestion)}</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <span class="text-[11px] font-bold text-slate-500 block mb-1">🎯 核心示範句</span>
+                                <p class="text-xs sm:text-base font-bold text-indigo-900 leading-snug">${escapeHtml(sent)}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-slate-400 flex justify-between">
+                        <span>教學步驟：看圖猜意 → 帶出目標句型</span>
+                        <span>${escapeHtml(g)}</span>
+                    </div>
+                `;
+            } else if (idx === 2) {
+                // 第 3 頁：語法結構公式拆解
+                stage.className = "w-full aspect-video rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative flex flex-col justify-between p-5 sm:p-8 bg-slate-50 text-slate-900";
+                const blocksHtml = s.formulaParts.map((part, i) => `
+                    <div class="px-3.5 py-3 sm:px-5 sm:py-4 rounded-2xl ${
+                        i === 1 ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "bg-white border-2 border-slate-200 text-slate-800"
+                    } text-center flex-1 min-w-[100px]">
+                        <span class="text-[10px] font-bold uppercase tracking-wider block mb-1 ${i === 1 ? "text-indigo-200" : "text-slate-400"}">成分 ${i + 1}</span>
+                        <span class="text-xs sm:text-base font-extrabold">${escapeHtml(part)}</span>
+                    </div>
+                `).join(`<span class="text-slate-400 font-black text-base">+</span>`);
+
+                stage.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
+                        <span class="text-xs sm:text-sm font-extrabold text-indigo-600 flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded bg-indigo-100">03</span> 語法結構公式拆解
+                        </span>
+                        <span class="text-xs font-mono text-slate-400">SLIDE 03 / 06</span>
+                    </div>
+                    <div class="my-auto space-y-4">
+                        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                            ${blocksHtml}
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-white border border-slate-200 text-center">
+                            <span class="text-[11px] font-bold text-slate-400 block mb-1">例句套用對照</span>
+                            <p class="text-sm sm:text-lg font-bold text-slate-900">${escapeHtml(sent)}</p>
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-slate-400 flex justify-between">
+                        <span>語法功能：${escapeHtml(s.coreMeaning)}</span>
+                        <span>${escapeHtml(g)}</span>
+                    </div>
+                `;
+            } else if (idx === 3) {
+                // 第 4 頁：全程度分級例句對照（初級附拼音／中級對話／高級書面語）
+                stage.className = "w-full aspect-video rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative flex flex-col justify-between p-5 sm:p-7 bg-white text-slate-900";
+                const isAll = lvl.includes("全程度");
+                const highlightBeginner = isAll || lvl.includes("初級");
+                const highlightInter = isAll || lvl.includes("中級");
+                const highlightAdv = isAll || lvl.includes("高級");
+
+                stage.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <span class="text-xs sm:text-sm font-extrabold text-indigo-600 flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded bg-indigo-50">04</span> 全程度分級例句對照（初／中／高級）
+                        </span>
+                        <span class="text-xs font-mono text-slate-400">SLIDE 04 / 06</span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-2.5 my-auto py-1">
+                        <!-- 初級 -->
+                        <div class="p-2.5 sm:p-3 rounded-xl border ${highlightBeginner ? "bg-emerald-50/70 border-emerald-200" : "bg-slate-50 border-slate-200 opacity-60"}">
+                            <div class="flex items-center justify-between mb-0.5">
+                                <span class="text-[11px] font-extrabold text-emerald-700">🌱 初級（A1-A2 · 附漢語拼音）</span>
+                                <span class="text-[10px] font-mono text-emerald-700/80">${escapeHtml(s.beginnerPinyin)}</span>
+                            </div>
+                            <p class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(s.beginnerExample)}</p>
+                        </div>
+                        <!-- 中級 -->
+                        <div class="p-2.5 sm:p-3 rounded-xl border ${highlightInter ? "bg-sky-50/70 border-sky-200" : "bg-slate-50 border-slate-200 opacity-60"}">
+                            <span class="text-[11px] font-extrabold text-sky-700 block mb-0.5">🧭 中級（B1-B2 · 情境互動對話）</span>
+                            <p class="text-xs sm:text-sm font-medium text-slate-800 leading-snug">${escapeHtml(s.intermediateDialogueA)}<br><strong class="text-slate-950">${escapeHtml(s.intermediateDialogueB)}</strong></p>
+                        </div>
+                        <!-- 高級 -->
+                        <div class="p-2.5 sm:p-3 rounded-xl border ${highlightAdv ? "bg-violet-50/70 border-violet-200" : "bg-slate-50 border-slate-200 opacity-60"}">
+                            <span class="text-[11px] font-extrabold text-violet-700 block mb-0.5">👑 高級（C1+ · 正式語體與篇章延伸）</span>
+                            <p class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(s.advancedExample)}</p>
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-slate-400 flex justify-between">
+                        <span>教師可依班級程度彈性選用對應例句</span>
+                        <span>${escapeHtml(g)}</span>
+                    </div>
+                `;
+            } else if (idx === 4) {
+                // 第 5 頁：常見偏誤與辨析
+                stage.className = "w-full aspect-video rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative flex flex-col justify-between p-5 sm:p-8 bg-white text-slate-900";
+                stage.innerHTML = `
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <span class="text-xs sm:text-sm font-extrabold text-indigo-600 flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded bg-indigo-50">05</span> 常見偏誤診斷與用法辨析
+                        </span>
+                        <span class="text-xs font-mono text-slate-400">SLIDE 05 / 06</span>
+                    </div>
+                    <div class="space-y-3 my-auto">
+                        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <span class="text-[11px] font-bold text-emerald-700 block mb-1">正確表達示範</span>
+                            <p class="text-sm sm:text-base font-extrabold text-emerald-950">${escapeHtml(s.correctSentence)}</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+                            <span class="text-[11px] font-bold text-rose-700 block mb-1">學習者常見偏誤</span>
+                            <p class="text-sm sm:text-base font-extrabold text-rose-950">${escapeHtml(s.errorSentence)}</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-xs sm:text-sm text-amber-950 flex items-start gap-2">
+                            <i data-lucide="lightbulb" class="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5"></i>
+                            <span><strong>教學重點提醒：</strong>${escapeHtml(s.errorTip)}</span>
+                        </div>
+                    </div>
+                    <div class="text-[11px] text-slate-400 flex justify-between">
+                        <span>對比教學法：強化正確語序意識</span>
+                        <span>${escapeHtml(g)}</span>
+                    </div>
+                `;
+            } else if (idx === 5) {
+                // 第 6 頁：課堂互動產出任務
+                stage.className = "w-full aspect-video rounded-2xl shadow-md overflow-hidden relative flex flex-col justify-between p-6 sm:p-10 bg-indigo-950 text-white";
+                stage.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold">
+                            06 · 課堂互動產出任務（Communicative Task）
+                        </span>
+                        <span class="text-xs font-mono text-indigo-300">SLIDE 06 / 06</span>
+                    </div>
+                    <div class="my-auto p-5 sm:p-6 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm space-y-3">
+                        <div class="flex items-center gap-2 text-amber-300 text-xs sm:text-sm font-bold">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                            <span>小組／雙人開口練習指令</span>
+                        </div>
+                        <p class="text-base sm:text-xl font-bold text-white leading-relaxed">${escapeHtml(s.classroomTask)}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t border-indigo-900 text-xs text-indigo-300">
+                        <span>檢核標準：能正確套用「${escapeHtml(g)}」完成真實溝通</span>
+                        <span>全程度適用</span>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+        }
+
+        function prevSlide() {
+            appState.currentSlideIndex = (appState.currentSlideIndex - 1 + 6) % 6;
+            renderSlideStage();
+        }
+
+        function nextSlide() {
+            appState.currentSlideIndex = (appState.currentSlideIndex + 1) % 6;
+            renderSlideStage();
+        }
+
+        function goToSlide(index) {
+            appState.currentSlideIndex = index;
+            renderSlideStage();
+        }
+
+        // 全螢幕投影片放映切換
+        function toggleFullscreenSlides() {
+            const panel = document.getElementById("slides-panel");
+            const btn = document.getElementById("fullscreen-btn");
+            appState.isFullscreen = !appState.isFullscreen;
+
+            if (appState.isFullscreen) {
+                panel.classList.add("slide-fullscreen");
+                btn.innerHTML = `<i data-lucide="minimize-2" class="w-3.5 h-3.5"></i><span>退出全螢幕</span>`;
+            } else {
+                panel.classList.remove("slide-fullscreen");
+                btn.innerHTML = `<i data-lucide="maximize-2" class="w-3.5 h-3.5"></i><span>全螢幕放映</span>`;
+            }
+            lucide.createIcons();
+        }
+
+        // ================= 區塊 C：動態更新完整系統提示詞（Prompt） =================
+        function updateMasterSystemPrompt() {
+            const g = appState.grammar || "（請輸入語法點）";
+            const sent = appState.sentence || "（請輸入教學例句）";
+            const lvl = appState.targetLevel;
+
+            const masterPrompt = `你是一位具備豐富跨程度教學經驗的專業華語文教師與視覺設計顧問。請根據我提供的【目標語法點】、【教學例句】與【目標學習者程度】，依序完成「視覺化示意圖判斷與繪圖指令」以及「適用於所有程度（初級、中級、高級）的 6 頁教學簡報大綱」：
+
+【輸入資料】
+- 目標語法點：${g}
+- 教學例句：${sent}
+- 目標學習者程度：${lvl}
+
+【任務一：AI 視覺化示意圖判斷與繪圖 Prompt】
+1. 判斷此例句是否具備具體的「空間方向、動作行為、物品位置變化或明顯神態」，評估它適合製作成「靜態圖片」、「動態影片」或「不適合視覺化（語意較抽象）」，並說明 1～2 句理由。
+2. 若判斷為適合視覺化，請同時輸出一段結構完整的英文 AI 繪圖 Prompt（包含主體人物、具體動作、背景環境、明亮教育插畫風格，且無雜亂文字），並附上中文實地取景拍攝建議。
+
+【任務二：全程度華語教學簡報大綱（共 6 頁，大字體、視覺優先）】
+- 第 1 頁【封面頁】：語法點名稱、核心語意一句話總結、適用程度標籤。
+- 第 2 頁【情境導入頁】：結合上述示意圖畫面，設計 1 個看圖引導提問帶出核心例句。
+- 第 3 頁【語法結構公式頁】：拆解句型結構積木（主語＋關鍵語法結構＋動詞／賓語／補語）。
+- 第 4 頁【全程度分級例句對照頁】：
+  * 初級（A1-A2）：高頻生活短句＋完整漢語拼音（Pinyin）。
+  * 中級（B1-B2）：完整情境問答對話（A/B 互動）。
+  * 高級（C1+）：正式／書面語體變化與篇章銜接例句。
+- 第 5 頁【常見偏誤與用法辨析】：列出「⭕ 正確表達」vs「❌ 學習者常見偏誤」，並說明教學重點提醒。
+- 第 6 頁【課堂互動產出任務】：設計一個 3 分鐘雙人開口練習或真實情境溝通任務。`;
+
+            document.getElementById("master-system-prompt-box").textContent = masterPrompt;
+        }
+
+        // 指數退避重試機制
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const res = await fetch(url, options);
+                    if (res.ok) return res;
+                    if (res.status === 429 || res.status >= 500) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    return res;
+                } catch (e) {
+                    if (i === maxRetries - 1) throw e;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // 複製功能群組
+        function copyImagePromptOnly() {
+            if (!appState.englishPrompt) return;
+            copyToClipboard(appState.englishPrompt, "已複製英文 AI 繪圖 Prompt！");
+        }
+
+        function copyMasterSystemPrompt() {
+            const text = document.getElementById("master-system-prompt-box").textContent;
+            copyToClipboard(text, "已複製完整系統提示詞（Prompt）！可直接貼給任何 LLM 使用");
+        }
+
+        function copySlidesOutline() {
+            const s = appState.slidesData;
+            const outline = `【全程度華語教學簡報大綱（6 頁）】
+■ 語法點：${appState.grammar}（${appState.targetLevel}）
+■ 核心例句：${appState.sentence}
+
+[第 1 頁：封面頁]
+- 核心語意：${s.coreMeaning}
+
+[第 2 頁：情境導入]
+- 畫面構圖：${appState.chineseScene}
+- 引導提問：${s.guidingQuestion}
+
+[第 3 頁：結構公式]
+- 句型結構：${s.formulaParts.join(" + ")}
+
+[第 4 頁：全程度分級例句]
+- 初級（A1-A2）：${s.beginnerExample}（${s.beginnerPinyin}）
+- 中級（B1-B2）：${s.intermediateDialogueA} / ${s.intermediateDialogueB}
+- 高級（C1+）：${s.advancedExample}
+
+[第 5 頁：常見偏誤與辨析]
+- ${s.correctSentence}
+- ${s.errorSentence}
+- 教學提醒：${s.errorTip}
+
+[第 6 頁：課堂互動任務]
+- ${s.classroomTask}`;
+
+            copyToClipboard(outline, "已複製 6 頁全程度教學簡報講稿！");
+        }
+
+        function copyFullReport() {
+            const s = appState.slidesData;
+            const masterPrompt = document.getElementById("master-system-prompt-box").textContent;
+            const report = `========================================
+【語法點示意圖與全程度教學簡報｜完整作業報告】
+========================================
+一、基本設定與 AI 視覺化評估
+■ 目標語法點：${appState.grammar}
+■ 教學例句：${appState.sentence}
+■ 目標學習者程度：${appState.targetLevel}
+■ AI 視覺化判斷：${appState.verdictLabel}
+■ 判斷理由：${appState.reason}
+■ 中文畫面／取景建議：${appState.chineseScene}
+■ 英文 AI 繪圖 Prompt：
+${appState.englishPrompt || "（此例句語意較抽象，不建議生成圖片）"}
+
+----------------------------------------
+二、全程度華語教學簡報（6 頁完整內容）
+----------------------------------------
+第 1 頁【封面頁】：${appState.grammar} — ${s.coreMeaning}
+第 2 頁【情境導入】：${s.guidingQuestion}
+第 3 頁【結構公式】：${s.formulaParts.join(" + ")}
+第 4 頁【全程度分級例句】：
+  - 初級（附拼音）：${s.beginnerExample} (${s.beginnerPinyin})
+  - 中級（情境對話）：${s.intermediateDialogueA} / ${s.intermediateDialogueB}
+  - 高級（正式語體）：${s.advancedExample}
+第 5 頁【常見偏誤辨析】：
+  - ${s.correctSentence}
+  - ${s.errorSentence}
+  - 教學重點：${s.errorTip}
+第 6 頁【課堂互動任務】：${s.classroomTask}
+
+----------------------------------------
+三、完整系統提示詞（Prompt）
+----------------------------------------
+${masterPrompt}`;
+
+            copyToClipboard(report, "已複製完整作業報告（含評估、Prompt、6頁簡報與提示詞）！");
+        }
+
+        // 相容 iFrame 的剪貼簿複製方法
+        function copyToClipboard(text, message) {
+            const textarea = document.createElement("textarea");
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand("copy");
+            document.body.removeChild(textarea);
+            showToast(message);
+        }
+
+        // 顯示提示訊息
+        function showToast(msg, isWarning = false) {
+            const toast = document.getElementById("toast");
+            const icon = document.getElementById("toast-icon");
+            const msgEl = document.getElementById("toast-msg");
+
+            msgEl.textContent = msg;
+            icon.setAttribute("data-lucide", isWarning ? "alert-circle" : "check-circle-2");
+            icon.className = isWarning ? "w-4 h-4 text-amber-400" : "w-4 h-4 text-emerald-400";
+            lucide.createIcons();
+
+            toast.classList.remove("translate-y-24", "opacity-0");
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add("translate-y-24", "opacity-0");
+            }, 3000);
+        }
+
+        // HTML 安全轉義
+        function escapeHtml(str) {
+            if (!str) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,2118 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聲韻 AI 華語口說教室 · VoxFlow Mandarin Speaking Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC & Inter & Noto Serif TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tone.js for gentle task completion sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        paper: '#FAF8F5',
+                        paperDark: '#F2EFE9',
+                        ink: '#1E242B',
+                        inkLight: '#5A636E',
+                        indigoInk: '#1F4E5F',
+                        indigoLight: '#EDF5F7',
+                        cinnabar: '#C84B31',
+                        cinnabarLight: '#FDF2F0',
+                        wood: '#8C6239',
+                        woodLight: '#F7F1EA',
+                        jade: '#2D6A4F',
+                        jadeLight: '#EDF7F4'
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', '"Inter"', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', 'serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #FAF8F5;
+            color: #1E242B;
+            background-image: radial-gradient(#E3DDD3 0.85px, transparent 0.85px);
+            background-size: 22px 22px;
+        }
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D6CFC3;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #B8AFA1;
+        }
+        /* 麥克風錄音波紋動畫 */
+        @keyframes micPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(184, 59, 42, 0.45); }
+            50% { box-shadow: 0 0 0 12px rgba(184, 59, 42, 0); }
+        }
+        .mic-recording {
+            animation: micPulse 1.4s infinite;
+        }
+        /* A4 雙面任務卡列印專屬樣式 */
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                background-image: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #printable-cards-area {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .print-card-grid {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 16px !important;
+            }
+            .print-cut-line {
+                border-left: 2px dashed #999 !important;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- 頂部導覽列：角色模式切換 & 全程度智能分級切換器             -->
+    <!-- ========================================================= -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-stone-200 sticky top-0 z-40 shadow-2xs no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 lg:h-20 flex flex-col lg:flex-row items-center justify-between gap-2.5">
+            <!-- 左側品牌標識 -->
+            <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-indigoInk text-white flex items-center justify-center font-serif font-black text-xl sm:text-2xl shadow-md shrink-0">
+                        聲
+                    </div>
+                    <div>
+                        <h1 class="font-serif font-bold text-base sm:text-lg text-ink tracking-wide leading-tight">
+                            聲韻 AI 華語口說教室 <span class="text-xs font-sans font-normal text-inkLight hidden sm:inline">· VoxFlow Mandarin</span>
+                        </h1>
+                        <p class="text-[11px] text-inkLight hidden sm:block">全程度台灣華語口說語伴 · 資訊差課堂任務卡一鍵備課</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中間：全程度智能分級切換器 (A1 ~ C1) -->
+            <div class="flex items-center bg-paperDark p-1 rounded-xl border border-stone-200 w-full sm:w-auto justify-center overflow-x-auto">
+                <button type="button" id="lvl-btn-A1" data-lvl="A1"
+                    class="lvl-switch-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-jade shadow-2xs whitespace-nowrap cursor-pointer">
+                    🌱 零基礎入門 (Novice / A1)
+                </button>
+                <button type="button" id="lvl-btn-B1" data-lvl="B1"
+                    class="lvl-switch-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-inkLight hover:text-ink transition-all whitespace-nowrap cursor-pointer">
+                    🌿 進階實用 (A2 / B1)
+                </button>
+                <button type="button" id="lvl-btn-C1" data-lvl="C1"
+                    class="lvl-switch-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-inkLight hover:text-ink transition-all whitespace-nowrap cursor-pointer">
+                    🌳 高階流利 (B2 / C1)
+                </button>
+            </div>
+
+            <!-- 右側：兩大角色視角切換 -->
+            <nav class="flex bg-paperDark p-1 rounded-xl border border-stone-200 w-full sm:w-auto justify-center">
+                <button type="button" id="nav-btn-student"
+                    class="flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-indigoInk shadow-2xs cursor-pointer">
+                    🎓 學生 AI 口說練習室
+                </button>
+                <button type="button" id="nav-btn-teacher"
+                    class="flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-inkLight hover:text-ink transition-all cursor-pointer">
+                    👩‍🏫 老師口說任務卡生成器
+                </button>
+            </nav>
+                <button type="button" id="btn-open-api-modal"
+                    class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-ink text-xs font-bold border border-stone-200 transition flex items-center gap-1.5 cursor-pointer shrink-0">
+                    <i class="fa-solid fa-key text-amber-600"></i>
+                    <span id="api-status-label">API 設定（離線模擬中）</span>
+                </button>
+        </div>
+    </header>
+
+    <!-- 全域 Toast 訊息通知 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 hidden transition-all duration-300 no-print">
+        <div class="bg-ink text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm max-w-sm border border-white/15">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+            <span id="toast-text">提示訊息</span>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+
+        <!-- ========================================================= -->
+        <!-- 模式一：🎓 學生 AI 口說練習室 (Student AI Speaking Studio)   -->
+        <!-- ========================================================= -->
+        <section id="view-student-studio" class="space-y-6">
+
+            <!-- 頂部程度狀態與智能鷹架設定列 -->
+            <div class="bg-white rounded-2xl p-4 shadow-2xs border border-stone-200/80 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span id="level-indicator-pill" class="px-3 py-1.5 rounded-xl bg-jadeLight text-jade font-bold text-xs border border-jade/20">
+                        🌱 目前分級：零基礎入門 (Novice / A1)
+                    </span>
+                    <span id="level-scaffold-desc" class="text-xs text-inkLight hidden md:inline">
+                        已自動開啟漢語拼音與英文翻譯鷹架，語伴將以清晰慢速台灣國語引導。
+                    </span>
+                </div>
+
+                <!-- 手動全域語言鷹架開關 -->
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <button type="button" id="btn-global-pinyin"
+                        class="px-3 py-1.5 rounded-xl bg-indigoLight text-indigoInk border border-indigoInk/20 font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-spell-check"></i>
+                        <span id="label-global-pinyin">漢語拼音：開啟</span>
+                    </button>
+                    <button type="button" id="btn-global-english"
+                        class="px-3 py-1.5 rounded-xl bg-woodLight text-wood border border-wood/20 font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-language"></i>
+                        <span id="label-global-english">英文提示：開啟</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 雙欄互動區：左側情境清單 + 右側 AI 任務型語伴對話室 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                    <!-- 左側欄 (4份)：台灣在地情境庫 & 任務闖關清單 -->
+                <div class="lg:col-span-4 space-y-5">
+                    <div class="bg-white rounded-2xl p-5 shadow-2xs border border-stone-200/80 space-y-4">
+                        <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                            <div>
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-cinnabar bg-cinnabarLight px-2.5 py-0.5 rounded-md">
+                                    台灣在地語境庫 · 共 18 大生活情境
+                                </span>
+                                <h2 class="font-bold text-base sm:text-lg text-ink mt-1.5">選擇今日口說任務情境 (6 選 1)</h2>
+                            </div>
+                        </div>
+
+                        <!-- 情境卡片容器（可捲動瀏覽該程度全部 6 個日常生活情境） -->
+                        <div id="scenario-cards-list" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- 任務闖關：3 個本課必用目標詞／語法點 -->
+                    <div class="bg-white rounded-2xl p-5 shadow-2xs border border-stone-200/80 space-y-3.5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-sm text-ink flex items-center gap-2">
+                                <i class="fa-solid fa-trophy text-cinnabar"></i>
+                                <span>本課必用目標詞 / 語法闖關</span>
+                            </h3>
+                            <span id="mission-progress-badge" class="px-2.5 py-0.5 rounded-full bg-jadeLight text-jade text-xs font-bold">
+                                0 / 3 達成
+                            </span>
+                        </div>
+                        <p class="text-xs text-inkLight leading-relaxed">
+                            在右側對話中自然說出或輸入這 3 個目標表達，徽章即會亮起綠燈並播放完成音效！
+                        </p>
+                        <div id="mission-target-badges" class="flex flex-wrap gap-2"></div>
+
+                        <!-- 角色任務說明卡片 -->
+                        <div class="bg-woodLight/80 border border-wood/20 rounded-xl p-3.5 space-y-1.5 mt-2">
+                            <p class="text-xs font-bold text-wood flex items-center gap-1.5">
+                                <i class="fa-solid fa-clipboard-list"></i>
+                                <span>你的角色與任務目標：</span>
+                            </p>
+                            <p id="mission-description-text" class="text-xs text-ink leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側欄 (8份)：24 小時台灣華語 AI 語伴對話室 -->
+                <div class="lg:col-span-8 bg-white rounded-2xl shadow-2xs border border-stone-200/80 flex flex-col overflow-hidden">
+                    <!-- 對話室頂部資訊列 -->
+                    <div class="bg-paper px-5 py-3.5 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-3">
+                            <div id="partner-avatar" class="w-11 h-11 rounded-2xl bg-indigoInk text-white flex items-center justify-center font-serif font-bold text-xl shadow-2xs shrink-0">
+                                店
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 id="partner-name" class="font-bold text-sm sm:text-base text-ink">台北便利商店店員 · 小林</h3>
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="AI 語伴在線中"></span>
+                                </div>
+                                <p id="partner-tagline" class="text-xs text-inkLight">親切台灣在地口吻 · 溫柔重述糾錯 (Recast Mode)</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-restart-chat"
+                                class="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-inkLight hover:text-ink border border-stone-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-rotate-right"></i>
+                                <span>重新對話</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 對話訊息捲動區 -->
+                    <div id="chat-stream-container" class="p-4 sm:p-5 space-y-4 h-[390px] overflow-y-auto bg-paper/45"></div>
+
+                    <!-- 救場提示抽屜 (點擊「💡 給我一句救場提示」展開) -->
+                    <div id="rescue-hint-drawer" class="hidden bg-amber-50/95 border-t border-amber-200 px-4 sm:px-5 py-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+                                <i class="fa-solid fa-lightbulb text-amber-500"></i>
+                                <span>卡詞救場提示（點擊可直接帶入輸入框或跟著唸）：</span>
+                            </span>
+                            <button type="button" id="btn-close-rescue" class="text-amber-800 hover:text-ink text-xs font-bold px-2 py-0.5 cursor-pointer">
+                                <i class="fa-solid fa-xmark"></i> 關閉
+                            </button>
+                        </div>
+                        <div id="rescue-options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+                    </div>
+
+                    <!-- 底部互動操作區：麥克風 + 文字輸入 + 救場提示 + 結算報告 -->
+                    <div class="p-4 bg-white border-t border-stone-200 space-y-3">
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <!-- 麥克風語音輸入 (Web Speech API zh-TW) -->
+                            <button type="button" id="btn-voice-input"
+                                class="px-4 py-3 rounded-xl bg-cinnabarLight hover:bg-cinnabar text-cinnabar hover:text-white border border-cinnabar/25 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                                <i id="voice-mic-icon" class="fa-solid fa-microphone"></i>
+                                <span id="voice-mic-label">🎤 開口說華語</span>
+                            </button>
+
+                            <div class="relative flex-grow flex items-center">
+                                <input type="text" id="student-chat-input"
+                                    placeholder="用中文輸入你的回覆，或點擊左側麥克風開口說台灣華語..."
+                                    class="w-full px-4 py-3 rounded-xl border-2 border-stone-200 focus:border-indigoInk focus:outline-none text-xs sm:text-sm bg-paper/40 focus:bg-white transition">
+                            </div>
+
+                            <button type="button" id="btn-send-chat"
+                                class="px-5 py-3 rounded-xl bg-indigoInk hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-2xs transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+                                <span>傳送</span>
+                                <i class="fa-solid fa-paper-plane text-xs"></i>
+                            </button>
+                        </div>
+
+                        <!-- 輔助功能列：救場提示按鈕 & 完成練習生成體檢報告 -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <button type="button" id="btn-open-rescue"
+                                class="px-3.5 py-2 rounded-xl bg-amber-100/90 hover:bg-amber-200 text-amber-950 border border-amber-300/80 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                <span>💡 給我一句救場提示</span>
+                            </button>
+
+                            <button type="button" id="btn-generate-report"
+                                class="px-4 py-2 rounded-xl bg-jade hover:bg-teal-800 text-white text-xs sm:text-sm font-bold shadow-2xs transition flex items-center gap-2 cursor-pointer">
+                                <span>📋 完成練習並生成口說體檢報告</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- 口說體檢報告彈出卡片（結算後顯示）                           -->
+            <!-- ========================================================= -->
+            <div id="speaking-diagnosis-panel" class="hidden bg-white rounded-2xl p-5 sm:p-7 shadow-md border-2 border-jade/35 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-jadeLight text-jade flex items-center justify-center text-2xl shrink-0">
+                            <i class="fa-solid fa-stethoscope"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold text-jade bg-jadeLight px-2.5 py-0.5 rounded-md">台灣專業華語老師視角診斷</span>
+                            <h3 class="font-bold text-lg sm:text-xl text-ink mt-1">AI 華語口說體檢報告</h3>
+                            <p id="report-scenario-subtitle" class="text-xs text-inkLight"></p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div class="text-center px-4 py-2 rounded-2xl bg-paper border border-stone-200">
+                            <div class="text-[11px] text-inkLight font-medium">任務達成度</div>
+                            <div id="report-mission-rate" class="text-lg sm:text-xl font-black text-indigoInk">3 / 3</div>
+                        </div>
+                        <div class="text-center px-4 py-2 rounded-2xl bg-jadeLight border border-jade/25">
+                            <div class="text-[11px] text-jade font-bold">流暢度與自然度</div>
+                            <div class="text-lg sm:text-xl font-black text-jade"><span id="report-fluency-num">90</span> <span class="text-xs font-normal">分</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 三欄診斷明細 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- 語法與用詞糾錯明細 (5份) -->
+                    <div class="lg:col-span-5 bg-paper rounded-2xl p-4 sm:p-5 border border-stone-200/80 space-y-3">
+                        <h4 class="font-bold text-sm text-ink flex items-center gap-2">
+                            <i class="fa-solid fa-spell-check text-cinnabar"></i>
+                            <span>語法與用詞診斷明細</span>
+                        </h4>
+                        <div id="report-grammar-notes" class="space-y-2.5 text-xs leading-relaxed"></div>
+                    </div>
+
+                    <!-- 🇹🇼 台灣母語者道地升級建議 (7份) -->
+                    <div class="lg:col-span-7 bg-indigoLight/60 rounded-2xl p-4 sm:p-5 border border-indigoInk/20 space-y-3">
+                        <h4 class="font-bold text-sm text-indigoInk flex items-center gap-2">
+                            <span>🇹🇼 台灣母語者道地升級建議 (Native Upgrade)</span>
+                        </h4>
+                        <p class="text-xs text-inkLight">保留你的溝通原意，對比台灣人在日常生活中實際會說的自然口語：</p>
+                        <div id="report-native-upgrades" class="space-y-3 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- 華師總結鼓勵與操作 -->
+                <div class="bg-woodLight/80 border border-wood/20 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <p id="report-teacher-encouragement" class="text-xs sm:text-sm text-ink font-medium leading-relaxed"></p>
+                    <button type="button" id="btn-practice-next-scenario"
+                        class="px-4 py-2 rounded-xl bg-indigoInk hover:bg-slate-800 text-white text-xs font-bold transition shrink-0 cursor-pointer">
+                        挑戰下一個口說情境 <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 模式二：👩‍🏫 老師口說任務卡生成器 (Information Gap Generator) -->
+        <!-- ========================================================= -->
+        <section id="view-teacher-generator" class="hidden space-y-6">
+
+            <!-- 備課輸入控制台 (列印時自動隱藏) -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-2xs border border-stone-200/80 space-y-5 no-print">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3.5">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigoLight text-indigoInk flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-base sm:text-lg text-ink">資訊差 (Information Gap) 課堂口說任務卡一鍵生成器</h2>
+                            <p class="text-xs text-inkLight">專為減輕華語老師備課負擔設計：輸入本課主題與目標語法，10 秒產出 Student A / Student B 資訊不對稱雙面角色卡與救場句型錦囊</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 三欄表單輸入 -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    <div class="md:col-span-3 space-y-1.5">
+                        <label for="gen-level-select" class="block text-xs font-bold text-ink">1. 選擇學生程度</label>
+                        <select id="gen-level-select"
+                            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-200 focus:border-indigoInk focus:outline-none text-xs sm:text-sm bg-paper/50 font-medium">
+                            <option value="A1">🌱 零基礎入門 (Novice / A1)</option>
+                            <option value="B1" selected>🌿 進階實用 (A2 / B1)</option>
+                            <option value="C1">🌳 高階流利 (B2 / C1)</option>
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-4 space-y-1.5">
+                        <label for="gen-topic-input" class="block text-xs font-bold text-ink">2. 本課情境主題</label>
+                        <input type="text" id="gen-topic-input" value="在診所看醫生與說明身體不舒服"
+                            placeholder="例如：看醫生、搭高鐵、職場請假、租房子..."
+                            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-200 focus:border-indigoInk focus:outline-none text-xs sm:text-sm bg-paper/50">
+                    </div>
+
+                    <div class="md:col-span-5 space-y-1.5">
+                        <label for="gen-grammar-input" class="block text-xs font-bold text-ink">3. 本課必考目標語法 / 生詞</label>
+                        <input type="text" id="gen-grammar-input" value="掛號、從⋯⋯開始、過敏、飯後"
+                            placeholder="例如：把、多少錢、從⋯⋯開始、雖然⋯⋯但是⋯⋯..."
+                            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-200 focus:border-indigoInk focus:outline-none text-xs sm:text-sm bg-paper/50">
+                    </div>
+                </div>
+
+                <!-- 6 個一鍵快速範例按鈕 & 生成按鈕 -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span class="text-inkLight font-medium mr-1">快速套用範例：</span>
+                        <button type="button" class="preset-topic-btn px-2.5 py-1.5 rounded-lg bg-paperDark hover:bg-stone-200 text-ink font-medium transition cursor-pointer"
+                            data-lvl="A1" data-topic="台灣手搖飲料店點餐與客製化甜度冰塊" data-grammar="我要、半糖、少冰、加珍珠">
+                            🧋 手搖飲點餐
+                        </button>
+                        <button type="button" class="preset-topic-btn px-2.5 py-1.5 rounded-lg bg-paperDark hover:bg-stone-200 text-ink font-medium transition cursor-pointer"
+                            data-lvl="A1" data-topic="在台北車站購買高鐵車票與詢問班次" data-grammar="請問、幾點、多少錢、一張票">
+                            🚄 高鐵購票
+                        </button>
+                        <button type="button" class="preset-topic-btn px-2.5 py-1.5 rounded-lg bg-paperDark hover:bg-stone-200 text-ink font-medium transition cursor-pointer"
+                            data-lvl="B1" data-topic="在診所掛號看病與說明身體不舒服" data-grammar="掛號、從⋯⋯開始、過敏、飯後">
+                            🏥 診所看病
+                        </button>
+                        <button type="button" class="preset-topic-btn px-2.5 py-1.5 rounded-lg bg-paperDark hover:bg-stone-200 text-ink font-medium transition cursor-pointer"
+                            data-lvl="B1" data-topic="餐廳電話訂位與飲食禁忌溝通" data-grammar="訂位、靠窗、吃素、能不能">
+                            🍽️ 餐廳訂位
+                        </button>
+                        <button type="button" class="preset-topic-btn px-2.5 py-1.5 rounded-lg bg-paperDark hover:bg-stone-200 text-ink font-medium transition cursor-pointer"
+                            data-lvl="C1" data-topic="台北租屋看房與房東協商合約條件" data-grammar="押金、台水台電、修繕、既然">
+                            🏠 租屋協商
+                        </button>
+                        <button type="button" class="preset-topic-btn px-2.5 py-1.5 rounded-lg bg-paperDark hover:bg-stone-200 text-ink font-medium transition cursor-pointer"
+                            data-lvl="C1" data-topic="網購商品瑕疵退換貨與客服交涉" data-grammar="鑑賞期、瑕疵、退款、針對">
+                            📦 退換貨交涉
+                        </button>
+                    </div>
+
+                    <button type="button" id="btn-run-card-generator"
+                        class="px-5 py-3 rounded-xl bg-cinnabar hover:bg-red-800 text-white text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2 cursor-pointer">
+                        <span>✨ 10 秒生成課堂分組任務卡</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- 生成結果區：可列印 A4 雙面角色任務卡 & 救場句型錦囊          -->
+            <!-- ========================================================= -->
+            <div id="printable-cards-area" class="space-y-5">
+                <!-- 操作工具列 (列印時自動隱藏) -->
+                <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-cinnabar rounded-full"></span>
+                        <h3 id="cards-preview-title" class="font-bold text-base sm:text-lg text-ink">
+                            資訊差課堂任務卡預覽：在診所看醫生與說明身體不舒服
+                        </h3>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btn-print-a4-cards"
+                            class="px-4 py-2.5 rounded-xl bg-white hover:bg-stone-100 text-ink border border-stone-300 text-xs sm:text-sm font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                            <span>🖨️ 一鍵列印雙面任務卡（A4 裁切版排版）</span>
+                        </button>
+                        <button type="button" id="btn-copy-lesson-text"
+                            class="px-4 py-2.5 rounded-xl bg-jade hover:bg-teal-800 text-white text-xs sm:text-sm font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                            <span>📋 一鍵複製完整教案文字</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 雙面任務卡 A4 裁切並排區 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 print-card-grid">
+                    <!-- Student A 角色任務卡 -->
+                    <div class="bg-white rounded-2xl border-2 border-cinnabar/45 shadow-2xs overflow-hidden flex flex-col">
+                        <div class="bg-cinnabar text-white px-5 py-3.5 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded bg-white text-cinnabar font-black text-xs">STUDENT A</span>
+                                <span class="font-bold text-sm">角色任務卡（請勿給 B 同學看）</span>
+                            </div>
+                            <span id="cardA-role-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-black/20 font-medium">看診病患</span>
+                        </div>
+                        <div id="cardA-content" class="p-5 space-y-4 text-xs sm:text-sm leading-relaxed flex-grow"></div>
+                        <div class="bg-cinnabarLight/50 px-5 py-2.5 border-t border-cinnabar/15 text-[11px] text-cinnabar font-bold flex items-center justify-between">
+                            <span>✂️ 沿中線裁切發給 A 組同學</span>
+                            <span id="cardA-grammar-tag">目標語法檢核</span>
+                        </div>
+                    </div>
+
+                    <!-- Student B 角色任務卡 -->
+                    <div class="bg-white rounded-2xl border-2 border-indigoInk/45 shadow-2xs overflow-hidden flex flex-col print-cut-line">
+                        <div class="bg-indigoInk text-white px-5 py-3.5 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded bg-white text-indigoInk font-black text-xs">STUDENT B</span>
+                                <span class="font-bold text-sm">角色任務卡（請勿給 A 同學看）</span>
+                            </div>
+                            <span id="cardB-role-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-black/20 font-medium">診所醫師 / 護理師</span>
+                        </div>
+                        <div id="cardB-content" class="p-5 space-y-4 text-xs sm:text-sm leading-relaxed flex-grow"></div>
+                        <div class="bg-indigoLight/60 px-5 py-2.5 border-t border-indigoInk/15 text-[11px] text-indigoInk font-bold flex items-center justify-between">
+                            <span>✂️ 沿中線裁切發給 B 組同學</span>
+                            <span id="cardB-grammar-tag">資訊落差對應表</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 🆘 課堂救場句型錦囊（4 句核心功能句型） -->
+                <div class="bg-woodLight/90 rounded-2xl border border-wood/30 p-5 space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-bold text-xs sm:text-sm text-wood flex items-center gap-2">
+                            <span>🆘 課堂救場句型錦囊（給程度較弱學生的鷹架提示 · 含繁體漢字 / 漢語拼音 / 英文功能說明）</span>
+                        </h4>
+                        <span class="text-[11px] text-inkLight">老師可投影於白板，降低學生開口焦慮</span>
+                    </div>
+                    <div id="survival-sentences-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="border-t border-stone-200/80 bg-white/75 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-inkLight gap-2">
+            <p>© 2026 聲韻 AI 華語口說教室 (VoxFlow Mandarin Speaking Studio) · 專注華語口說訓練與教師備課減負</p>
+            <p>支援全程度分級（Novice/A1 · A2/B1 · B2/C1）｜台灣在地情境語伴｜Information Gap 任務卡生成</p>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JavaScript 核心邏輯：全程度口說互動與資訊差任務卡生成引擎      -->
+    <!-- ========================================================= -->
+    <script>
+        (function () {
+            'use strict';
+
+            // 1. 台灣在地日常生活情境庫（共 18 個情境：A1 6個、B1 6個、C1 6個）
+            const SCENARIO_DATABASE = {
+                A1: [
+                    {
+                        id: 'a1-conv',
+                        title: '《台灣便利商店結帳》',
+                        subtitle: '日常購物 · 微波加熱、購物袋與載具',
+                        partnerName: '台北便利商店店員 · 小林',
+                        avatarChar: '店',
+                        mission: '你拿了一個御飯糰和飲料到櫃台結帳，請店員幫你微波加熱、表示不需要袋子，並刷手機載具存發票。',
+                        targetWords: ['微波', '袋子', '載具'],
+                        greetingZh: '歡迎光臨！請問這個御飯糰需要幫你微波加熱嗎？需要買袋子嗎？',
+                        greetingPinyin: 'Huānyíng guānglín! Qǐngwèn zhège yùfàntuán xūyào bāng nǐ wéibō jiārè ma? Xūyào mǎi dàizi ma?',
+                        greetingEn: 'Welcome! Would you like me to microwave this rice ball for you? Do you need a shopping bag?',
+                        rescueHints: [
+                            { zh: '麻煩幫我微波加熱，我不用袋子，謝謝！', pinyin: 'Máfan bāng wǒ wéibō jiārè, wǒ bùyòng dàizi, xièxie!', en: 'Please microwave it for me, I do not need a bag, thank you!' },
+                            { zh: '發票請幫我刷載具，總共多少錢？', pinyin: 'Fāpiào qǐng bāng wǒ shuā zàijù, zǒnggòng duōshǎo qián?', en: 'Please scan my e-invoice carrier, how much is the total?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '微波',
+                                zh: '好的，御飯糰幫你微波加熱！總共六十五塊，請問發票要印出來還是刷載具呢？',
+                                pinyin: 'Hǎo de, yùfàntuán bāng nǐ wéibō jiārè! Zǒnggòng liùshíwǔ kuài, qǐngwèn fāpiào yào yìn chūlái háishì shuā zàijù ne?',
+                                en: 'Got it, microwaving the rice ball! Total is NT$65—would you like a printed receipt or e-invoice carrier?'
+                            },
+                            {
+                                trigger: '載具',
+                                zh: '嗶！載具刷好囉，這是你的御飯糰跟飲料，請慢走，歡迎下次光臨！',
+                                pinyin: 'Bī! Zàijù shuā hǎo luo, zhè shì nǐ de yùfàntuán gēn yǐnliào, qǐng màn zǒu!',
+                                en: 'Beep! Carrier scanned. Here are your rice ball and drink, have a great day!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '沒問題！那不需要袋子的話，請問要刷載具還是有會員電話呢？',
+                                pinyin: 'Méi wèntí! Nà bù xūyào dàizi dehuà, qǐngwèn yào shuā zàijù háishì yǒu huìyuán diànhuà ne?',
+                                en: 'No problem! Since you do not need a bag, would you like to scan a carrier or enter a member number?'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'a1-nightmarket',
+                        title: '《夜市點道地小吃》',
+                        subtitle: '美食點餐 · 辣度調整、內用與問價',
+                        partnerName: '寧夏夜市滷肉飯與鹽酥雞老闆 · 阿宏',
+                        avatarChar: '攤',
+                        mission: '你在夜市點一份鹽酥雞和一碗滷肉飯，告訴老闆「不要辣」、要在這裡「內用」，並詢問總共多少錢。',
+                        targetWords: ['不要辣', '內用', '多少錢'],
+                        greetingZh: '來喔！現炸鹽酥雞跟香噴噴滷肉飯！帥哥美女今天想吃點什麼？要辣嗎？內用還是外帶？',
+                        greetingPinyin: 'Lái ō! Xiàn zhà yánsūjī gēn lǔròufàn! Jīntiān xiǎng chī diǎn shénme? Yào là ma? Nèiyòng háishì wàidài?',
+                        greetingEn: 'Come on over! Freshly fried popcorn chicken and braised pork rice! What would you like? Spicy? Dine-in or takeout?',
+                        rescueHints: [
+                            { zh: '我要一份鹽酥雞和一碗滷肉飯，不要辣，我們要內用。', pinyin: 'Wǒ yào yī fèn yánsūjī hé yī wǎn lǔròufàn, búyào là, wǒmen yào nèiyòng.', en: 'I want one popcorn chicken and one braised pork rice, no spicy, dine-in.' },
+                            { zh: '請問這樣總共多少錢？現在有位子坐嗎？', pinyin: 'Qǐngwèn zhèyàng zǒnggòng duōshǎo qián? Xiànzài yǒu wèizi zuò ma?', en: 'How much is the total? Are there seats available now?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '不要辣',
+                                zh: '好喔，一份鹽酥雞不要辣，加一碗滷肉飯！你們內用請直接往裡面找位子坐，一共一百一十塊！',
+                                pinyin: 'Hǎo ō, yī fèn yánsūjī búyào là, jiā yī wǎn lǔròufàn! Nèiyòng qǐng wǎng lǐmiàn zhǎo wèizi, yīgòng yībǎi yīshí kuài!',
+                                en: 'Sure, one popcorn chicken not spicy plus braised pork rice! Please find a seat inside for dine-in, NT$110 total!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '沒問題！裡面冷氣很涼喔，那鹽酥雞要不要加九層塔？總共是一百一十塊錢！',
+                                pinyin: 'Méi wèntí! Lǐmiàn lěngqì hěn liáng ō, yánsūjī yào bù yào jiā jiǔcéngtǎ? Zǒnggòng shì yībǎi yīshí kuài qián!',
+                                en: 'No problem! The A/C inside is nice and cool. Want Thai basil on the chicken? Total is NT$110!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'a1-boba',
+                        title: '《手搖飲料店點餐》',
+                        subtitle: '台灣飲品文化 · 甜度冰塊與加料',
+                        partnerName: '台北手搖飲店員 · 琪琪',
+                        avatarChar: '茶',
+                        mission: '你想點一杯紅茶拿鐵，請告訴店員甜度要「半糖」、冰塊要「少冰」，並且要加「珍珠」。',
+                        targetWords: ['半糖', '少冰', '珍珠'],
+                        greetingZh: '嗨！歡迎光臨，今天想喝點什麼飲料呢？甜度跟冰塊要怎麼調整？需要加料嗎？',
+                        greetingPinyin: 'Hāi! Huānyíng guānglín, jīntiān xiǎng hē diǎn shénme yǐnliào ne? Tiándù gēn bīngkuài yào zěnme tiáozhěng? Xūyào jiāliào ma?',
+                        greetingEn: 'Hi! Welcome, what drink would you like today? How about sugar and ice levels? Any toppings?',
+                        rescueHints: [
+                            { zh: '我要一杯大杯紅茶拿鐵，半糖、少冰，還要加珍珠！', pinyin: 'Wǒ yào yī bēi dà bēi hóngchá nátiě, bàntáng, shǎobīng, hái yào jiā zhēnzhū!', en: 'I want a large black tea latte, half sugar, less ice, with boba pearls!' },
+                            { zh: '請問加珍珠要再加多少錢？', pinyin: 'Qǐngwèn jiā zhēnzhū yào zài jiā duōshǎo qián?', en: 'How much extra is it to add boba pearls?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '半糖',
+                                zh: '好的！一杯紅茶拿鐵半糖、少冰、加珍珠！加珍珠只要加十塊，這樣總共六十五塊喔！',
+                                pinyin: 'Hǎo de! Yī bēi hóngchá nátiě bàntáng, shǎobīng, jiā zhēnzhū! Jiā zhēnzhū zhǐyào jiā shí kuài, zǒnggòng liùshíwǔ kuài ō!',
+                                en: 'Got it! One black tea latte, half sugar, less ice, with pearls! Pearls are just NT$10 extra, NT$65 total!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '沒問題！我們家的黑糖珍珠很Q很好吃喔，甜度半糖、冰塊少冰最剛好！',
+                                pinyin: 'Méi wèntí! Wǒmen jiā de hēitáng zhēnzhū hěn Q hěn hǎochī ō, bàntáng shǎobīng zuì gānghǎo!',
+                                en: 'No problem! Our brown sugar boba pearls are super chewy and delicious; half sugar and less ice is the best combo!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'a1-taxi',
+                        title: '《計程車報路與下車》',
+                        subtitle: '交通搭乘 · 指引轉彎與靠邊停車',
+                        partnerName: '台灣大車隊司機 · 李大哥',
+                        avatarChar: '車',
+                        mission: '你搭計程車快到目的地了，請禮貌說「麻煩」前面路口「左轉」，看到便利商店就在「這裡停」。',
+                        targetWords: ['麻煩', '左轉', '這裡停'],
+                        greetingZh: '你好！請問要去哪裡？前面這個十字路口要直走還是轉彎呢？',
+                        greetingPinyin: 'Nǐ hǎo! Qǐngwèn yào qù nǎlǐ? Qiánmiàn zhège shízì lùkǒu yào zhízǒu háishì zhuǎnwān ne?',
+                        greetingEn: 'Hello! Where are we heading? Should I go straight or turn at the intersection ahead?',
+                        rescueHints: [
+                            { zh: '司機先生你好，麻煩前面紅綠燈左轉，謝謝！', pinyin: 'Sījī xiānsheng nǐ hǎo, máfan qiánmiàn hónglǜdēng zuǒzhuǎn, xièxie!', en: 'Hello driver, please turn left at the traffic light ahead, thank you!' },
+                            { zh: '前面便利商店門口就可以在這裡停了，多少錢？', pinyin: 'Qiánmiàn biànlì shāngdiàn ménkǒu jiù kěyǐ zài zhèlǐ tíng le, duōshǎo qián?', en: 'You can stop right here in front of the convenience store, how much is it?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '左轉',
+                                zh: '好喔，前面路口幫你左轉！轉過去之後大概還要開多遠？看到什麼建築物要停呢？',
+                                pinyin: 'Hǎo ō, qiánmiàn lùkǒu bāng nǐ zuǒzhuǎn! Zhuǎn guòqù zhīhòu kàndào shénme jiànzhúwù yào tíng ne?',
+                                en: 'Sure, turning left at the intersection ahead! Which building should I stop by after turning?'
+                            },
+                            {
+                                trigger: '這裡停',
+                                zh: '好，靠邊停好囉！跳表一百三十五塊，下車請小心後面的機車喔！',
+                                pinyin: 'Hǎo, kàobiān tíng hǎo luo! Tiàobiǎo yībǎi sānshíwǔ kuài, xiàchē qǐng xiǎoxīn hòumiàn de jīchē ō!',
+                                en: 'Alright, pulled over safely! The meter is NT$135—please watch out for scooters behind you when stepping out!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '沒問題！那你看到要下車的地方再跟我說「這裡停」就可以了！',
+                                pinyin: 'Méi wèntí! Nà nǐ kàndào yào xiàchē de dìfāng zài gēn wǒ shuō "zhèlǐ tíng" jiù kěyǐ le!',
+                                en: 'No problem! Just let me know "stop here" when you see your drop-off spot!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'a1-fruit',
+                        title: '《水果攤買台灣水果》',
+                        subtitle: '市場購物 · 詢問斤兩、甜度與殺價',
+                        partnerName: '傳統市場水果攤阿姨 · 美玲姐',
+                        avatarChar: '果',
+                        mission: '你想買台灣愛文芒果和蓮霧，請問老闆「一斤」多少錢、這批水果「甜不甜」，並試著請老闆算「便宜一點」。',
+                        targetWords: ['一斤', '甜不甜', '便宜一點'],
+                        greetingZh: '來看看喔！屏東剛採收的愛文芒果跟黑珍珠蓮霧，又香又紅！想買哪一種？',
+                        greetingPinyin: 'Lái kànkan ō! Píngdōng gāng cǎishōu de Àiwén mángguǒ gēn liánwù, yòu xiāng yòu hóng! Xiǎng mǎi nǎ yī zhǒng?',
+                        greetingEn: 'Come take a look! Freshly harvested Irwin mangoes and wax apples from Pingtung! Which ones would you like?',
+                        rescueHints: [
+                            { zh: '請問愛文芒果一斤多少錢？吃起來甜不甜？', pinyin: 'Qǐngwèn Àiwén mángguǒ yī jīn duōshǎo qián? Chī qǐlái tián bù tián?', en: 'How much is one jin (600g) of Irwin mangoes? Are they sweet?' },
+                            { zh: '我買三斤的話，老闆可不可以算便宜一點？', pinyin: 'Wǒ mǎi sān jīn dehuà, lǎobǎn kě bù kěyǐ suàn piányí yīdiǎn?', en: 'If I buy three jin, could you give me a small discount?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '甜不甜',
+                                zh: '保證超甜！不甜免錢啦！這批愛文芒果一斤八十塊，買三斤算你兩百二就好！',
+                                pinyin: 'Bǎozhèng chāo tián! Bù tián miǎnqián la! Zhè pī Àiwén mángguǒ yī jīn bāshí kuài, mǎi sān jīn suàn nǐ liǎngbǎi èr jiù hǎo!',
+                                en: 'Guaranteed super sweet! NT$80 per jin, and if you buy three jin I will give them to you for NT$220!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '看你這麼喜歡台灣水果，這樣好了，算你便宜一點，再多送你一顆小蓮霧試吃！',
+                                pinyin: 'Kàn nǐ zhème xǐhuān Táiwān shuǐguǒ, zhèyàng hǎo le, suàn nǐ piányí yīdiǎn, zài duō sòng nǐ yī kē xiǎo liánwù shìchī!',
+                                en: 'Seeing how much you love Taiwanese fruit, I will give you a discount and throw in a free wax apple to try!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'a1-hotel',
+                        title: '《飯店櫃台辦理入住》',
+                        subtitle: '旅遊住宿 · 核對訂房、護照與早餐時間',
+                        partnerName: '台北商旅櫃台人員 · 怡君',
+                        avatarChar: '旅',
+                        mission: '你抵達台北飯店準備辦理入住，告訴櫃台你有「訂房」，遞上「護照」，並詢問明天「早餐」幾點開始。',
+                        targetWords: ['訂房', '護照', '早餐'],
+                        greetingZh: '您好，歡迎來到台北！請問今天是要辦理入住 (Check-in) 嗎？請問貴姓？',
+                        greetingPinyin: 'Nín hǎo, huānyíng láidào Táiběi! Qǐngwèn jīntiān shì yào bànlǐ rùzhù ma? Qǐngwèn guìxìng?',
+                        greetingEn: 'Hello, welcome to Taipei! Are you checking in today? May I have your last name?',
+                        rescueHints: [
+                            { zh: '你好，我有網路訂房，這是我的護照。', pinyin: 'Nǐ hǎo, wǒ yǒu wǎnglù dìngfáng, zhè shì wǒ de hùzhào.', en: 'Hello, I have an online reservation, here is my passport.' },
+                            { zh: '請問明天的早餐是幾點到幾點？在幾樓吃？', pinyin: 'Qǐngwèn míngtiān de zǎocān shì jǐ diǎn dào jǐ diǎn? Zài jǐ lóu chī?', en: 'What time is breakfast tomorrow, and which floor is it on?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '護照',
+                                zh: '謝謝您的護照！幫您查到了，雙人房住三個晚上，已經包含每天的自助式早餐囉！',
+                                pinyin: 'Xièxie nín de hùzhào! Bāng nín chá dào le, shuāngrénfáng zhù sān gè wǎnshàng, yǐjīng bāohán měitiān de zìzhùshì zǎocān luo!',
+                                en: 'Thank you for your passport! Found your booking: a double room for 3 nights, including daily buffet breakfast!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '明天的早餐時間是早上七點到十點，在二樓餐廳，這是您的房卡，祝您住宿愉快！',
+                                pinyin: 'Míngtiān de zǎocān shíjiān shì zǎoshang qī diǎn dào shí diǎn, zài èr lóu cāntīng, zhè shì nín de fángkǎ!',
+                                en: 'Breakfast tomorrow is from 7:00 to 10:00 AM on the 2nd floor. Here is your key card, enjoy your stay!'
+                            }
+                        ]
+                    }
+                ],
+                B1: [
+                    {
+                        id: 'b1-mrt',
+                        title: '《台北捷運與轉乘問路》',
+                        subtitle: '大眾運輸 · 路線轉乘、出口編號與加值',
+                        partnerName: '台北捷運忠孝復興站站務員 · 陳小姐',
+                        avatarChar: '捷',
+                        mission: '你現在在忠孝復興站，想去淡水看夕陽，請詢問要在哪一站「轉乘」、到淡水站要走幾號「出口」，並請站務員幫忙悠遊卡「加值」。',
+                        targetWords: ['轉乘', '出口', '加值'],
+                        greetingZh: '你好，這裡是捷運忠孝復興站服務台，請問你要去哪裡？需要幫你查詢轉乘路線嗎？',
+                        greetingPinyin: 'Nǐ hǎo, zhèlǐ shì Jiéyùn Zhōngxiào Fùxīng zhàn fúwùtái, qǐngwèn nǐ yào qù nǎlǐ? Xūyào bāng nǐ cháxún zhuǎnchéng lùxiàn ma?',
+                        greetingEn: 'Hello, this is the Zhongxiao Fuxing MRT info desk. Where are you heading? Need transfer directions?',
+                        rescueHints: [
+                            { zh: '請問從這裡去淡水，應該搭到哪一站轉乘紅色線？', pinyin: 'Qǐngwèn cóng zhèlǐ qù Dànshuǐ, yīnggāi dā dào nǎ yī zhàn zhuǎnchéng hóngsè xiàn?', en: 'Which station should I transfer at to take the Red Line to Tamsui?' },
+                            { zh: '另外我想幫悠遊卡加值兩百塊，還有淡水老街要走幾號出口？', pinyin: 'Lìngwài wǒ xiǎng bāng Yōuyóukǎ jiāzhí liǎngbǎi kuài, háiyǒu Dànshuǐ lǎojiē yào zǒu jǐ hào chūkǒu?', en: 'Also I want to top up my EasyCard by NT$200, and which exit leads to Tamsui Old Street?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '轉乘',
+                                zh: '你先搭藍色線（板南線）坐兩站到「台北車站」，再轉乘紅色線（淡水信義線）往淡水方向就直達囉！',
+                                pinyin: 'Nǐ xiān dā lánsè xiàn zuò liǎng zhàn dào "Táiběi Chēzhàn", zài zhuǎnchéng hóngsè xiàn wǎng Dànshuǐ fāngxiàng jiù zhídá luo!',
+                                en: 'Take the Blue Line 2 stops to Taipei Main Station, then transfer to the Red Line heading directly to Tamsui!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '悠遊卡幫你加值兩百塊好囉！到淡水站之後走「1 號出口」，一出來往左邊走就是熱鬧的淡水老街了！',
+                                pinyin: 'Yōuyóukǎ bāng nǐ jiāzhí liǎngbǎi kuài hǎo luo! Dào Dànshuǐ zhàn zhīhòu zǒu "yī hào chūkǒu" jiùshì Dànshuǐ lǎojiē le!',
+                                en: 'EasyCard topped up by NT$200! At Tamsui Station, take Exit 1 and turn left right into Tamsui Old Street!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'b1-clinic',
+                        title: '《診所掛號與描述病情》',
+                        subtitle: '醫療看診 · 健保掛號、藥物過敏與服藥時間',
+                        partnerName: '台北市立聯合診所醫師 · 林醫師',
+                        avatarChar: '醫',
+                        mission: '你第一次來這家診所「掛號」看感冒，向醫師說明你對某種止痛藥「過敏」，並確認藥是不是在「飯後」吃。',
+                        targetWords: ['掛號', '過敏', '飯後'],
+                        greetingZh: '你好，剛剛櫃台幫你完成初診掛號了！今天主要是哪裡不舒服？平常有沒有對什麼藥物過敏？',
+                        greetingPinyin: 'Nǐ hǎo, gānggāng guìtái bāng nǐ wánchéng chūzhěn guàhào le! Jīntiān zhǔyào shì nǎlǐ bù shūfu? Píngcháng yǒu méiyǒu duì shénme yàowù guòmǐn?',
+                        greetingEn: 'Hello, the front desk just finished your first-visit registration! What is bothering you today, and do you have any drug allergies?',
+                        rescueHints: [
+                            { zh: '醫師你好，我剛掛號進來，我從昨天開始喉嚨痛，而且我對阿斯匹靈過敏。', pinyin: 'Yīshēng nǐ hǎo, wǒ gāng guàhào jìnlái, wǒ cóng zuótiān kāishǐ hóulóng tòng, érqiě wǒ duì āsīpǐlíng guòmǐn.', en: 'Hello doctor, I just registered; my throat has hurt since yesterday, and I am allergic to aspirin.' },
+                            { zh: '請問這些感冒藥是三餐飯後吃嗎？需要多喝水嗎？', pinyin: 'Qǐngwèn zhèxiē gǎnmàoyào shì sāncān fàn hòu chī ma? Xūyào duō hē shuǐ ma?', en: 'Should these cold medicines be taken after three meals? Do I need to drink more water?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '過敏',
+                                zh: '謝謝你提前提醒藥物過敏！我會在病歷上特別註記，避開所有含阿斯匹靈成分的消炎藥。',
+                                pinyin: 'Xièxie nǐ tíqián tíxǐng yàowù guòmǐn! Wǒ huì zài bìnglì shàng tèbié zhùjì, bìkāi guòmǐn chéngfèn de yào.',
+                                en: 'Thank you for letting me know about your drug allergy! I will note it in your chart and avoid any aspirin-based medications.'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '沒錯，這幾包藥都是三餐飯後服用，以免空腹傷胃，記得多喝溫開水早點休息喔！',
+                                pinyin: 'Méicuò, zhè jǐ bāo yào dōu shì sāncān fàn hòu fúyòng, yǐmiǎn kōngfù shāng wèi, jìdé duō hē wēn kāishuǐ!',
+                                en: 'Yes, take these packets after meals so they do not upset an empty stomach, and drink plenty of warm water!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'b1-salon',
+                        title: '《美髮院洗剪造型溝通》',
+                        subtitle: '生活服務 · 修剪長度、打薄與瀏海設計',
+                        partnerName: '東區質感沙龍設計師 · Kevin',
+                        avatarChar: '髮',
+                        mission: '你來台灣美髮院體驗洗加剪，請告訴設計師整體長度只要「修一點」、髮尾幫你「打薄」，還有調整「瀏海」長度。',
+                        targetWords: ['修一點', '打薄', '瀏海'],
+                        greetingZh: '嗨，歡迎光臨！今天做精緻洗加剪對嗎？想剪一個什麼樣的髮型？長度大概要調整多少？',
+                        greetingPinyin: 'Hāi, huānyíng guānglín! Jīntiān zuò xǐ jiā jiǎn duì ma? Xiǎng jiǎn yīgè shénmeyàng de fàxíng? Chángdù dàgài yào tiáozhěng duōshǎo?',
+                        greetingEn: 'Hi, welcome! Wash and haircut today, right? What hairstyle are you looking for, and how much length should we take off?',
+                        rescueHints: [
+                            { zh: '設計師你好，整體長度幫我修一點就好，大概剪掉兩公分。', pinyin: 'Shèjìshī nǐ hǎo, zhěngtǐ chángdù bāng wǒ xiū yīdiǎn jiù hǎo, dàgài jiǎndiào liǎng gōngfēn.', en: 'Hi stylist, just trim the overall length a little bit, about two centimeters.' },
+                            { zh: '因為我的頭髮比較厚，後面可以幫我打薄，然後瀏海修到眉毛上面一點。', pinyin: 'Yīnwèi wǒ de tóufa bǐjiào hòu, hòumiàn kěyǐ bāng wǒ dǎbáo, ránhòu liúhǎi xiū dào méimao shàngmiàn yīdiǎn.', en: 'Since my hair is thick, please thin out the back, and trim my bangs just above my eyebrows.' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '打薄',
+                                zh: '了解！後面幫你做層次打薄，吹乾的時候會更蓬鬆好整理，長度也只會幫你修一點點，不會剪太短！',
+                                pinyin: 'Liǎojiě! Hòumiàn bāng nǐ zuò céngcì dǎbáo, chuīgān huì gèng péngsōng hǎo zhěnglǐ, chángdù yě zhǐ huì xiū yīdiǎndiǎn!',
+                                en: 'Got it! I will thin and layer the back so it blow-dries lighter, and only trim a tiny bit off the length!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '沒問題，那瀏海我先幫你修到眉毛左右，等一下吹乾我們再微調一次看順不順眼喔！',
+                                pinyin: 'Méi wèntí, nà liúhǎi wǒ xiān bāng nǐ xiū dào méimao zuǒyòu, děng yīxià chuīgān zài wéitiáo yīcì ō!',
+                                en: 'No problem, I will trim the bangs around eyebrow level first, and we can fine-tune them after blow-drying!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'b1-post',
+                        title: '《郵局寄國際包裹》',
+                        subtitle: '郵政事務 · 空運海運、填報關單與易碎品',
+                        partnerName: '中華郵政櫃台人員 · 黃小姐',
+                        avatarChar: '郵',
+                        mission: '你要寄一盒台灣鳳梨酥和茶葉罐回國給家人，選擇「空運」、填寫「報關單」，並提醒裡面有「易碎品」請貼標籤。',
+                        targetWords: ['空運', '報關單', '易碎品'],
+                        greetingZh: '您好！請問這個國際包裹要寄到哪個國家？想寄航空（空運）還是海運呢？',
+                        greetingPinyin: 'Nín hǎo! Qǐngwèn zhège guójì bāoguǒ yào jì dào nǎge guójiā? Xiǎng jì kōngyùn háishì hǎiyùn ne?',
+                        greetingEn: 'Hello! Which country is this international parcel going to? Would you like airmail or sea mail?',
+                        rescueHints: [
+                            { zh: '你好，我要寄空運，大概一個禮拜會到嗎？報關單在這裡填嗎？', pinyin: 'Nǐ hǎo, wǒ yào jì kōngyùn, dàgài yīgè lǐbài huì dào ma? Bàoguāndān zài zhèlǐ tián ma?', en: 'Hello, I want to send it by airmail—will it arrive in about a week? Do I fill out the customs form here?' },
+                            { zh: '箱子裡面有玻璃茶葉罐是易碎品，麻煩幫我貼上貼紙！', pinyin: 'Xiāngzi lǐmiàn yǒu bōli cháyè guàn shì yìsuìpǐn, máfan bāng wǒ tiē shàng tiēzhǐ!', en: 'There is a glass tea canister inside which is fragile, please put a fragile sticker on it!' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '空運',
+                                zh: '寄空運大概七到十個工作天會送達！請先幫我填寫這張國際包裹報關單，內容物跟價值都要寫清楚喔！',
+                                pinyin: 'Jì kōngyùn dàgài qī dào shí gè gōngzuòtiān huì sòngdá! Qǐng xiān tiánxiě zhè zhāng guójì bāoguǒ bàoguāndān ō!',
+                                en: 'Airmail takes about 7 to 10 business days! Please fill out this international customs declaration form clearly!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '好的，已經幫你在外箱貼上紅色的「易碎品 (Fragile)」提醒貼紙了，郵資總共五百四十元！',
+                                pinyin: 'Hǎo de, yǐjīng bāng nǐ zài wàixiāng tiē shàng hóngsè de "Yìsuìpǐn" tíxǐng tiēzhǐ le, yóuzī zǒnggòng wǔbǎi sìshí yuán!',
+                                en: 'Done! I have placed red Fragile stickers on the box. Total postage is NT$540!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'b1-bank',
+                        title: '《銀行換匯與開戶諮詢》',
+                        subtitle: '金融理財 · 查詢匯率、手續費與雙證件',
+                        partnerName: '台灣銀行外匯櫃台專員 · 張先生',
+                        avatarChar: '銀',
+                        mission: '你帶了外幣現鈔想換成新台幣，請詢問今天的「匯率」、有沒有「手續費」，並順便問開戶需要帶哪些「證件」。',
+                        targetWords: ['匯率', '手續費', '證件'],
+                        greetingZh: '您好，歡迎光臨！請問今天要辦理外幣兌換，還是其他金融業務呢？',
+                        greetingPinyin: 'Nín hǎo, huānyíng guānglín! Qǐngwèn jīntiān yào bànlǐ wàibì duìhuàn, háishì qítā jīnróng yèwù ne?',
+                        greetingEn: 'Hello, welcome! Are you here for foreign currency exchange or other banking services today?',
+                        rescueHints: [
+                            { zh: '你好，請問今天美金換台幣的匯率是多少？需要收手續費嗎？', pinyin: 'Nǐ hǎo, qǐngwèn jīntiān Měijīn huàn Táibì de huìlǜ shì duōshǎo? Xūyào shōu shǒuxùfèi ma?', en: 'Hello, what is today’s USD to TWD exchange rate? Is there a handling fee?' },
+                            { zh: '另外我想請問，外國人開台幣帳戶需要準備哪些證件？', pinyin: 'Lìngwài wǒ xiǎng qǐngwèn, wàiguórén kāi Táibì zhànghù xūyào zhǔnbèi nǎxiē zhèngjiàn?', en: 'Also, what ID documents do foreigners need to open a TWD bank account?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '匯率',
+                                zh: '今天美金現鈔買入匯率是 32.15，在我們銀行換匯免收手續費，只要出示護照填寫水單就可以了！',
+                                pinyin: 'Jīntiān Měijīn xiànchāo mǎirù huìlǜ shì 32.15, zài wǒmen yínháng huànhuì miǎnshōu shǒuxùfèi!',
+                                en: 'Today’s USD cash buying rate is 32.15, with zero handling fee at our bank—just show your passport!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '如果之後要開戶，請攜帶您的護照、居留證 (ARC) 兩樣證件，還有在學證明或工作證明就可以辦理囉！',
+                                pinyin: 'Rúguǒ zhīhòu yào kāihù, qǐng xiédài nín de hùzhào, jūliúzhèng liǎng yàng zhèngjiàn jiù kěyǐ bànlǐ luo!',
+                                en: 'To open an account later, bring two IDs—your passport and ARC—along with proof of enrollment or employment!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'b1-restaurant',
+                        title: '《餐廳電話訂位與飲食禁忌》',
+                        subtitle: '餐飲社交 · 預約人數時間、靠窗座位與素食',
+                        partnerName: '台北景觀台菜餐廳領班 · 雅慧',
+                        avatarChar: '餐',
+                        mission: '你打電話預訂禮拜五晚上七點四位用餐「訂位」，希望安排「靠窗」座位，並告知有一位朋友「吃素」。',
+                        targetWords: ['訂位', '靠窗', '吃素'],
+                        greetingZh: '您好，這裡是台北景觀台菜餐廳，很高興為您服務，請問有什麼需要幫忙的嗎？',
+                        greetingPinyin: 'Nín hǎo, zhèlǐ shì Táiběi jǐngguān Táicài cāntīng, hěn gāoxìng wèi nín fúwù, qǐngwèn yǒu shénme xūyào bāngmáng de ma?',
+                        greetingEn: 'Hello, Taipei Scenic Taiwanese Restaurant, how may I assist you?',
+                        rescueHints: [
+                            { zh: '你好，我想訂位，這禮拜五晚上七點，總共四位，請問還有靠窗的位子嗎？', pinyin: 'Nǐ hǎo, wǒ xiǎng dìngwèi, zhè lǐbàiwǔ wǎnshàng qī diǎn, zǒnggòng sì wèi, qǐngwèn hái yǒu kàochuāng de wèizi ma?', en: 'Hello, I would like to make a reservation for 4 people this Friday at 7 PM—are any window seats left?' },
+                            { zh: '對了，我們有一位朋友吃素，請問你們有提供蛋奶素套餐嗎？', pinyin: 'Duì le, wǒmen yǒu yī wèi péngyǒu chīsù, qǐngwèn nǐmen yǒu tígōng dànnǎisù tàocān ma?', en: 'By the way, one of our friends is vegetarian—do you offer lacto-ovo vegetarian set meals?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '訂位',
+                                zh: '幫您查詢一下⋯⋯禮拜五晚上七點四位沒問題，剛好還有一桌靠窗可以看到夜景的座位，幫您保留起來！',
+                                pinyin: 'Bāng nín cháxún yīxià... Lǐbàiwǔ wǎnshàng qī diǎn sì wèi méi wèntí, gānghǎo hái yǒu yī zhuō kàochuāng de zuòwèi!',
+                                en: 'Let me check... Friday at 7 PM for 4 is available, and we still have a window table with a night view—reserved for you!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '沒問題！我們主廚有專門設計台式蔬食套餐，已經幫您在訂位備註欄註明「一位吃素」囉！',
+                                pinyin: 'Méi wèntí! Wǒmen zhǔchú yǒu zhuānmén shèjì Táishì shūshí tàocān, yǐjīng bāng nín zhùmíng "yī wèi chīsù" luo!',
+                                en: 'No problem! Our chef has a dedicated Taiwanese vegetarian set menu, and I have noted "1 vegetarian" on your booking!'
+                            }
+                        ]
+                    }
+                ],
+                C1: [
+                    {
+                        id: 'c1-rent',
+                        title: '《台北租屋與房東協商》',
+                        subtitle: '租賃談判 · 押金規範、台水台電與修繕責任',
+                        partnerName: '台北大安區房東 · 王先生',
+                        avatarChar: '房',
+                        mission: '你很喜歡這間套房，請與房東確認「押金」是不是兩個月、水電費能否照「台水台電」帳單計算，以及冷氣熱水器「修繕」責任歸屬。',
+                        targetWords: ['押金', '台水台電', '修繕'],
+                        greetingZh: '這間獨立套房離捷運站走路三分鐘，採光通風都很好，月租兩萬二。你看完屋況之後，對租約條件有什麼問題嗎？',
+                        greetingPinyin: 'Zhè jiān dúlì tàofáng lí jiéyùn zhàn zǒulù sān fēnzhōng, yuèzū liǎng wàn èr. Nǐ kàn wán wūkuàng zhīhòu, duì zūyuē tiáojiàn yǒu shénme wèntí ma?',
+                        greetingEn: 'This studio is 3 minutes from the MRT with great light, NT$22,000/month. Any questions about the lease terms?',
+                        rescueHints: [
+                            { zh: '王先生你好，請問簽約時押金是收兩個月嗎？另外電費能否改為照台水台電帳單計費？', pinyin: 'Wáng xiānsheng nǐ hǎo, qǐngwèn qiānyuē shí yājīn shì shōu liǎng gè yuè ma? Lìngwài diànfèi néngfǒu gǎiwéi zhào Táishuǐ Táidiàn zhàngdān jìfèi?', en: 'Hi Mr. Wang, is the security deposit two months, and can utilities be billed at official Taiwan Water/Power rates?' },
+                            { zh: '如果租屋期間冷氣或熱水器自然損壞，修繕費用是由房東負責嗎？', pinyin: 'Rúguǒ zūwū qījiān lěngqì huò rèshuǐqì zìrán sǔnhuài, xiūshàn fèiyòng shì yóu fángdōng fùzé ma?', en: 'If the A/C or water heater breaks down from normal wear during the lease, does the landlord cover repairs?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '台水台電',
+                                zh: '押金確實是依法收兩個月，退租點交沒問題就會全額退還。既然你打算簽一年長約，水電費我就同意改照台水台電帳單讓你自己繳！',
+                                pinyin: 'Yājīn quèshí shì yīfǎ shōu liǎng gè yuè. Jìrán nǐ dǎsuàn qiān yī nián chángyuē, shuǐdiànfèi wǒ jiù tóngyì gǎi zhào Táishuǐ Táidiàn zhàngdān!',
+                                en: 'The deposit is indeed 2 months by law. Since you plan to sign a 1-year lease, I agree to switch utilities to official Taiwan Water & Power bills!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '這個你放心，只要不是人為蓄意破壞，所有大型家電與管線的修繕責任都會白紙黑字寫明由房東負擔！',
+                                pinyin: 'Zhège nǐ fàngxīn, zhǐyào bùshì rénwéi xùyì pòhuài, suǒyǒu dàxíng jiādiàn de xiūshàn zérèn dōu yóu fángdōng fùdān!',
+                                en: 'Rest assured, unless caused by intentional damage, all major appliance and plumbing repairs will be explicitly covered by the landlord!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'c1-project',
+                        title: '《跨部門專案進度匯報》',
+                        subtitle: '職場溝通 · 專案時程評估、技術瓶頸與資源協調',
+                        partnerName: '產品研發部總監 · 雅婷',
+                        avatarChar: '企',
+                        mission: '下個月新系統即將上線，請向總監匯報目前整體「時程」風險、說明第三方串接的技術「瓶頸」，並請求跨部門「協調」測試人力。',
+                        targetWords: ['時程', '瓶頸', '協調'],
+                        greetingZh: '早安！今天雙週專案檢討會主要想掌握下個月系統上線的進度，目前開發與測試階段有遇到什麼風險嗎？',
+                        greetingPinyin: 'Zǎoān! Jīntiān shuāngzhōu zhuānjì jiǎntǎohuì zhǔyào xiǎng zhǎngwò xià gè yuè xìtǒng shàngxiàn de jìndù, mùqián yǒu yùdào shénme fēngxiǎn ma?',
+                        greetingEn: 'Morning! Today’s bi-weekly project review is to check next month’s system launch progress—any risks encountered so far?',
+                        rescueHints: [
+                            { zh: '總監早安，針對下個月的上線時程，目前核心模組如期完成，但在外部金流串接上遇到一點瓶頸。', pinyin: 'Zǒngjiān zǎoān, zhēnduì xià gè yuè de shàngxiàn shíchéng, mùqián héxīn mózǔ rúqī wánchéng, dàn zài wàibù jīnliú chuànjiē shàng yùdào yīdiǎn píngjǐng.', en: 'Morning Director, regarding next month’s launch timeline, core modules are on track, though we hit a bottleneck with external payment APIs.' },
+                            { zh: '為了不延誤整體進度，希望能請主管協助協調 QA 團隊下週提前介入平行測試。', pinyin: 'Wèile bù yánwù zhěngtǐ jìndù, xīwàng néng qǐng zhǔguǎn xiézhù xiétiáo QA tuánduì xiàzhōu tíqián jièrù píngxíng cèshì.', en: 'To avoid delaying overall progress, we hope you can help coordinate the QA team to join parallel testing early next week.' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '瓶頸',
+                                zh: '分析得很精準！既然外部接口有技術瓶頸，我們確實不能等到最後一週才測，原定時程需要保留三天緩衝期。',
+                                pinyin: 'Fēnxī de hěn jīngzhǔn! Jìrán wàibù jiēkǒu yǒu jìshù píngjǐng, yuándìng shíchéng xūyào bǎoliú sān tiān huǎnchōngqī.',
+                                en: 'Sharp analysis! Since the external API has a technical bottleneck, we should build a 3-day buffer into the original timeline.'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '沒問題，下午我立刻去跟測試部主管協調，先撥兩位資深工程師支援你們專案的壓力測試！',
+                                pinyin: 'Méi wèntí, xiàwǔ wǒ lìkè qù gēn cèshìbù zhǔguǎn xiétiáo, xiān bō liǎng wèi zīshēn gōngchéngshī zhīyuán nǐmen!',
+                                en: 'No problem, I will coordinate with the QA lead this afternoon to assign two senior engineers for your stress testing!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'c1-refund',
+                        title: '《網購商品瑕疵退換貨交涉》',
+                        subtitle: '消費維權 · 七天鑑賞期、商品瑕疵與全額退款',
+                        partnerName: '電商平台線上客服專員 · 佳琳',
+                        avatarChar: '客',
+                        mission: '你三天前網購的藍牙耳機開箱發現充電盒有裂痕，仍在七天「鑑賞期」內，請向客服反映商品「瑕疵」並要求全額「退款」。',
+                        targetWords: ['鑑賞期', '瑕疵', '退款'],
+                        greetingZh: '您好，歡迎聯繫線上客服中心！請問有什麼訂單或商品售後問題需要為您服務嗎？',
+                        greetingPinyin: 'Nín hǎo, huānyíng liánxì xiànshàng kèfú zhōngxīn! Qǐngwèn yǒu shénme dìngdān huò shāngpǐn shòuhòu wèntí xūyào wèi nín fúwù ma?',
+                        greetingEn: 'Hello, welcome to online customer support! What order or after-sales issue can I assist you with?',
+                        rescueHints: [
+                            { zh: '你好，我三天前收到這筆訂單，目前還在七天鑑賞期內，但開箱發現充電盒有明顯瑕疵。', pinyin: 'Nǐ hǎo, wǒ sān tiān qián shōudào zhè bǐ dìngdān, mùqián hái zài qī tiān jiànshǎngqī nèi, dàn kāixiāng fāxiàn chōngdiànhé yǒu míngxiǎn xiácī.', en: 'Hello, I received this order 3 days ago—still within the 7-day appreciation period—and found a visible defect on the charging case.' },
+                            { zh: '因為週末就要出國了，來不及換貨，請問能否直接辦理退貨並全額退款？', pinyin: 'Yīnwèi zhōumò jiù yào chūguó le, láibùjí huànhuò, qǐngwèn néngfǒu zhíjiē bànlǐ tuìhuò bìng quáné tuìkuǎn?', en: 'Since I am flying abroad this weekend and cannot wait for an exchange, can I return it directly for a full refund?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '瑕疵',
+                                zh: '非常抱歉讓您收到有瑕疵的商品！我們已核對您的訂單仍在七天鑑賞期內，這邊立刻為您安排免費宅配到府收件！',
+                                pinyin: 'Fēicháng bàoqiàn ràng nín shōudào yǒu xiácī de shāngpǐn! Wǒmen yǐ héduì nín de dìngdān réng zài qī tiān jiànshǎngqī nèi!',
+                                en: 'We sincerely apologize for sending a defective item! We confirmed your order is within the 7-day appreciation period and will arrange a free courier pickup!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '完全沒問題，物流收回商品確認無誤後，系統會在三個工作天內將全額退款退回您的原刷卡帳戶！',
+                                pinyin: 'Wánquán méi wèntí, wùliú shōuhuí shāngpǐn quèrèn wúwù hòu, xìtǒng huì zài sān gè gōngzuòtiān nèi jiāng quáné tuìkuǎn tuìhuí!',
+                                en: 'No problem at all—once the courier picks up the item, a full refund will be issued to your original card within 3 business days!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'c1-culture',
+                        title: '《台灣友人聚餐聊生活文化》',
+                        subtitle: '文化深度對談 · 台灣人情味、追垃圾車與夜生活',
+                        partnerName: '台灣大學同學 · 冠宇',
+                        avatarChar: '文',
+                        mission: '你來台灣生活半年了，跟台灣朋友聚餐時分享你對台灣「人情味」、每天傍晚聽音樂追「垃圾車」以及豐富「夜生活」的觀察與感受。',
+                        targetWords: ['人情味', '垃圾車', '夜生活'],
+                        greetingZh: '乾杯！時間過好快，你來台灣不知不覺已經半年了耶！跟剛來的時候相比，你覺得台灣文化最讓你印象深刻的是什麼？',
+                        greetingPinyin: 'Gānbēi! Shíjiān guò hǎo kuài, nǐ lái Táiběi bùzhībùjué yǐjīng bànnián le ye! Nǐ juédé Táiběi wénhuà zuì ràng nǐ yìnxiàng shēnkè de shì shénme?',
+                        greetingEn: 'Cheers! Time flies, you have been in Taiwan for half a year already! What aspect of Taiwanese culture has impressed you the most?',
+                        rescueHints: [
+                            { zh: '我覺得台灣最迷人的就是濃厚的人情味，迷路時路人都會熱心帶路，還有每天傍晚聽《給愛麗絲》追垃圾車也很特別！', pinyin: 'Wǒ juédé Táiběi zuì mírén de jiùshì nónghòu de rénqíngwèi, háiyǒu měitiān bàngwǎn tīng Gěi Àilìsī zhuī lèsèchē yě hěn tèbié!', en: 'I find Taiwan’s warmth and hospitality most charming, and chasing the garbage truck playing Fur Elise every evening is so unique!' },
+                            { zh: '而且台北的夜生活既安全又多元，半夜還能去誠品看書、逛夜市或去永和豆漿吃宵夜！', pinyin: 'Érqiě Táiběi de yèshēnghuó jì ānquán yòu duōyuán, bànyè hái néng qù Chéngpǐn kànshū huò chī xiāoyè!', en: 'Plus Taipei’s nightlife is safe and diverse—you can read at Eslite bookstore, visit night markets, or grab midnight soy milk!' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '垃圾車',
+                                zh: '哈哈太道地了吧！連聽音樂出來倒垃圾車都變成你最習慣的日常了，很多外國朋友剛來都以為那是冰淇淋車呢！',
+                                pinyin: 'Hāha tài dàodì le ba! Lián tīng yīnyuè chūlái dào lèsèchē dōu biànchéng nǐ zuì xíguàn de rìcháng le!',
+                                en: 'Haha how authentic! Even coming out to the musical garbage truck has become your daily routine—many foreigners initially think it is an ice cream truck!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '沒錯！台灣的人情味加上半夜隨時都買得到宵夜的夜生活，真的會讓人住久了就離不開呢！',
+                                pinyin: 'Méicuò! Táiběi de rénqíngwèi jiāshàng suíshí mǎi dé dào xiāoyè de yèshēnghuó, zhēnde huì ràng rén zhù jiǔ le jiù lí bù kāi ne!',
+                                en: 'Totally! Taiwan’s hospitality combined with a nightlife where midnight snacks are always available really makes it hard to leave!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'c1-gym',
+                        title: '《健身房會籍諮詢與合約議價》',
+                        subtitle: '合約協商 · 免入會費、出國展延與違約金條款',
+                        partnerName: '連鎖健身俱樂部顧問 · 阿哲',
+                        avatarChar: '健',
+                        mission: '你想報名一年期健身房會籍，請與顧問協商能否免除「入會費」、暑假出國期間可否申請會籍「展延」，並確認提前解約的「違約金」上限。',
+                        targetWords: ['入會費', '展延', '違約金'],
+                        greetingZh: '歡迎參觀！我們館內器材都是全新進口的，也有免費團課。目前一年期月費是一千三百八十元，你想了解哪方面的方案細節呢？',
+                        greetingPinyin: 'Huānyíng cānguān! Mùqián yī niánqī yuèfèi shì yīqiān sānbǎi bāshí yuán, nǐ xiǎng liǎojiě nǎ fāngmiàn de fāngàn xìjié ne?',
+                        greetingEn: 'Welcome! Our 1-year membership is NT$1,380/month. Which details of the plan would you like to know more about?',
+                        rescueHints: [
+                            { zh: '請問如果我今天直接簽一年約，可不可以幫我免除入會費跟手續費？', pinyin: 'Qǐngwèn rúguǒ wǒ jīntiān zhíjiē qiān yī nián yuē, kě bù kěyǐ bāng wǒ miǎnchú rùhuìfèi gēn shǒuxùfèi?', en: 'If I sign a 1-year contract today, could you waive the initiation and processing fees?' },
+                            { zh: '另外如果我暑假回國兩個月，會籍可以辦理暫停展延嗎？萬一搬家需要解約，違約金怎麼計算？', pinyin: 'Lìngwài rúguǒ wǒ shǔjià huíguó liǎng gè yuè, huìjí kěyǐ bànlǐ zhàntíng zhǎnyán ma? Wànyī bānjiā xūyào jiěyuē, wéiyuējīn zěnme jìsuàn?', en: 'Also, if I return home for 2 months in summer, can the membership be frozen/extended? And how is the cancellation penalty calculated?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '入會費',
+                                zh: '看你這麼有運動熱忱，今天現場簽約我直接幫你申請專案優惠，入會費兩千五百元全免！',
+                                pinyin: 'Kàn nǐ zhème yǒu yùndòng rèchén, jīntiān xiànchǎng qiānyuē wǒ zhíjiē bāng nǐ shēnqǐng yōuhuì, rùhuìfèi quán miǎn!',
+                                en: 'Seeing your enthusiasm, if you sign today I will apply a promotional waiver for the entire NT$2,500 initiation fee!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '出國憑機票證明最多可以免費辦理三個月會籍展延；至於解約違約金也是完全依照體育署定型化契約上限規範，透明合理！',
+                                pinyin: 'Chūguó píng jīpiào zhèngmíng zuìduō kěyǐ miǎnfèi bànlǐ sān gè yuè huìjí zhǎnyán; wéiyuējīn yě wánquán yīzhào fǎguī shàngxiàn!',
+                                en: 'With flight proof, you can freeze/extend up to 3 months for free; and cancellation fees strictly follow government consumer protection caps!'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'c1-neighbor',
+                        title: '《鄰居深夜噪音委婉溝通》',
+                        subtitle: '人際協調 · 互相體諒、大樓隔音與作息休息',
+                        partnerName: '樓上住戶鄰居 · 周先生',
+                        avatarChar: '鄰',
+                        mission: '最近樓上鄰居常在半夜彈吉他和走動，影響你睡眠。請按門鈴或傳訊息禮貌溝通，先表達彼此「體諒」，說明老大樓「隔音」較差，希望晚上十一點後放低音量讓大家好好「休息」。',
+                        targetWords: ['體諒', '隔音', '休息'],
+                        greetingZh: '嗨，是樓下的鄰居嗎？不好意思這麼晚還按門鈴，請問有什麼事情嗎？',
+                        greetingPinyin: 'Hāi, shì lóuxià de línjū ma? Bù hǎoyìsi zhème wǎn hái àn ménlíng, qǐngwèn yǒu shénme shìqíng ma?',
+                        greetingEn: 'Hi, are you the downstairs neighbor? Sorry for the late doorbell—is everything alright?',
+                        rescueHints: [
+                            { zh: '周先生你好，很抱歉打擾你，我知道大家平時工作都很忙，也很體諒你有時候晚上才比較有時間放鬆練習。', pinyin: 'Zhōu xiānsheng nǐ hǎo, hěn bàoqiàn dǎrǎo nǐ, wǒ yě hěn tǐliàng nǐ yǒushíhòu wǎnshàng cái bǐjiào yǒu shíjiān liànxí.', en: 'Hi Mr. Chou, sorry to bother you—I completely understand you only have time to relax and practice in the evening.' },
+                            { zh: '不過因為我們這棟大樓隔音比較薄，晚上十一點過後聲音會特別明顯，能不能麻煩你放低音量讓我們好好休息呢？', pinyin: 'Búguò yīnwèi wǒmen zhè dòng dàlóu géyīn bǐjiào báo, wǎnshàng shíyī diǎn guòhòu néng bù néng máfan nǐ fàngdī yīnliàng ràng wǒmen hǎohǎo xiūxi ne?', en: 'However, since our building’s soundproofing is quite thin, could you please lower the volume after 11 PM so we can rest?' }
+                        ],
+                        fallbackReplies: [
+                            {
+                                trigger: '體諒',
+                                zh: '哎呀真是不好意思！謝謝你這麼客氣又願意體諒，我完全沒注意到這棟舊公寓的隔音這麼差，吵到你們真抱歉！',
+                                pinyin: 'Āiyā zhēn shì bù hǎoyìsi! Xièxie nǐ zhème kèqì yòu yuànyì tǐliàng, wǒ wánquán méi zhùyì dào géyīn zhème chà!',
+                                en: 'Oh, I am so sorry! Thank you for being so polite and understanding—I did not realize the soundproofing in this older building was so thin!'
+                            },
+                            {
+                                trigger: 'default',
+                                zh: '放心，以後晚上十點半過後我一定會戴耳機練習、走路也會放輕腳步，絕對不會再影響你們休息了！',
+                                pinyin: 'Fàngxīn, yǐhòu wǎnshàng shí diǎn bàn guòhòu wǒ yīdìng huì dài ěrjī liànxí, juéduì búhuì zài yǐngxiǎng nǐmen xiūxi le!',
+                                en: 'Rest assured, after 10:30 PM I will definitely use headphones and walk softly—I will not disturb your rest anymore!'
+                            }
+                        ]
+                    }
+                ]
+            };
+
+            // 2. 全域狀態管理
+            let currentLevel = 'A1';
+            let currentScenario = SCENARIO_DATABASE.A1[0];
+            let completedTargets = new Set();
+            let chatLog = [];
+            let showGlobalPinyin = true;
+            let showGlobalEnglish = true;
+            let isMicListening = false;
+            let recognitionInstance = null;
+
+            // 3. 通用提示與音效函式
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const textEl = document.getElementById('toast-text');
+                const iconEl = document.getElementById('toast-icon');
+                if (!container || !textEl) return;
+
+                textEl.textContent = message;
+                if (type === 'error') {
+                    iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400';
+                } else if (type === 'info') {
+                    iconEl.className = 'fa-solid fa-circle-info text-amber-400';
+                } else {
+                    iconEl.className = 'fa-solid fa-circle-check text-emerald-400';
+                }
+
+                container.classList.remove('hidden');
+                clearTimeout(window._toastTimeout);
+                window._toastTimeout = setTimeout(() => {
+                    container.classList.add('hidden');
+                }, 3200);
+            }
+
+            function playDingSound() {
+                try {
+                    if (typeof Tone !== 'undefined') {
+                        const synth = new Tone.Synth().toDestination();
+                        synth.triggerAttackRelease('C6', '16n');
+                    }
+                } catch (e) {}
+            }
+
+            async function callGeminiAPIWithBackoff(payload, maxRetries = 2) {
+                const apiKey = (window.getSavedGeminiApiKey ? window.getSavedGeminiApiKey() : "");
+                if (!apiKey) throw new Error("NO_API_KEY");
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+                const delays = [1000, 2000];
+
+                for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error('HTTP ' + response.status);
+                        return await response.json();
+                    } catch (err) {
+                        if (attempt === maxRetries) throw err;
+                        await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+                    }
+                }
+            }
+
+            function speakTaiwanMandarin(text, speedRate = 0.95) {
+                if (!('speechSynthesis' in window)) {
+                    showToast('此瀏覽器不支援語音朗讀功能', 'error');
+                    return;
+                }
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                const voices = window.speechSynthesis.getVoices();
+                const preferredVoice =
+                    voices.find(v => v.lang === 'zh-TW' && !v.name.includes('Google')) ||
+                    voices.find(v => v.lang === 'zh-TW') ||
+                    voices.find(v => v.lang.startsWith('zh-Hant')) ||
+                    voices.find(v => v.lang.startsWith('zh'));
+                if (preferredVoice) {
+                    utterance.voice = preferredVoice;
+                    utterance.lang = preferredVoice.lang;
+                } else {
+                    utterance.lang = 'zh-TW';
+                }
+                // 若為 A1 初學者，正常語速也稍微放慢
+                const levelFactor = currentLevel === 'A1' ? 0.92 : currentLevel === 'B1' ? 1.0 : 1.06;
+                utterance.rate = speedRate * levelFactor;
+                window.speechSynthesis.speak(utterance);
+            }
+
+            // 4. 全程度智能分級切換 (A1 / B1 / C1)
+            function applyLearningLevel(lvl) {
+                currentLevel = lvl;
+                const metaMap = {
+                    A1: {
+                        pill: '🌱 目前分級：零基礎入門 (Novice / A1)',
+                        desc: '已自動開啟漢語拼音與英文翻譯鷹架，語伴將以清晰慢速台灣國語引導。',
+                        pinyin: true,
+                        english: true
+                    },
+                    B1: {
+                        pill: '🌿 目前分級：進階實用 (A2 / B1)',
+                        desc: '已自動開啟漢語拼音輔助並隱藏英文翻譯，訓練直接以華語理解生活情境。',
+                        pinyin: true,
+                        english: false
+                    },
+                    C1: {
+                        pill: '🌳 目前分級：高階流利 (B2 / C1)',
+                        desc: '已切換為全沉浸式繁體華語環境（隱藏拼音與英文），挑戰自然母語語速與商務文化思辨。',
+                        pinyin: false,
+                        english: false
+                    }
+                };
+
+                document.querySelectorAll('.lvl-switch-btn').forEach(btn => {
+                    if (btn.dataset.lvl === lvl) {
+                        btn.className = 'lvl-switch-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-jade shadow-2xs whitespace-nowrap cursor-pointer';
+                    } else {
+                        btn.className = 'lvl-switch-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-inkLight hover:text-ink transition-all whitespace-nowrap cursor-pointer';
+                    }
+                });
+
+                const info = metaMap[lvl];
+                document.getElementById('level-indicator-pill').textContent = info.pill;
+                document.getElementById('level-scaffold-desc').textContent = info.desc;
+
+                showGlobalPinyin = info.pinyin;
+                showGlobalEnglish = info.english;
+                updateScaffoldButtonsUI();
+
+                // 同步老師任務卡生成器選單
+                const genSelect = document.getElementById('gen-level-select');
+                if (genSelect) genSelect.value = lvl;
+
+                // 載入該程度的第一個情境
+                const list = SCENARIO_DATABASE[lvl] || SCENARIO_DATABASE.A1;
+                selectScenario(list[0]);
+                showToast(`已切換至「${info.pill.replace('目前分級：', '')}」`, 'success');
+            }
+
+            function updateScaffoldButtonsUI() {
+                const pinBtn = document.getElementById('btn-global-pinyin');
+                const pinLbl = document.getElementById('label-global-pinyin');
+                const engBtn = document.getElementById('btn-global-english');
+                const engLbl = document.getElementById('label-global-english');
+
+                pinLbl.textContent = showGlobalPinyin ? '漢語拼音：開啟' : '漢語拼音：關閉';
+                pinBtn.className = showGlobalPinyin
+                    ? 'px-3 py-1.5 rounded-xl bg-indigoLight text-indigoInk border border-indigoInk/25 font-bold transition flex items-center gap-1.5 cursor-pointer'
+                    : 'px-3 py-1.5 rounded-xl bg-paperDark text-inkLight border border-stone-200 font-medium transition flex items-center gap-1.5 cursor-pointer';
+
+                engLbl.textContent = showGlobalEnglish ? '英文提示：開啟' : '英文提示：關閉';
+                engBtn.className = showGlobalEnglish
+                    ? 'px-3 py-1.5 rounded-xl bg-woodLight text-wood border border-wood/25 font-bold transition flex items-center gap-1.5 cursor-pointer'
+                    : 'px-3 py-1.5 rounded-xl bg-paperDark text-inkLight border border-stone-200 font-medium transition flex items-center gap-1.5 cursor-pointer';
+            }
+
+            // 5. 視角切換：學生練習室 vs 老師任務卡生成器
+            function switchMainView(viewName) {
+                const studentSec = document.getElementById('view-student-studio');
+                const teacherSec = document.getElementById('view-teacher-generator');
+                const studentBtn = document.getElementById('nav-btn-student');
+                const teacherBtn = document.getElementById('nav-btn-teacher');
+
+                if (viewName === 'student') {
+                    studentSec.classList.remove('hidden');
+                    teacherSec.classList.add('hidden');
+                    studentBtn.className = 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-indigoInk shadow-2xs cursor-pointer';
+                    teacherBtn.className = 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-inkLight hover:text-ink transition-all cursor-pointer';
+                } else {
+                    studentSec.classList.add('hidden');
+                    teacherSec.classList.remove('hidden');
+                    teacherBtn.className = 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-cinnabar shadow-2xs cursor-pointer';
+                    studentBtn.className = 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-inkLight hover:text-ink transition-all cursor-pointer';
+                }
+            }
+
+            // 6. 學生端：情境渲染、目標詞闖關、對話串與救場提示
+            function renderScenarioList() {
+                const container = document.getElementById('scenario-cards-list');
+                if (!container) return;
+                const scenarios = SCENARIO_DATABASE[currentLevel] || SCENARIO_DATABASE.A1;
+                container.innerHTML = '';
+
+                scenarios.forEach(sc => {
+                    const isSelected = currentScenario && currentScenario.id === sc.id;
+                    const cardBtn = document.createElement('button');
+                    cardBtn.type = 'button';
+                    cardBtn.className = isSelected
+                        ? 'w-full text-left p-3.5 rounded-xl border-2 border-indigoInk bg-indigoLight/60 transition shadow-2xs cursor-pointer'
+                        : 'w-full text-left p-3.5 rounded-xl border border-stone-200 bg-paper/50 hover:bg-white hover:border-stone-300 transition cursor-pointer';
+                    cardBtn.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-xs sm:text-sm ${isSelected ? 'text-indigoInk' : 'text-ink'}">${sc.title}</span>
+                            ${isSelected ? '<span class="text-[10px] px-2 py-0.5 rounded bg-indigoInk text-white font-bold shrink-0">進行中</span>' : ''}
+                        </div>
+                        <p class="text-[11px] text-inkLight mt-1">${sc.subtitle}</p>
+                        <p class="text-[11px] text-wood font-medium mt-1">對話對象：${sc.partnerName}</p>
+                    `;
+                    cardBtn.addEventListener('click', () => selectScenario(sc));
+                    container.appendChild(cardBtn);
+                });
+            }
+
+            function selectScenario(sc) {
+                currentScenario = sc;
+                completedTargets.clear();
+                chatLog = [{
+                    id: 'msg-0',
+                    sender: 'ai',
+                    zh: sc.greetingZh,
+                    pinyin: sc.greetingPinyin,
+                    en: sc.greetingEn,
+                    recast: '',
+                    forceShowHint: false
+                }];
+
+                renderScenarioList();
+                document.getElementById('partner-avatar').textContent = sc.avatarChar;
+                document.getElementById('partner-name').textContent = sc.partnerName;
+                document.getElementById('mission-description-text').textContent = sc.mission;
+                document.getElementById('rescue-hint-drawer').classList.add('hidden');
+                document.getElementById('speaking-diagnosis-panel').classList.add('hidden');
+
+                renderTargetBadges();
+                renderChatStream();
+            }
+
+            function renderTargetBadges() {
+                const badgesBox = document.getElementById('mission-target-badges');
+                const progBadge = document.getElementById('mission-progress-badge');
+                if (!badgesBox || !progBadge) return;
+
+                badgesBox.innerHTML = '';
+                currentScenario.targetWords.forEach(word => {
+                    const isDone = completedTargets.has(word);
+                    const span = document.createElement('span');
+                    span.className = isDone
+                        ? 'px-3 py-1.5 rounded-xl bg-jade text-white text-xs font-bold shadow-2xs flex items-center gap-1.5 transition-all'
+                        : 'px-3 py-1.5 rounded-xl bg-paper text-ink border border-stone-300 text-xs font-bold flex items-center gap-1.5 transition-all';
+                    span.innerHTML = isDone
+                        ? `<i class="fa-solid fa-circle-check"></i><span>${word}</span>`
+                        : `<i class="fa-regular fa-circle text-stone-400"></i><span>${word}</span>`;
+                    badgesBox.appendChild(span);
+                });
+
+                progBadge.textContent = `${completedTargets.size} / ${currentScenario.targetWords.length} 達成`;
+            }
+
+            function normalizeMandarinForMatch(str) {
+                const map = {
+                    '车': '車', '请': '請', '问': '問', '谢': '謝', '这': '這', '个': '個',
+                    '买': '買', '卖': '賣', '点': '點', '钱': '錢', '块': '塊', '热': '熱',
+                    '药': '藥', '医': '醫', '院': '院', '觉': '覺', '虽': '雖', '然': '然',
+                    '除': '除', '与': '與', '微薄': '微波', '威波': '微波', '珍猪': '珍珠', '拿铁': '拿鐵'
+                };
+                let out = str;
+                for (const [k, v] of Object.entries(map)) {
+                    out = out.split(k).join(v);
+                }
+                return out;
+            }
+
+            function checkTargetWordAchievement(userSentence) {
+                let newlyUnlocked = false;
+                const normalizedInput = normalizeMandarinForMatch(userSentence);
+                currentScenario.targetWords.forEach(target => {
+                    if (completedTargets.has(target)) return;
+                    // 支援拆分結構句型比對（如「從⋯⋯開始」、「雖然⋯⋯但是⋯⋯」、「除了⋯⋯以外」、「與其⋯⋯不如⋯⋯」）
+                    const parts = target.split('⋯⋯').filter(p => p.trim().length > 0);
+                    const matched = parts.every(part => normalizedInput.includes(normalizeMandarinForMatch(part)));
+                    if (matched) {
+                        completedTargets.add(target);
+                        newlyUnlocked = true;
+                        playDingSound();
+                        showToast(`🎯 成功使用必用目標表達「${target}」！`, 'success');
+                    }
+                });
+                if (newlyUnlocked) {
+                    renderTargetBadges();
+                }
+            }
+
+            function renderChatStream() {
+                const box = document.getElementById('chat-stream-container');
+                if (!box) return;
+                box.innerHTML = '';
+
+                chatLog.forEach((msg, index) => {
+                    const wrapper = document.createElement('div');
+                    if (msg.sender === 'ai') {
+                        const displayPinyin = showGlobalPinyin || msg.forceShowHint;
+                        const displayEnglish = showGlobalEnglish || msg.forceShowHint;
+
+                        wrapper.className = 'flex items-start gap-3 max-w-[92%]';
+                        wrapper.innerHTML = `
+                            <div class="w-9 h-9 rounded-xl bg-indigoInk text-white flex items-center justify-center font-serif font-bold text-sm shrink-0 mt-0.5 shadow-2xs">
+                                ${currentScenario.avatarChar}
+                            </div>
+                            <div class="bg-white rounded-2xl rounded-tl-sm p-3.5 sm:p-4 border border-stone-200 shadow-2xs space-y-2 flex-grow">
+                                ${msg.recast ? `
+                                    <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs flex items-start gap-1.5">
+                                        <i class="fa-solid fa-wand-magic-sparkles text-amber-500 mt-0.5"></i>
+                                        <span><strong>台灣自然說法示範：</strong>${msg.recast}</span>
+                                    </div>
+                                ` : ''}
+                                <p class="text-xs sm:text-sm font-medium text-ink leading-relaxed">${msg.zh}</p>
+                                ${displayPinyin && msg.pinyin ? `<p class="text-xs text-indigoInk font-medium leading-snug">${msg.pinyin}</p>` : ''}
+                                ${displayEnglish && msg.en ? `<p class="text-xs text-inkLight italic">${msg.en}</p>` : ''}
+                                <div class="pt-1.5 border-t border-stone-100 flex flex-wrap items-center gap-2 text-[11px]">
+                                    <button type="button" class="play-normal-btn px-2.5 py-1 rounded-lg bg-indigoLight/70 hover:bg-indigoInk hover:text-white text-indigoInk font-bold transition flex items-center gap-1 cursor-pointer" data-text="${msg.zh}">
+                                        <span>🔊 正常語速</span>
+                                    </button>
+                                    <button type="button" class="play-slow-btn px-2.5 py-1 rounded-lg bg-paperDark hover:bg-stone-200 text-ink font-medium transition flex items-center gap-1 cursor-pointer" data-text="${msg.zh}">
+                                        <span>🐢 慢速朗讀</span>
+                                    </button>
+                                    <button type="button" class="toggle-single-hint-btn px-2.5 py-1 rounded-lg bg-white hover:bg-stone-100 text-inkLight border border-stone-200 font-medium transition cursor-pointer" data-idx="${index}">
+                                        ${msg.forceShowHint ? '隱藏單句提示' : '顯示拼音與翻譯'}
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        wrapper.className = 'flex items-start justify-end gap-2.5 ml-auto max-w-[85%]';
+                        wrapper.innerHTML = `
+                            <div class="bg-indigoInk text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-2xs">
+                                <p class="text-xs sm:text-sm leading-relaxed">${msg.zh}</p>
+                            </div>
+                        `;
+                    }
+                    box.appendChild(wrapper);
+                });
+
+                box.querySelectorAll('.play-normal-btn').forEach(btn => {
+                    btn.addEventListener('click', () => speakTaiwanMandarin(btn.dataset.text, 1.0));
+                });
+                box.querySelectorAll('.play-slow-btn').forEach(btn => {
+                    btn.addEventListener('click', () => speakTaiwanMandarin(btn.dataset.text, 0.68));
+                });
+                box.querySelectorAll('.toggle-single-hint-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const i = Number(btn.dataset.idx);
+                        chatLog[i].forceShowHint = !chatLog[i].forceShowHint;
+                        renderChatStream();
+                    });
+                });
+
+                box.scrollTop = box.scrollHeight;
+            }
+
+            async function handleStudentMessageSend() {
+                const inputEl = document.getElementById('student-chat-input');
+                const userText = inputEl.value.trim();
+                if (!userText) return;
+
+                inputEl.value = '';
+                document.getElementById('rescue-hint-drawer').classList.add('hidden');
+                chatLog.push({ id: 'u-' + Date.now(), sender: 'user', zh: userText });
+                checkTargetWordAchievement(userText);
+                renderChatStream();
+
+                // 顯示 AI 思考中氣泡
+                const thinkingId = 'thinking-' + Date.now();
+                chatLog.push({
+                    id: thinkingId,
+                    sender: 'ai',
+                    zh: '正在聆聽並思考自然回覆中⋯⋯',
+                    pinyin: '',
+                    en: '',
+                    recast: '',
+                    forceShowHint: false
+                });
+                renderChatStream();
+
+                try {
+                    const remaining = currentScenario.targetWords.filter(w => !completedTargets.has(w));
+                    const recentContext = chatLog
+                        .filter(m => m.id !== thinkingId)
+                        .slice(-6)
+                        .map(m => `${m.sender === 'ai' ? 'AI語伴' : '學生'}: ${m.zh}`)
+                        .join('\n');
+
+                    const payload = {
+                        contents: [{
+                            parts: [{
+                                text: `你是一位親切道地的台灣華語母語者，正在情境「${currentScenario.title}」中扮演「${currentScenario.partnerName}」，與程度為「${currentLevel}」的華語學習者進行口說練習。
+近期對話紀錄：
+${recentContext}
+
+學生尚未達成的目標詞彙/語法：${remaining.join('、') || '全部已完成！'}
+
+請用自然台灣口語（例如適時使用「沒問題、那這邊幫你⋯⋯、對呀、好喔」）接續對話，引導學生使用尚未達成的目標表達。如果學生上一句有明顯語序或用詞不自然（如外國人腔），請在 recast 欄位給出一句溫柔的重述示範；若學生說得很自然，recast 請回傳空字串 ""。`
+                            }]
+                        }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    replyZh: { type: "STRING" },
+                                    replyPinyin: { type: "STRING" },
+                                    replyEn: { type: "STRING" },
+                                    recast: { type: "STRING" }
+                                },
+                                required: ["replyZh", "replyPinyin", "replyEn", "recast"]
+                            }
+                        }
+                    };
+
+                    const res = await callGeminiAPIWithBackoff(payload);
+                    const rawText = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error('Empty response');
+                    const parsed = JSON.parse(rawText);
+
+                    chatLog = chatLog.filter(m => m.id !== thinkingId);
+                    chatLog.push({
+                        id: 'ai-' + Date.now(),
+                        sender: 'ai',
+                        zh: parsed.replyZh,
+                        pinyin: parsed.replyPinyin,
+                        en: parsed.replyEn,
+                        recast: parsed.recast || '',
+                        forceShowHint: false
+                    });
+                    renderChatStream();
+                } catch (err) {
+                    // 高品質離線情境對話引擎備援
+                    chatLog = chatLog.filter(m => m.id !== thinkingId);
+                    const remaining = currentScenario.targetWords.filter(w => !completedTargets.has(w));
+
+                    // 偵測常見華語語序偏誤並給出溫柔 Recast
+                    let recastHint = '';
+                    if (/在[\u4e00-\u9fa5]{2,4}[。！!]?$/.test(userText) && userText.length > 6) {
+                        recastHint = '在台灣華語中，我們習慣把「在＋地點」放在動作前面喔！';
+                    } else if (userText.includes('是很') || userText.includes('是非常')) {
+                        recastHint = '形容詞前面直接加「很」就很道地囉，不需要加「是」！';
+                    }
+
+                    // 尋找情境預設回覆
+                    let chosenFallback = currentScenario.fallbackReplies.find(f => f.trigger !== 'default' && userText.includes(f.trigger));
+                    if (!chosenFallback) {
+                        if (remaining.length > 0) {
+                            const nextWord = remaining[0];
+                            chosenFallback = {
+                                zh: `好喔，沒問題！對了，在這個情境裡，你可以試著用「${nextWord}」來跟老師/店員表達看看嗎？`,
+                                pinyin: `Hǎo ō, méi wèntí! Duì le, zài zhège qíngjìng lǐ, nǐ kěyǐ shìzhe yòng "${nextWord}" lái biǎodá kànkan ma?`,
+                                en: `Sure, no problem! By the way, could you try using "${nextWord}" in this situation?`
+                            };
+                        } else {
+                            chosenFallback = currentScenario.fallbackReplies.find(f => f.trigger === 'default') || {
+                                zh: '太棒了！你把今天所有的目標詞彙都自然地用出來了，溝通非常道地流暢！',
+                                pinyin: 'Tài bàng le! Nǐ bǎ jīntiān suǒyǒu de mùbiāo cíhuì dōu zìrán de yòng chūlái le!',
+                                en: 'Awesome! You have naturally used all target expressions today!'
+                            };
+                        }
+                    }
+
+                    chatLog.push({
+                        id: 'ai-' + Date.now(),
+                        sender: 'ai',
+                        zh: chosenFallback.zh,
+                        pinyin: chosenFallback.pinyin,
+                        en: chosenFallback.en,
+                        recast: recastHint,
+                        forceShowHint: false
+                    });
+                    renderChatStream();
+                }
+            }
+
+            async function openRescueHintDrawer() {
+                const drawer = document.getElementById('rescue-hint-drawer');
+                const grid = document.getElementById('rescue-options-grid');
+                if (!drawer || !grid) return;
+
+                drawer.classList.remove('hidden');
+                const hints = currentScenario.rescueHints || [];
+                grid.innerHTML = hints.map(h => `
+                    <div class="bg-white rounded-xl p-3 border border-amber-200/90 hover:border-indigoInk transition flex flex-col justify-between gap-2">
+                        <div>
+                            <p class="font-bold text-xs sm:text-sm text-ink">${h.zh}</p>
+                            <p class="text-[11px] text-indigoInk font-medium mt-0.5">${h.pinyin}</p>
+                            <p class="text-[11px] text-inkLight italic mt-0.5">${h.en}</p>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1 border-t border-stone-100">
+                            <button type="button" class="use-hint-btn px-2.5 py-1 rounded-lg bg-indigoInk text-white text-[11px] font-bold hover:bg-slate-800 transition cursor-pointer" data-zh="${h.zh}">
+                                帶入輸入框
+                            </button>
+                            <button type="button" class="listen-hint-btn px-2.5 py-1 rounded-lg bg-paperDark text-ink text-[11px] font-bold hover:bg-stone-200 transition cursor-pointer" data-zh="${h.zh}">
+                                🔊 先聽發音
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                grid.querySelectorAll('.use-hint-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const input = document.getElementById('student-chat-input');
+                        input.value = btn.dataset.zh;
+                        input.focus();
+                        drawer.classList.add('hidden');
+                    });
+                });
+                grid.querySelectorAll('.listen-hint-btn').forEach(btn => {
+                    btn.addEventListener('click', () => speakTaiwanMandarin(btn.dataset.zh, 0.9));
+                });
+            }
+
+            function toggleMicrophoneInput() {
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRec) {
+                    showToast('目前瀏覽器不支援語音辨識，請直接使用鍵盤輸入或點擊「救場提示」測試！', 'info');
+                    return;
+                }
+
+                const micBtn = document.getElementById('btn-voice-input');
+                const micLabel = document.getElementById('voice-mic-label');
+
+                if (isMicListening && recognitionInstance) {
+                    recognitionInstance.stop();
+                    return;
+                }
+
+                recognitionInstance = new SpeechRec();
+                recognitionInstance.lang = 'zh-TW';
+                recognitionInstance.interimResults = false;
+                recognitionInstance.maxAlternatives = 1;
+
+                recognitionInstance.onstart = function () {
+                    isMicListening = true;
+                    micBtn.className = 'px-4 py-3 rounded-xl bg-cinnabar text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shrink-0 mic-recording cursor-pointer';
+                    micLabel.textContent = '🔴 聆聽中...點擊停止';
+                };
+
+                recognitionInstance.onresult = function (e) {
+                    const spokenText = e.results[0][0].transcript;
+                    document.getElementById('student-chat-input').value = spokenText;
+                    handleStudentMessageSend();
+                };
+
+                recognitionInstance.onerror = function () {
+                    showToast('未偵測到麥克風輸入，可直接打字輸入對話喔！', 'info');
+                };
+
+                recognitionInstance.onend = function () {
+                    isMicListening = false;
+                    micBtn.className = 'px-4 py-3 rounded-xl bg-cinnabarLight hover:bg-cinnabar text-cinnabar hover:text-white border border-cinnabar/25 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 shrink-0 cursor-pointer';
+                    micLabel.textContent = '🎤 開口說華語';
+                };
+
+                recognitionInstance.start();
+            }
+
+            async function generateSpeakingDiagnosisReport() {
+                const userTurns = chatLog.filter(m => m.sender === 'user');
+                if (userTurns.length === 0) {
+                    showToast('請先與 AI 語伴進行至少一輪對話，再生成口說體檢報告！', 'error');
+                    return;
+                }
+
+                const btn = document.getElementById('btn-generate-report');
+                const origHTML = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>華語老師正在診斷對話...</span>';
+
+                const achieved = completedTargets.size;
+                const total = currentScenario.targetWords.length;
+                const userUtterances = userTurns.map(u => u.zh);
+
+                try {
+                    const payload = {
+                        contents: [{
+                            parts: [{
+                                text: `你是一位資深台灣華語教學專家。請針對學生在情境「${currentScenario.title}」（程度 ${currentLevel}）的口說紀錄進行診斷：
+學生說過的句子：${JSON.stringify(userUtterances)}
+本課目標詞彙：${currentScenario.targetWords.join('、')}（學生已達成 ${achieved}/${total} 個）
+
+請輸出 JSON 診斷報告，包含：
+1. fluencyScore (70~98 整數)
+2. grammarNotes (陣列，最多 2 條語法/用詞觀察)
+3. nativeUpgrades (陣列，將學生原句升級為道地台灣人日常自然口語，包含 original, upgraded, reason)
+4. encouragement (一句溫暖專業的華師鼓勵評語)`
+                            }]
+                        }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    fluencyScore: { type: "INTEGER" },
+                                    grammarNotes: { type: "ARRAY", items: { type: "STRING" } },
+                                    nativeUpgrades: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                original: { type: "STRING" },
+                                                upgraded: { type: "STRING" },
+                                                reason: { type: "STRING" }
+                                            },
+                                            required: ["original", "upgraded", "reason"]
+                                        }
+                                    },
+                                    encouragement: { type: "STRING" }
+                                },
+                                required: ["fluencyScore", "grammarNotes", "nativeUpgrades", "encouragement"]
+                            }
+                        }
+                    };
+
+                    const res = await callGeminiAPIWithBackoff(payload);
+                    const rawText = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error('Empty report');
+                    const report = JSON.parse(rawText);
+                    renderDiagnosisUI(report, achieved, total);
+                } catch (err) {
+                    const lastSentence = userUtterances[userUtterances.length - 1];
+                    const score = Math.min(96, 74 + achieved * 6 + Math.min(8, userTurns.length * 2));
+                    renderDiagnosisUI({
+                        fluencyScore: score,
+                        grammarNotes: [
+                            achieved === total
+                                ? `✅ 目標詞彙運用精準：完整融入「${currentScenario.targetWords.join('、')}」，語意傳達清晰。`
+                                : `💡 目標詞提醒：尚有「${currentScenario.targetWords.filter(w => !completedTargets.has(w)).join('、')}」未用到，下次可主動帶入句子。`,
+                            '✅ 句型結構完整：能根據台灣生活情境做出適切回應，互動節奏流暢。'
+                        ],
+                        nativeUpgrades: [
+                            {
+                                original: lastSentence,
+                                upgraded: `不好意思，${lastSentence.replace(/[。！!]$/, '')}，麻煩你了，謝謝！`,
+                                reason: '台灣日常服務與互動情境中，句首加上「不好意思」、句尾加上「麻煩你了」，語氣會更有台灣人情味與禮貌。'
+                            }
+                        ],
+                        encouragement: achieved === total
+                            ? '🌟 太棒了！你不僅順利完成溝通任務，應對也非常自然，已經具備在台灣實際生活溝通的實力囉！'
+                            : '👏 勇敢開口就是口說進步的最大關鍵！建議參考上方的「台灣母語者道地升級建議」再朗讀兩遍，語感會更道地！'
+                    }, achieved, total);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = origHTML;
+                }
+            }
+
+            function renderDiagnosisUI(report, achieved, total) {
+                document.getElementById('report-scenario-subtitle').textContent = `練習情境：${currentScenario.title} ｜ 對話輪數：${chatLog.filter(m => m.sender === 'user').length} 輪`;
+                document.getElementById('report-mission-rate').textContent = `${achieved} / ${total}`;
+                document.getElementById('report-fluency-num').textContent = report.fluencyScore || 88;
+
+                document.getElementById('report-grammar-notes').innerHTML = (report.grammarNotes || []).map(note => `
+                    <div class="p-3 rounded-xl bg-white border border-stone-200/80 text-ink">${note}</div>
+                `).join('');
+
+                document.getElementById('report-native-upgrades').innerHTML = (report.nativeUpgrades || []).map(up => `
+                    <div class="p-3.5 rounded-xl bg-white border border-indigoInk/20 space-y-1.5">
+                        <p class="text-inkLight">你的原句：<span class="text-ink font-medium">「${up.original}」</span></p>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-jade font-bold text-xs sm:text-sm">🇹🇼 道地台灣口語：「${up.upgraded}」</p>
+                            <button type="button" class="play-upgrade-btn px-2.5 py-1 rounded-lg bg-jadeLight text-jade hover:bg-jade hover:text-white text-[11px] font-bold transition cursor-pointer" data-text="${up.upgraded}">
+                                🔊 聽示範發音
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-inkLight">解析：${up.reason}</p>
+                    </div>
+                `).join('');
+
+                document.getElementById('report-teacher-encouragement').textContent = report.encouragement;
+
+                const panel = document.getElementById('speaking-diagnosis-panel');
+                panel.classList.remove('hidden');
+                panel.querySelectorAll('.play-upgrade-btn').forEach(btn => {
+                    btn.addEventListener('click', () => speakTaiwanMandarin(btn.dataset.text, 0.95));
+                });
+                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                showToast('AI 華語口說體檢報告已生成！', 'success');
+            }
+
+            // 7. 老師端：資訊差 (Information Gap) 課堂口說任務卡一鍵生成器
+            function renderGeneratedTaskCards(data, topic, grammar) {
+                document.getElementById('cards-preview-title').textContent = `資訊差課堂任務卡預覽：${topic}`;
+                document.getElementById('cardA-role-badge').textContent = data.studentA.roleName;
+                document.getElementById('cardB-role-badge').textContent = data.studentB.roleName;
+                document.getElementById('cardA-grammar-tag').textContent = `必練語法：${grammar}`;
+                document.getElementById('cardB-grammar-tag').textContent = `資訊落差對應表`;
+
+                document.getElementById('cardA-content').innerHTML = `
+                    <div class="space-y-1">
+                        <p class="text-xs font-bold text-cinnabar">🎭 你的角色背景與情境：</p>
+                        <p class="text-ink">${data.studentA.scenarioDesc}</p>
+                    </div>
+                    <div class="bg-cinnabarLight/55 p-3.5 rounded-xl border border-cinnabar/20 space-y-1.5">
+                        <p class="text-xs font-bold text-ink">🎯 必須完成的 3 個溝通任務與限制條件：</p>
+                        <ul class="list-disc list-inside space-y-1 text-xs text-ink">
+                            ${data.studentA.tasks.map(t => `<li>${t}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+
+                document.getElementById('cardB-content').innerHTML = `
+                    <div class="space-y-1">
+                        <p class="text-xs font-bold text-indigoInk">🎭 你的角色背景與掌握資訊：</p>
+                        <p class="text-ink">${data.studentB.scenarioDesc}</p>
+                    </div>
+                    <div class="bg-indigoLight/65 p-3.5 rounded-xl border border-indigoInk/20 space-y-1.5">
+                        <p class="text-xs font-bold text-ink">📋 隱藏資訊表（等待 Student A 詢問才回答）：</p>
+                        <ul class="list-disc list-inside space-y-1 text-xs text-ink">
+                            ${data.studentB.secretInfo.map(s => `<li>${s}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+
+                const survivalGrid = document.getElementById('survival-sentences-grid');
+                survivalGrid.innerHTML = (data.survivalSentences || []).map((s, idx) => `
+                    <div class="bg-white p-3.5 rounded-xl border border-wood/25 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-wood">句型 ${idx + 1} · ${s.funcNote || '核心溝通句'}</span>
+                            <button type="button" class="play-card-sentence text-[11px] text-indigoInk hover:underline font-bold cursor-pointer no-print" data-text="${s.zh}">
+                                🔊 朗讀
+                            </button>
+                        </div>
+                        <p class="font-bold text-ink text-xs sm:text-sm">${s.zh}</p>
+                        <p class="text-[11px] text-cinnabar font-medium">${s.pinyin}</p>
+                        <p class="text-[11px] text-inkLight italic">${s.en}</p>
+                    </div>
+                `).join('');
+
+                survivalGrid.querySelectorAll('.play-card-sentence').forEach(btn => {
+                    btn.addEventListener('click', () => speakTaiwanMandarin(btn.dataset.text, 0.92));
+                });
+            }
+
+            async function runTeacherTaskCardGenerator() {
+                const levelEl = document.getElementById('gen-level-select');
+                const topicEl = document.getElementById('gen-topic-input');
+                const grammarEl = document.getElementById('gen-grammar-input');
+
+                const level = levelEl ? levelEl.value : 'B1';
+                const topic = (topicEl && topicEl.value.trim()) || '在診所看醫生與說明身體不舒服';
+                const grammar = (grammarEl && grammarEl.value.trim()) || '從⋯⋯開始、有點兒、應該、一天三次';
+
+                const btn = document.getElementById('btn-run-card-generator');
+                const origHTML = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>正在生成雙面任務卡...</span>';
+
+                try {
+                    const payload = {
+                        contents: [{
+                            parts: [{
+                                text: `你是一位資深台灣華語教學設計專家。請為學生程度「${level}」、主題「${topic}」、必練語法/生詞「${grammar}」，設計一套可直接帶進教室分組對練的「資訊差 (Information Gap) 雙面角色任務卡」，包含：
+1. studentA: { roleName, scenarioDesc, tasks (3個具體溝通任務與限制條件) }
+2. studentB: { roleName, scenarioDesc, secretInfo (3條對應的隱藏價格/時刻/規則資訊，製造資訊落差) }
+3. survivalSentences: 4句課堂救場句型，每句包含 { zh (繁體漢字), pinyin (標準漢語拼音), en (英文功能說明), funcNote (中文功能標籤) }`
+                            }]
+                        }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    studentA: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            roleName: { type: "STRING" },
+                                            scenarioDesc: { type: "STRING" },
+                                            tasks: { type: "ARRAY", items: { type: "STRING" } }
+                                        },
+                                        required: ["roleName", "scenarioDesc", "tasks"]
+                                    },
+                                    studentB: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            roleName: { type: "STRING" },
+                                            scenarioDesc: { type: "STRING" },
+                                            secretInfo: { type: "ARRAY", items: { type: "STRING" } }
+                                        },
+                                        required: ["roleName", "scenarioDesc", "secretInfo"]
+                                    },
+                                    survivalSentences: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                zh: { type: "STRING" },
+                                                pinyin: { type: "STRING" },
+                                                en: { type: "STRING" },
+                                                funcNote: { type: "STRING" }
+                                            },
+                                            required: ["zh", "pinyin", "en", "funcNote"]
+                                        }
+                                    }
+                                },
+                                required: ["studentA", "studentB", "survivalSentences"]
+                            }
+                        }
+                    };
+
+                    const res = await callGeminiAPIWithBackoff(payload);
+                    const rawText = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error('Empty task card JSON');
+
+                    const parsed = JSON.parse(rawText);
+                    renderGeneratedTaskCards(parsed, topic, grammar);
+                    showToast('資訊差課堂任務卡已生成！可直接列印或複製教案', 'success');
+                } catch (err) {
+                    // 高品質離線任務卡範本備援
+                    const fallbackData = {
+                        studentA: {
+                            roleName: '詢問者 / 需求方 (Student A)',
+                            scenarioDesc: `你正在進行「${topic}」的情境溝通，請主動向 Student B 詢問細節並達成協議，對話中必須自然使用目標語法（${grammar}）。`,
+                            tasks: [
+                                `說明你的具體情況與時間點（嘗試使用「${grammar.split('、')[0] || '從⋯⋯開始'}」）。`,
+                                '詢問對方的時間安排、價格或服務細節，確認是否符合你的條件。',
+                                '提出一個額外請求或確認後續注意事項，完成溝通並道謝。'
+                            ]
+                        },
+                        studentB: {
+                            roleName: '服務方 / 資訊提供者 (Student B)',
+                            scenarioDesc: `你負責協助 Student A 解決問題，請依據以下隱藏資訊回應對方，引導對方練習目標語法（${grammar}）。`,
+                            secretInfo: [
+                                '核心規則：基本費用為新台幣 250 元（或標準時段為下午 2:00～5:00）。',
+                                '特殊條件：若對方有緊急需求或特定限制，可提供替代方案但需額外說明注意事項。',
+                                '叮嚀事項：提醒對方「一天三次 / 提前十分鐘」等具體執行細節。'
+                            ]
+                        },
+                        survivalSentences: [
+                            { funcNote: '禮貌開場詢問', zh: '不好意思，請問現在方便幫我處理一下嗎？', pinyin: 'Bù hǎoyìsi, qǐngwèn xiànzài fāngbiàn bāng wǒ chǔlǐ yīxià ma?', en: 'Politely initiate a request for assistance' },
+                            { funcNote: '說明時間與狀態', zh: '我從昨天開始就有點兒不舒服，想請問應該怎麼辦？', pinyin: 'Wǒ cóng zuótiān kāishǐ jiù yǒudiǎnr bù shūfu, xiǎng qǐngwèn yīnggāi zěnmebàn?', en: 'Describe when a condition started and ask for advice' },
+                            { funcNote: '提出條件協商', zh: '雖然這個時間有點趕，但是如果可以的話我想預約今天下午。', pinyin: 'Suīrán zhège shíjiān yǒudiǎn gǎn, dànshì rúguǒ kěyǐ dehuà wǒ xiǎng yùyuē jīntiān xiàwǔ.', en: 'Negotiate conditions using "although... but..."' },
+                            { funcNote: '確認細節與道謝', zh: '好的，我明白了，我會照著你的建議去做，謝謝你！', pinyin: 'Hǎo de, wǒ míngbái le, wǒ huì zhàozhe nǐ de jiànyì qù zuò, xièxie nǐ!', en: 'Confirm understanding and express gratitude' }
+                        ]
+                    };
+                    renderGeneratedTaskCards(fallbackData, topic, grammar);
+                    showToast('資訊差課堂任務卡已生成！', 'success');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = origHTML;
+                }
+            }
+
+            function copyLessonPlanText() {
+                const area = document.getElementById('printable-cards-area');
+                if (!area) return;
+                const text = area.innerText;
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('已複製完整雙面任務卡與救場句型教案文字！', 'success');
+                } catch (e) {
+                    showToast('複製失敗，請手動選取複製', 'error');
+                }
+                document.body.removeChild(textarea);
+            }
+
+            // 8. 頁面載入完成後綁定所有事件
+            document.addEventListener('DOMContentLoaded', function () {
+                // 全程度分級切換
+                document.querySelectorAll('.lvl-switch-btn').forEach(btn => {
+                    btn.addEventListener('click', () => applyLearningLevel(btn.dataset.lvl));
+                });
+
+                // 頂部角色模式切換
+                document.getElementById('nav-btn-student').addEventListener('click', () => switchMainView('student'));
+                document.getElementById('nav-btn-teacher').addEventListener('click', () => switchMainView('teacher'));
+
+                // 學生端全域語言鷹架開關
+                document.getElementById('btn-global-pinyin').addEventListener('click', () => {
+                    showGlobalPinyin = !showGlobalPinyin;
+                    updateScaffoldButtonsUI();
+                    renderChatStream();
+                });
+                document.getElementById('btn-global-english').addEventListener('click', () => {
+                    showGlobalEnglish = !showGlobalEnglish;
+                    updateScaffoldButtonsUI();
+                    renderChatStream();
+                });
+
+                // 學生端對話室控制
+                document.getElementById('btn-restart-chat').addEventListener('click', () => selectScenario(currentScenario));
+                document.getElementById('btn-voice-input').addEventListener('click', toggleMicrophoneInput);
+                document.getElementById('btn-send-chat').addEventListener('click', handleStudentMessageSend);
+                document.getElementById('student-chat-input').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') handleStudentMessageSend();
+                });
+
+                // 救場提示與體檢報告
+                document.getElementById('btn-open-rescue').addEventListener('click', openRescueHintDrawer);
+                document.getElementById('btn-close-rescue').addEventListener('click', () => {
+                    document.getElementById('rescue-hint-drawer').classList.add('hidden');
+                });
+                document.getElementById('btn-generate-report').addEventListener('click', generateSpeakingDiagnosisReport);
+                document.getElementById('btn-practice-next-scenario').addEventListener('click', () => {
+                    const list = SCENARIO_DATABASE[currentLevel] || SCENARIO_DATABASE.A1;
+                    const idx = list.findIndex(s => s.id === currentScenario.id);
+                    const nextSc = list[(idx + 1) % list.length];
+                    selectScenario(nextSc);
+                    showToast(`已切換至下一個情境：${nextSc.title}`, 'info');
+                });
+
+                // 老師任務卡生成器控制
+                document.querySelectorAll('.preset-topic-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.getElementById('gen-level-select').value = btn.dataset.lvl;
+                        document.getElementById('gen-topic-input').value = btn.dataset.topic;
+                        document.getElementById('gen-grammar-input').value = btn.dataset.grammar;
+                        runTeacherTaskCardGenerator();
+                    });
+                });
+                document.getElementById('btn-run-card-generator').addEventListener('click', runTeacherTaskCardGenerator);
+                document.getElementById('btn-print-a4-cards').addEventListener('click', () => window.print());
+                document.getElementById('btn-copy-lesson-text').addEventListener('click', copyLessonPlanText);
+
+                // 初始化預設狀態
+                applyLearningLevel('A1');
+                runTeacherTaskCardGenerator();
+            });
+        })();
+    </script>
+
+    <!-- Gemini API Key 設定視窗 -->
+    <div id="api-key-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-serif font-bold text-lg text-ink">⚙️ Gemini API 金鑰設定</h3>
+                <button type="button" id="btn-close-api-modal" class="text-inkLight hover:text-ink text-xl leading-none cursor-pointer">&times;</button>
+            </div>
+            <p class="text-xs text-inkLight leading-relaxed mb-4">
+                輸入您的 Google Gemini API Key，即可啟用真實 AI 對話重鑄（Recast）、筆跡視覺評量與即時教案生成；留空則自動使用內建台灣華語離線引擎。金鑰僅儲存在您的瀏覽器本機端。
+            </p>
+            <input type="password" id="input-gemini-api-key" placeholder="貼上 AIzaSy... 開頭的 API Key"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-ink mb-4">
+            <div class="flex justify-end gap-2">
+                <button type="button" id="btn-clear-api-key" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 cursor-pointer">清除金鑰</button>
+                <button type="button" id="btn-save-api-key" class="px-4 py-2 rounded-xl text-xs font-bold bg-ink text-white hover:opacity-90 cursor-pointer">儲存並套用</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        window.getSavedGeminiApiKey = function () {
+            return (localStorage.getItem('TCSOL_GEMINI_API_KEY') || '').trim();
+        };
+        (function initApiKeyModalUI() {
+            const modal = document.getElementById('api-key-modal');
+            const openBtn = document.getElementById('btn-open-api-modal');
+            const closeBtn = document.getElementById('btn-close-api-modal');
+            const saveBtn = document.getElementById('btn-save-api-key');
+            const clearBtn = document.getElementById('btn-clear-api-key');
+            const inputEl = document.getElementById('input-gemini-api-key');
+            const statusLabel = document.getElementById('api-status-label');
+
+            function refreshStatus() {
+                const k = window.getSavedGeminiApiKey();
+                if (statusLabel) {
+                    statusLabel.textContent = k ? 'AI 已連線 (Gemini)' : 'API 設定（離線模擬中）';
+                }
+            }
+            refreshStatus();
+
+            if (openBtn) {
+                openBtn.addEventListener('click', () => {
+                    inputEl.value = window.getSavedGeminiApiKey();
+                    modal.classList.remove('hidden');
+                });
+            }
+            if (closeBtn) closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) modal.classList.add('hidden');
+                });
+            }
+            if (saveBtn) {
+                saveBtn.addEventListener('click', () => {
+                    const val = (inputEl.value || '').trim();
+                    if (val) {
+                        localStorage.setItem('TCSOL_GEMINI_API_KEY', val);
+                    } else {
+                        localStorage.removeItem('TCSOL_GEMINI_API_KEY');
+                    }
+                    refreshStatus();
+                    modal.classList.add('hidden');
+                });
+            }
+            if (clearBtn) {
+                clearBtn.addEventListener('click', () => {
+                    localStorage.removeItem('TCSOL_GEMINI_API_KEY');
+                    inputEl.value = '';
+                    refreshStatus();
+                    modal.classList.add('hidden');
+                });
+            }
+        })();
+    </script>
+
+</body>
+</html>

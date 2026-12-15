@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>華語教學 Information Gap 工作單生成器</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter + Noto Sans TC + Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Pinyin-Pro for automatic accurate Pinyin on any custom Chinese input -->
+  <script src="https://unpkg.com/pinyin-pro@3.19.6/dist/index.js"></script>
+  <!-- OpenCC-JS for full Traditional <-> Simplified conversion on any custom input -->
+  <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'Noto Sans SC', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', 'Noto Sans SC', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    ruby {
+      ruby-align: center;
+      margin: 0 1px;
+    }
+    rt {
+      font-size: 0.62em;
+      font-weight: 500;
+      color: #475569;
+      letter-spacing: 0.02em;
+    }
+
+    .a4-sheet {
+      width: 100%;
+      max-width: 210mm;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.75rem;
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+      margin: 0 auto;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-container {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        overflow: visible !important;
+      }
+      .a4-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        max-width: none !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .page-break-after {
+        page-break-after: always;
+        break-after: page;
+      }
+      .avoid-break {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .scissor-divider {
+        margin-top: 14mm !important;
+        margin-bottom: 14mm !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Minimal Header -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 h-14 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-brand-700 text-white flex items-center justify-center font-bold text-sm shadow-xs">
+        文
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-none">
+          華語資訊差工作單生成器
+        </h1>
+        <p class="text-[11px] text-slate-500 mt-0.5 hidden sm:block">
+          Information Gap A/B 卷出題與 A4 排版工具
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="randomizeSplit()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 active:scale-[0.99] transition">
+        <i data-lucide="shuffle" class="w-3.5 h-3.5 text-brand-700"></i>
+        <span>重新隨機分配 A/B</span>
+      </button>
+      <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 active:scale-[0.99] transition shadow-xs">
+        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+        <span>列印 / 匯出 PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col lg:flex-row">
+
+    <!-- Left Control & Editor Sidebar -->
+    <aside class="no-print w-full lg:w-[440px] xl:w-[470px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex-shrink-0 lg:h-[calc(100vh-3.5rem)] lg:overflow-y-auto">
+      <div class="p-4 sm:p-5 space-y-5">
+
+        <!-- Section 1: Customizable Template Selector (No Level Restrictions) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              1. 選擇工作單版型（不限程度與主題）
+            </label>
+            <button onclick="toggleCustomTemplateModal()" class="text-[11px] font-medium text-brand-700 hover:text-brand-800 inline-flex items-center gap-1">
+              <i data-lucide="plus-circle" class="w-3 h-3"></i>
+              <span>新增自訂版型</span>
+            </button>
+          </div>
+
+          <!-- Add Custom Template Inline Drawer (Hidden by default) -->
+          <div id="custom-template-drawer" class="hidden p-3 rounded-lg bg-brand-50/50 border border-brand-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-brand-900">建立您的專屬版型卡片</span>
+              <button onclick="toggleCustomTemplateModal()" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <input type="text" id="new-tpl-name" placeholder="版型名稱（例如：角色扮演任務卡）" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-brand-600" />
+            <input type="text" id="new-tpl-desc" placeholder="簡短說明（例如：情境對話、買賣議價）" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-brand-600" />
+            <div>
+              <span class="block text-[11px] text-slate-600 mb-1">底層版型結構：</span>
+              <select id="new-tpl-base" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md focus:outline-none focus:border-brand-600">
+                <option value="grid">表格型（多欄多列資訊互補）</option>
+                <option value="schedule">時間/行程表型（時段勾選互補）</option>
+                <option value="map">方格地圖型（空間方位互補）</option>
+                <option value="jigsaw">短文問答型（段落閱讀與筆記）</option>
+              </select>
+            </div>
+            <button onclick="createCustomTemplate()" class="w-full py-1.5 text-xs font-semibold text-white bg-brand-700 rounded-md hover:bg-brand-800 transition">
+              加入版型清單並開始編輯
+            </button>
+          </div>
+
+          <!-- Dynamic Template Cards Grid -->
+          <div class="grid grid-cols-2 gap-2" id="template-cards-container"></div>
+        </div>
+
+        <!-- Section 2: Chinese Teaching Switches -->
+        <div class="pt-4 border-t border-slate-100 space-y-3">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+            2. 華語教學輔助與版面設定
+          </label>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <!-- Script Toggle -->
+            <div>
+              <span class="block text-[11px] text-slate-500 mb-1">字體繁簡切換</span>
+              <div class="grid grid-cols-2 p-0.5 bg-slate-100 rounded-lg border border-slate-200/80">
+                <button onclick="setScript('tc')" id="btn-script-tc" class="py-1.5 text-xs font-medium rounded-md transition">繁體中文</button>
+                <button onclick="setScript('sc')" id="btn-script-sc" class="py-1.5 text-xs font-medium rounded-md transition">简体中文</button>
+              </div>
+            </div>
+
+            <!-- Pinyin Mode -->
+            <div>
+              <span class="block text-[11px] text-slate-500 mb-1">拼音輔助顯示</span>
+              <select id="pinyin-select" onchange="setPinyinMode(this.value)" class="w-full py-1.5 px-2.5 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600">
+                <option value="none">純漢字（無拼音）</option>
+                <option value="both">漢字 ＋ 漢語拼音</option>
+                <option value="pinyin_only">純拼音（零基礎口說）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <!-- Print Layout -->
+            <div>
+              <span class="block text-[11px] text-slate-500 mb-1">A4 列印排版方式</span>
+              <select id="layout-select" onchange="setPrintLayout(this.value)" class="w-full py-1.5 px-2.5 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600">
+                <option value="split">A4 省紙對切版 (同頁)</option>
+                <option value="separate">A/B 卷獨立分頁版</option>
+              </select>
+            </div>
+
+            <!-- Answer Key Toggle -->
+            <div class="flex items-end pb-0.5">
+              <label class="flex items-center gap-2 cursor-pointer select-none p-1.5 rounded-lg border border-slate-200 w-full hover:bg-slate-50">
+                <input type="checkbox" id="show-answer-key" onchange="toggleAnswerKey(this.checked)" class="rounded text-brand-700 focus:ring-brand-600" />
+                <span class="text-xs font-medium text-slate-700">加印教師解答總表</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Worksheet Title & Grammar Scaffolding -->
+        <div class="pt-4 border-t border-slate-100 space-y-3">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+            3. 工作單標題與句型支架
+          </label>
+
+          <div>
+            <span class="block text-[11px] text-slate-500 mb-1">工作單標題</span>
+            <input type="text" id="worksheet-title-input" oninput="updateTitle(this.value)" class="w-full px-3 py-1.5 text-xs font-medium border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] text-slate-500">任務句型提示框（引導完整句子對話）</span>
+              <label class="inline-flex items-center gap-1 text-[11px] text-slate-600 cursor-pointer">
+                <input type="checkbox" id="toggle-scaffolding" checked onchange="toggleScaffolding(this.checked)" class="rounded text-brand-700" />
+                <span>顯示提示框</span>
+              </label>
+            </div>
+            <div id="scaffolding-editor-box">
+              <textarea id="scaffolding-input" rows="2" oninput="updateScaffolding(this.value)" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600 leading-relaxed"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Dynamic Content Editor (Changes by Mode) -->
+        <div class="pt-4 border-t border-slate-100 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
+              4. 自由編輯題目內容
+            </label>
+            <div class="flex items-center gap-2">
+              <button onclick="clearCurrentModeContent()" class="text-[11px] text-slate-500 hover:text-red-600 transition flex items-center gap-0.5" title="清空目前版型內容，從零開始輸入">
+                <i data-lucide="eraser" class="w-3 h-3"></i>
+                <span>清空</span>
+              </button>
+              <span class="text-slate-300">|</span>
+              <button onclick="resetCurrentPreset()" class="text-[11px] text-slate-500 hover:text-brand-700 transition">
+                還原範例
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Editor Mount Point -->
+          <div id="dynamic-editor" class="space-y-3"></div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Right Preview Area -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto print-container">
+
+      <!-- View Tabs on Screen (Hidden on Print) -->
+      <div class="no-print max-w-[210mm] mx-auto mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex p-1 bg-white border border-slate-200 rounded-lg shadow-2xs">
+          <button onclick="setPreviewTab('all')" id="tab-all" class="preview-tab px-3 py-1.5 text-xs font-medium rounded-md transition">
+            全部預覽 (A + B)
+          </button>
+          <button onclick="setPreviewTab('A')" id="tab-A" class="preview-tab px-3 py-1.5 text-xs font-medium rounded-md transition">
+            僅看 Student A
+          </button>
+          <button onclick="setPreviewTab('B')" id="tab-B" class="preview-tab px-3 py-1.5 text-xs font-medium rounded-md transition">
+            僅看 Student B
+          </button>
+        </div>
+
+        <div class="text-xs text-slate-500 flex items-center gap-1.5">
+          <i data-lucide="info" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span>虛線空格為學生需透過口說提問填寫的資訊</span>
+        </div>
+      </div>
+
+      <!-- Rendered A4 Sheets Mount Point -->
+      <div id="preview-sheets" class="space-y-6"></div>
+
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50 flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">已更新</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. FULL TRADITIONAL <-> SIMPLIFIED CONVERTER & AUTOMATIC PINYIN ENGINE
+    // =========================================================================
+    let tcToScConverter = null;
+    let scToTcConverter = null;
+
+    function initConverters() {
+      try {
+        if (window.OpenCC) {
+          tcToScConverter = window.OpenCC.Converter({ from: 'twp', to: 'cn' });
+          scToTcConverter = window.OpenCC.Converter({ from: 'cn', to: 'twp' });
+        }
+      } catch (e) {
+        console.warn('OpenCC fallback active:', e);
+      }
+    }
+
+    function convertScript(text, targetScript) {
+      if (!text) return '';
+      if (targetScript === 'sc' && tcToScConverter) return tcToScConverter(text);
+      if (targetScript === 'tc' && scToTcConverter) return scToTcConverter(text);
+      return text;
+    }
+
+    function formatChineseText(rawText, script, pinyinMode) {
+      const text = convertScript(rawText, script);
+      if (!text) return '';
+      if (pinyinMode === 'none') {
+        return escapeHtml(text);
+      }
+
+      if (window.pinyinPro && typeof window.pinyinPro.pinyin === 'function') {
+        const { pinyin } = window.pinyinPro;
+        if (pinyinMode === 'pinyin_only') {
+          return escapeHtml(pinyin(text, { toneType: 'symbol', nonZh: 'consecutive' }));
+        }
+
+        const chars = Array.from(text);
+        const pyArray = pinyin(text, { type: 'array', toneType: 'symbol', nonZh: 'spaced' });
+        if (chars.length === pyArray.length) {
+          return chars.map((ch, idx) => {
+            const isHanzi = /[\u4e00-\u9fa5]/.test(ch);
+            if (isHanzi && pyArray[idx]) {
+              return `<ruby>${escapeHtml(ch)}<rt>${escapeHtml(pyArray[idx])}</rt></ruby>`;
+            }
+            return escapeHtml(ch);
+          }).join('');
+        }
+      }
+
+      return escapeHtml(text);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 2. PRESET DATA & TEMPLATE DEFINITIONS
+    // =========================================================================
+    const DEFAULT_TEMPLATES = [
+      { id: 'grid', baseType: 'grid', name: '表格資訊差', desc: '人物檔案、購物價格', builtin: true },
+      { id: 'schedule', baseType: 'schedule', name: '時間表約時間', desc: '週末行程、找共同空檔', builtin: true },
+      { id: 'map', baseType: 'map', name: '社區地圖指路', desc: '方位詞、問路標記地標', builtin: true },
+      { id: 'jigsaw', baseType: 'jigsaw', name: '拼圖閱讀問答', desc: '新聞短文、文化重點交換', builtin: true }
+    ];
+
+    const GRID_PRESET_LIBRARY = {
+      friends: {
+        label: '範例：人物檔案資訊差',
+        title: '認識新朋友（人物檔案資訊差）',
+        scaffolding: 'A: 請問＿＿是哪國人？ / 他（她）做什麼工作？ / 他（她）的愛好是什麼？\nB: 他（她）是＿＿人。 / 他（她）是＿＿。 / 他（她）喜歡＿＿。',
+        headers: ['姓名', '國籍', '職業', '愛好'],
+        lockedCols: [true, false, false, false],
+        rows: [
+          ['林雅婷', '台灣人', '大學生', '看書、喝咖啡'],
+          ['大衛', '美國人', '英文老師', '打網球、旅行'],
+          ['佐藤健太', '日本人', '工程師', '游泳、聽音樂'],
+          ['金智秀', '韓國人', '設計師', '做飯、看電影']
+        ]
+      },
+      restaurant: {
+        label: '範例：菜單與價格資訊差',
+        title: '在餐廳點餐（菜單價格資訊差）',
+        scaffolding: 'A: 請問＿＿多少錢？ / ＿＿辣不辣？\nB: ＿＿一份＿＿塊錢。 / 有一點辣（不辣）。',
+        headers: ['菜名', '價格', '口味', '推薦飲料'],
+        lockedCols: [true, false, false, false],
+        rows: [
+          ['牛肉麵', '180元', '小辣', '烏龍茶'],
+          ['小籠包', '150元', '不辣', '豆漿'],
+          ['麻婆豆腐', '130元', '很辣', '珍珠奶茶'],
+          ['蛋炒飯', '100元', '不辣', '紅茶']
+        ]
+      },
+      transport: {
+        label: '範例：旅遊交通時刻資訊差',
+        title: '環島旅遊交通資訊差',
+        scaffolding: 'A: 請問去＿＿要坐什麼車？大概要坐多久？\nB: 可以坐＿＿去，大概要＿＿。',
+        headers: ['目的地', '交通工具', '所需時間', '票價'],
+        lockedCols: [true, false, false, false],
+        rows: [
+          ['台中', '高鐵', '1小時', '700元'],
+          ['花蓮', '火車', '2小時30分', '440元'],
+          ['九份', '公車', '1小時15分', '90元'],
+          ['淡水', '捷運', '40分鐘', '50元']
+        ]
+      }
+    };
+
+    const PRESETS = {
+      grid: {
+        title: GRID_PRESET_LIBRARY.friends.title,
+        scaffolding: GRID_PRESET_LIBRARY.friends.scaffolding,
+        headers: [...GRID_PRESET_LIBRARY.friends.headers],
+        lockedCols: [...GRID_PRESET_LIBRARY.friends.lockedCols],
+        rows: GRID_PRESET_LIBRARY.friends.rows.map(r => [...r]),
+        mask: []
+      },
+      schedule: {
+        title: '週末約時間（找出共同有空的時間）',
+        scaffolding: 'A: 你星期六（星期日）＿＿點有空嗎？我們一起去看電影吧！\nB: 不好意思，我那時候要＿＿。 / 好啊，我那時候有空！',
+        timeSlots: [
+          '星期六 10:00 - 12:00',
+          '星期六 14:00 - 16:00',
+          '星期六 19:00 - 21:00',
+          '星期日 10:00 - 12:00',
+          '星期日 14:00 - 16:00',
+          '星期日 19:00 - 21:00'
+        ],
+        personA: ['上中文課', '有空', '跟家人吃飯', '去圖書館', '有空', '洗衣服'],
+        personB: ['有空', '看醫生', '有空', '打工', '有空', '跟朋友見面']
+      },
+      map: {
+        title: '社區地圖問路（標記建築物位置）',
+        scaffolding: 'A: 請問＿＿在哪裡？\nB: ＿＿在＿＿的左邊（右邊 / 前面 / 後面 / 對面）。',
+        gridSize: 3,
+        cells: [
+          { label: '捷運站', icon: 'train', owner: 'BOTH' },
+          { label: '便利商店', icon: 'store', owner: 'A' },
+          { label: '郵局', icon: 'mail', owner: 'B' },
+          { label: '銀行', icon: 'landmark', owner: 'B' },
+          { label: '中央公園', icon: 'trees', owner: 'BOTH' },
+          { label: '咖啡廳', icon: 'coffee', owner: 'A' },
+          { label: '學校', icon: 'graduation-cap', owner: 'A' },
+          { label: '醫院', icon: 'cross', owner: 'B' },
+          { label: '夜市', icon: 'utensils', owner: 'BOTH' }
+        ]
+      },
+      jigsaw: {
+        title: '拼圖閱讀：台灣夜市文化',
+        scaffolding: '請先閱讀自己的短文，再用中文向對方提問，交換彼此不知道的重點：',
+        textA: '台灣的夜市文化非常有名，最早是由廟宇門口的攤販發展而來。到了晚上，許多學生和上班族喜歡到夜市逛街、吃小吃，例如珍珠奶茶、大雞排和臭豆腐。夜市不僅價格便宜，也是台灣人社交的重要場所。',
+        textB: '除了美食以外，台灣夜市還有很多好玩的傳統遊戲，像是撈金魚、射氣球和套圈圈。近年來，為了環境保護，許多觀光夜市開始推廣自備環保餐具，並設置垃圾分類區，讓外國旅客也能體驗乾淨又熱鬧的夜生活。',
+        questionsForA: [
+          '1. 台灣夜市除了吃東西以外，還有哪些傳統遊戲？',
+          '2. 近年來觀光夜市為了環境保護做了什麼改變？'
+        ],
+        questionsForB: [
+          '1. 台灣的夜市最早是從哪裡發展而來的？',
+          '2. 台灣夜市有哪些代表性的小吃？'
+        ]
+      }
+    };
+
+    const MAP_ICONS = [
+      { value: 'train', label: '車站/捷運' },
+      { value: 'store', label: '商店/超市' },
+      { value: 'mail', label: '郵局' },
+      { value: 'landmark', label: '銀行/機關' },
+      { value: 'trees', label: '公園' },
+      { value: 'coffee', label: '咖啡廳' },
+      { value: 'graduation-cap', label: '學校' },
+      { value: 'cross', label: '醫院/診所' },
+      { value: 'utensils', label: '餐廳/夜市' },
+      { value: 'book-open', label: '圖書館/書店' },
+      { value: 'building-2', label: '大樓/飯店' },
+      { value: 'map-pin', label: '其他地標' }
+    ];
+
+    // =========================================================================
+    // 3. APPLICATION STATE & STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'tcfl_infogap_state_v3';
+
+    let state = {
+      activeTemplateId: 'grid',
+      templates: JSON.parse(JSON.stringify(DEFAULT_TEMPLATES)),
+      script: 'tc',
+      pinyinMode: 'none',
+      printLayout: 'split',
+      showAnswerKey: false,
+      showScaffolding: true,
+      previewTab: 'all',
+      dataByTemplate: {
+        grid: JSON.parse(JSON.stringify(PRESETS.grid)),
+        schedule: JSON.parse(JSON.stringify(PRESETS.schedule)),
+        map: JSON.parse(JSON.stringify(PRESETS.map)),
+        jigsaw: JSON.parse(JSON.stringify(PRESETS.jigsaw))
+      }
+    };
+
+    function getActiveTemplate() {
+      return state.templates.find(t => t.id === state.activeTemplateId) || state.templates[0];
+    }
+
+    function getActiveBaseType() {
+      return getActiveTemplate().baseType;
+    }
+
+    function getActiveData() {
+      return state.dataByTemplate[state.activeTemplateId];
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save to localStorage', e);
+      }
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.dataByTemplate) {
+            state = { ...state, ...parsed };
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load saved state', e);
+      }
+      const d = getActiveData();
+      if (getActiveBaseType() === 'grid' && (!d.mask || d.mask.length !== d.rows.length)) {
+        generateGridMask(d);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2000);
+    }
+
+    // =========================================================================
+    // 4. MASK & SPLIT ALGORITHMS
+    // =========================================================================
+    function generateGridMask(gridData) {
+      const rowsCount = gridData.rows.length;
+      const colsCount = gridData.headers.length;
+      gridData.mask = Array.from({ length: rowsCount }, () => Array(colsCount).fill('BOTH'));
+
+      for (let c = 0; c < colsCount; c++) {
+        if (gridData.lockedCols[c]) {
+          for (let r = 0; r < rowsCount; r++) {
+            gridData.mask[r][c] = 'BOTH';
+          }
+        } else {
+          const indices = Array.from({ length: rowsCount }, (_, i) => i);
+          for (let i = indices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [indices[i], indices[j]] = [indices[j], indices[i]];
+          }
+          const half = Math.ceil(rowsCount / 2);
+          indices.forEach((rowIdx, orderIdx) => {
+            gridData.mask[rowIdx][c] = orderIdx < half ? 'A' : 'B';
+          });
+        }
+      }
+
+      for (let r = 0; r < rowsCount; r++) {
+        const unlockedOwners = [];
+        for (let c = 0; c < colsCount; c++) {
+          if (!gridData.lockedCols[c]) unlockedOwners.push({ c, owner: gridData.mask[r][c] });
+        }
+        if (unlockedOwners.length >= 2) {
+          const allSame = unlockedOwners.every(item => item.owner === unlockedOwners[0].owner);
+          if (allSame) {
+            const flipTarget = unlockedOwners[Math.floor(Math.random() * unlockedOwners.length)];
+            gridData.mask[r][flipTarget.c] = flipTarget.owner === 'A' ? 'B' : 'A';
+          }
+        }
+      }
+    }
+
+    function randomizeSplit() {
+      const baseType = getActiveBaseType();
+      const d = getActiveData();
+
+      if (baseType === 'grid') {
+        generateGridMask(d);
+      } else if (baseType === 'schedule') {
+        const activities = ['上中文課', '看醫生', '打工', '去圖書館', '跟家人吃飯', '打網球', '洗衣服', '學做飯'];
+        const count = d.timeSlots.length;
+        const mutualIdx = Math.floor(Math.random() * count);
+        for (let i = 0; i < count; i++) {
+          if (i === mutualIdx) {
+            d.personA[i] = '有空';
+            d.personB[i] = '有空';
+          } else {
+            const r = Math.random();
+            if (r < 0.4) {
+              d.personA[i] = '有空';
+              d.personB[i] = activities[Math.floor(Math.random() * activities.length)];
+            } else if (r < 0.8) {
+              d.personA[i] = activities[Math.floor(Math.random() * activities.length)];
+              d.personB[i] = '有空';
+            } else {
+              d.personA[i] = activities[Math.floor(Math.random() * activities.length)];
+              d.personB[i] = activities[Math.floor(Math.random() * activities.length)];
+            }
+          }
+        }
+      } else if (baseType === 'map') {
+        const nonFixed = d.cells.map((_, idx) => idx).filter(idx => d.cells[idx].owner !== 'BOTH');
+        for (let i = nonFixed.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [nonFixed[i], nonFixed[j]] = [nonFixed[j], nonFixed[i]];
+        }
+        const half = Math.ceil(nonFixed.length / 2);
+        nonFixed.forEach((cellIdx, orderIdx) => {
+          d.cells[cellIdx].owner = orderIdx < half ? 'A' : 'B';
+        });
+      } else if (baseType === 'jigsaw') {
+        [d.textA, d.textB] = [d.textB, d.textA];
+        [d.questionsForA, d.questionsForB] = [d.questionsForB, d.questionsForA];
+      }
+
+      saveState();
+      renderAll();
+      showToast('已重新隨機分配 A / B 卷資訊');
+    }
+
+    // =========================================================================
+    // 5. UI CONTROL HANDLERS
+    // =========================================================================
+    function selectTemplate(tplId) {
+      state.activeTemplateId = tplId;
+      const d = getActiveData();
+      if (getActiveBaseType() === 'grid' && (!d.mask || d.mask.length !== d.rows.length)) {
+        generateGridMask(d);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function toggleCustomTemplateModal() {
+      const drawer = document.getElementById('custom-template-drawer');
+      drawer.classList.toggle('hidden');
+    }
+
+    function createCustomTemplate() {
+      const nameInput = document.getElementById('new-tpl-name');
+      const descInput = document.getElementById('new-tpl-desc');
+      const baseSelect = document.getElementById('new-tpl-base');
+
+      const name = nameInput.value.trim() || '自訂工作單版型';
+      const desc = descInput.value.trim() || '自訂教學情境與任務';
+      const baseType = baseSelect.value;
+      const newId = 'custom_' + Date.now();
+
+      state.templates.push({
+        id: newId,
+        baseType,
+        name,
+        desc,
+        builtin: false
+      });
+
+      const cloned = JSON.parse(JSON.stringify(PRESETS[baseType]));
+      cloned.title = name;
+      if (baseType === 'grid') generateGridMask(cloned);
+      state.dataByTemplate[newId] = cloned;
+      state.activeTemplateId = newId;
+
+      nameInput.value = '';
+      descInput.value = '';
+      toggleCustomTemplateModal();
+      saveState();
+      renderAll();
+      showToast(`已新增版型「${name}」`);
+    }
+
+    function deleteCustomTemplate(event, tplId) {
+      event.stopPropagation();
+      state.templates = state.templates.filter(t => t.id !== tplId);
+      delete state.dataByTemplate[tplId];
+      if (state.activeTemplateId === tplId) {
+        state.activeTemplateId = 'grid';
+      }
+      saveState();
+      renderAll();
+      showToast('已刪除自訂版型');
+    }
+
+    function setScript(script) {
+      state.script = script;
+      saveState();
+      renderAll();
+    }
+
+    function setPinyinMode(mode) {
+      state.pinyinMode = mode;
+      saveState();
+      renderPreview();
+    }
+
+    function setPrintLayout(layout) {
+      state.printLayout = layout;
+      saveState();
+      renderPreview();
+    }
+
+    function toggleAnswerKey(checked) {
+      state.showAnswerKey = checked;
+      saveState();
+      renderPreview();
+    }
+
+    function updateTitle(val) {
+      getActiveData().title = val;
+      saveState();
+      renderPreview();
+    }
+
+    function toggleScaffolding(checked) {
+      state.showScaffolding = checked;
+      saveState();
+      renderAll();
+    }
+
+    function updateScaffolding(val) {
+      getActiveData().scaffolding = val;
+      saveState();
+      renderPreview();
+    }
+
+    function setPreviewTab(tab) {
+      state.previewTab = tab;
+      renderPreview();
+    }
+
+    function clearCurrentModeContent() {
+      const baseType = getActiveBaseType();
+      const d = getActiveData();
+
+      if (baseType === 'grid') {
+        d.title = '自訂表格資訊差工作單';
+        d.scaffolding = 'A: 請問＿＿？\nB: ＿＿。';
+        d.headers = ['項目', '資訊 1', '資訊 2', '資訊 3'];
+        d.lockedCols = [true, false, false, false];
+        d.rows = [
+          ['', '', '', ''],
+          ['', '', '', ''],
+          ['', '', '', '']
+        ];
+        generateGridMask(d);
+      } else if (baseType === 'schedule') {
+        d.title = '自訂時間表資訊差';
+        d.scaffolding = 'A: 你＿＿有空嗎？\nB: 我那時候要＿＿。 / 我有空！';
+        d.timeSlots = ['時段 1', '時段 2', '時段 3', '時段 4'];
+        d.personA = ['有空', '', '有空', ''];
+        d.personB = ['', '有空', '有空', ''];
+      } else if (baseType === 'map') {
+        d.title = '自訂地圖方位資訊差';
+        d.scaffolding = 'A: 請問＿＿在哪裡？\nB: ＿＿在＿＿的旁邊。';
+        d.cells = d.cells.map((c, idx) => ({
+          label: '',
+          icon: 'map-pin',
+          owner: idx % 2 === 0 ? 'A' : 'B'
+        }));
+      } else if (baseType === 'jigsaw') {
+        d.title = '自訂拼圖閱讀工作單';
+        d.scaffolding = '請先閱讀自己的短文，再向對方提問並記下重點：';
+        d.textA = '';
+        d.textB = '';
+        d.questionsForA = ['1. '];
+        d.questionsForB = ['1. '];
+      }
+
+      saveState();
+      renderAll();
+      showToast('已清空內容，請自由輸入您的題目');
+    }
+
+    function resetCurrentPreset() {
+      const baseType = getActiveBaseType();
+      const cloned = JSON.parse(JSON.stringify(PRESETS[baseType]));
+      if (baseType === 'grid') generateGridMask(cloned);
+      state.dataByTemplate[state.activeTemplateId] = cloned;
+      saveState();
+      renderAll();
+      showToast('已還原為預設華語課範例');
+    }
+
+    // =========================================================================
+    // 6. DYNAMIC CONTENT EDITOR ACTIONS
+    // =========================================================================
+    // --- Grid Actions ---
+    function applyGridPreset(key) {
+      const preset = GRID_PRESET_LIBRARY[key];
+      if (!preset) return;
+      const g = getActiveData();
+      g.title = preset.title;
+      g.scaffolding = preset.scaffolding;
+      g.headers = [...preset.headers];
+      g.lockedCols = [...preset.lockedCols];
+      g.rows = preset.rows.map(r => [...r]);
+      generateGridMask(g);
+      saveState();
+      renderAll();
+      showToast(`已載入「${preset.label}」`);
+    }
+
+    function updateGridHeader(cIdx, val) {
+      getActiveData().headers[cIdx] = val;
+      saveState();
+      renderPreview();
+    }
+
+    function toggleGridColLock(cIdx) {
+      const g = getActiveData();
+      g.lockedCols[cIdx] = !g.lockedCols[cIdx];
+      generateGridMask(g);
+      saveState();
+      renderAll();
+    }
+
+    function updateGridCell(rIdx, cIdx, val) {
+      getActiveData().rows[rIdx][cIdx] = val;
+      saveState();
+      renderPreview();
+    }
+
+    function cycleCellOwner(rIdx, cIdx) {
+      const g = getActiveData();
+      const order = ['A', 'B', 'BOTH'];
+      const cur = g.mask[rIdx]?.[cIdx] || 'BOTH';
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      g.mask[rIdx][cIdx] = next;
+      saveState();
+      renderAll();
+    }
+
+    function addGridRow() {
+      const g = getActiveData();
+      const cols = g.headers.length;
+      g.rows.push(Array(cols).fill(''));
+      const newMaskRow = g.lockedCols.map(locked => locked ? 'BOTH' : (Math.random() > 0.5 ? 'A' : 'B'));
+      g.mask.push(newMaskRow);
+      saveState();
+      renderAll();
+    }
+
+    function removeGridRow(rIdx) {
+      const g = getActiveData();
+      if (g.rows.length <= 1) return;
+      g.rows.splice(rIdx, 1);
+      g.mask.splice(rIdx, 1);
+      saveState();
+      renderAll();
+    }
+
+    function addGridCol() {
+      const g = getActiveData();
+      if (g.headers.length >= 6) return;
+      g.headers.push(`欄位 ${g.headers.length + 1}`);
+      g.lockedCols.push(false);
+      g.rows.forEach(r => r.push(''));
+      generateGridMask(g);
+      saveState();
+      renderAll();
+    }
+
+    function removeGridCol(cIdx) {
+      const g = getActiveData();
+      if (g.headers.length <= 2) return;
+      g.headers.splice(cIdx, 1);
+      g.lockedCols.splice(cIdx, 1);
+      g.rows.forEach(r => r.splice(cIdx, 1));
+      generateGridMask(g);
+      saveState();
+      renderAll();
+    }
+
+    // --- Schedule Actions ---
+    function updateScheduleSlot(idx, val) {
+      getActiveData().timeSlots[idx] = val;
+      saveState();
+      renderPreview();
+    }
+    function updateScheduleAct(person, idx, val) {
+      const s = getActiveData();
+      if (person === 'A') s.personA[idx] = val;
+      else s.personB[idx] = val;
+      saveState();
+      renderPreview();
+    }
+    function addScheduleSlot() {
+      const s = getActiveData();
+      s.timeSlots.push('新時段');
+      s.personA.push('有空');
+      s.personB.push('上課');
+      saveState();
+      renderAll();
+    }
+    function removeScheduleSlot(idx) {
+      const s = getActiveData();
+      if (s.timeSlots.length <= 2) return;
+      s.timeSlots.splice(idx, 1);
+      s.personA.splice(idx, 1);
+      s.personB.splice(idx, 1);
+      saveState();
+      renderAll();
+    }
+
+    // --- Map Actions ---
+    function setMapGridSize(size) {
+      const m = getActiveData();
+      if (m.gridSize === size) return;
+      const targetLen = size * size;
+      m.gridSize = size;
+      while (m.cells.length < targetLen) {
+        m.cells.push({ label: '', icon: 'map-pin', owner: m.cells.length % 2 === 0 ? 'A' : 'B' });
+      }
+      if (m.cells.length > targetLen) {
+        m.cells = m.cells.slice(0, targetLen);
+      }
+      saveState();
+      renderAll();
+    }
+    function updateMapCell(idx, field, val) {
+      getActiveData().cells[idx][field] = val;
+      saveState();
+      renderPreview();
+    }
+
+    // --- Jigsaw Actions ---
+    function updateJigsawText(person, val) {
+      const j = getActiveData();
+      if (person === 'A') j.textA = val;
+      else j.textB = val;
+      saveState();
+      renderPreview();
+    }
+    function updateJigsawQuestion(person, idx, val) {
+      const j = getActiveData();
+      if (person === 'A') j.questionsForA[idx] = val;
+      else j.questionsForB[idx] = val;
+      saveState();
+      renderPreview();
+    }
+    function addJigsawQuestion(person) {
+      const j = getActiveData();
+      const arr = person === 'A' ? j.questionsForA : j.questionsForB;
+      arr.push(`${arr.length + 1}. `);
+      saveState();
+      renderAll();
+    }
+    function removeJigsawQuestion(person, idx) {
+      const j = getActiveData();
+      const arr = person === 'A' ? j.questionsForA : j.questionsForB;
+      if (arr.length <= 1) return;
+      arr.splice(idx, 1);
+      saveState();
+      renderAll();
+    }
+    function autoSplitFullArticle() {
+      const fullInput = document.getElementById('jigsaw-full-article');
+      if (!fullInput || !fullInput.value.trim()) return;
+      const text = fullInput.value.trim();
+      const sentences = text.split(/(?<=[。！？!?])\s*/).filter(Boolean);
+      const j = getActiveData();
+      if (sentences.length >= 2) {
+        const mid = Math.ceil(sentences.length / 2);
+        j.textA = sentences.slice(0, mid).join('');
+        j.textB = sentences.slice(mid).join('');
+      } else {
+        const midChar = Math.ceil(text.length / 2);
+        j.textA = text.slice(0, midChar);
+        j.textB = text.slice(midChar);
+      }
+      saveState();
+      renderAll();
+      showToast('已自動將整篇文章拆分為 A / B 兩段');
+    }
+
+    // =========================================================================
+    // 7. SIDEBAR RENDERING
+    // =========================================================================
+    function renderSidebarControls() {
+      // 1. Template Cards
+      const tplContainer = document.getElementById('template-cards-container');
+      tplContainer.innerHTML = state.templates.map(tpl => {
+        const isActive = tpl.id === state.activeTemplateId;
+        const cardStyle = isActive
+          ? 'text-left p-2.5 rounded-lg border-2 border-brand-700 bg-brand-50/40 transition flex flex-col gap-1 relative'
+          : 'text-left p-2.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition flex flex-col gap-1 relative';
+
+        return `
+          <div onclick="selectTemplate('${tpl.id}')" role="button" tabindex="0" class="${cardStyle} cursor-pointer">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(tpl.name)}</span>
+              ${!tpl.builtin ? `<button onclick="deleteCustomTemplate(event, '${tpl.id}')" class="text-slate-400 hover:text-red-600 p-0.5 flex-shrink-0" title="刪除自訂版型"><i data-lucide="x" class="w-3 h-3"></i></button>` : ''}
+            </div>
+            <span class="text-[11px] text-slate-500 truncate">${escapeHtml(tpl.desc)}</span>
+          </div>
+        `;
+      }).join('');
+
+      // 2. Script & Pinyin
+      const tcBtn = document.getElementById('btn-script-tc');
+      const scBtn = document.getElementById('btn-script-sc');
+      tcBtn.className = state.script === 'tc'
+        ? 'py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs transition'
+        : 'py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition';
+      scBtn.className = state.script === 'sc'
+        ? 'py-1.5 text-xs font-semibold rounded-md bg-white text-slate-900 shadow-2xs transition'
+        : 'py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition';
+
+      document.getElementById('pinyin-select').value = state.pinyinMode;
+      document.getElementById('layout-select').value = state.printLayout;
+      document.getElementById('show-answer-key').checked = state.showAnswerKey;
+
+      // 3. Title & Scaffolding
+      const d = getActiveData();
+      document.getElementById('worksheet-title-input').value = d.title;
+      document.getElementById('toggle-scaffolding').checked = state.showScaffolding;
+      document.getElementById('scaffolding-input').value = d.scaffolding;
+      document.getElementById('scaffolding-editor-box').classList.toggle('hidden', !state.showScaffolding);
+
+      // 4. Dynamic Editor
+      renderDynamicEditor();
+    }
+
+    function renderDynamicEditor() {
+      const container = document.getElementById('dynamic-editor');
+      const baseType = getActiveBaseType();
+      const d = getActiveData();
+
+      if (baseType === 'grid') {
+        let html = `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200/80">
+            <span class="text-[11px] text-slate-500 whitespace-nowrap">快速載入範例：</span>
+            <select onchange="if(this.value) applyGridPreset(this.value)" class="flex-1 text-xs bg-white border border-slate-200 rounded px-2 py-1 focus:outline-none focus:border-brand-600">
+              <option value="">-- 選擇預設華語情境 --</option>
+              ${Object.entries(GRID_PRESET_LIBRARY).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="text-[11px] text-slate-500 leading-relaxed">
+            直接輸入表格內容；鎖頭欄位雙卷皆顯示，點擊儲存格右側 <span class="font-bold text-slate-700">A / B / 雙</span> 可手動指定顯示在哪一卷。
+          </div>
+        `;
+
+        html += `<div class="overflow-x-auto border border-slate-200 rounded-lg"><table class="w-full text-xs border-collapse">`;
+        html += `<thead><tr class="bg-slate-50 border-b border-slate-200">`;
+        d.headers.forEach((h, cIdx) => {
+          const locked = d.lockedCols[cIdx];
+          html += `
+            <th class="p-1.5 border-r border-slate-200 last:border-r-0 min-w-[92px]">
+              <div class="flex items-center gap-1 mb-1">
+                <input type="text" value="${escapeHtml(h)}" oninput="updateGridHeader(${cIdx}, this.value)" placeholder="欄標題" class="w-full px-1.5 py-0.5 font-semibold bg-white border border-slate-200 rounded text-slate-800 focus:outline-none focus:border-brand-600" />
+                ${d.headers.length > 2 ? `<button onclick="removeGridCol(${cIdx})" class="text-slate-400 hover:text-red-500 p-0.5" title="刪除此欄"><i data-lucide="x" class="w-3 h-3"></i></button>` : ''}
+              </div>
+              <button onclick="toggleGridColLock(${cIdx})" class="w-full py-0.5 px-1 rounded text-[10px] font-medium flex items-center justify-center gap-1 transition ${locked ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                <i data-lucide="${locked ? 'lock' : 'unlock'}" class="w-2.5 h-2.5"></i>
+                <span>${locked ? '鎖定不挖空' : '自動挖空'}</span>
+              </button>
+            </th>
+          `;
+        });
+        html += `<th class="w-7 bg-slate-50"></th></tr></thead><tbody>`;
+
+        d.rows.forEach((row, rIdx) => {
+          html += `<tr class="border-b border-slate-100 last:border-b-0">`;
+          row.forEach((cell, cIdx) => {
+            const owner = d.mask[rIdx]?.[cIdx] || 'BOTH';
+            const badgeText = owner === 'BOTH' ? '雙' : owner;
+            const badgeStyle = owner === 'A'
+              ? 'bg-slate-800 text-white'
+              : (owner === 'B' ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600 border border-slate-300');
+            html += `
+              <td class="p-1 border-r border-slate-100 last:border-r-0">
+                <div class="flex items-center gap-1">
+                  <input type="text" value="${escapeHtml(cell)}" oninput="updateGridCell(${rIdx}, ${cIdx}, this.value)" placeholder="輸入內容" class="w-full px-1.5 py-1 bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-600" />
+                  <button onclick="cycleCellOwner(${rIdx}, ${cIdx})" title="點擊切換顯示於：A卷 / B卷 / 雙卷" class="flex-shrink-0 w-5 h-5 rounded text-[10px] font-bold flex items-center justify-center ${badgeStyle}">
+                    ${badgeText}
+                  </button>
+                </div>
+              </td>
+            `;
+          });
+          html += `
+            <td class="p-1 text-center">
+              <button onclick="removeGridRow(${rIdx})" class="text-slate-400 hover:text-red-500 p-0.5" title="刪除此列">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>`;
+        });
+        html += `</tbody></table></div>`;
+
+        html += `
+          <div class="flex items-center gap-2">
+            <button onclick="addGridRow()" class="flex-1 py-1.5 px-2 text-xs font-medium text-brand-700 bg-brand-50 border border-brand-200 rounded-lg hover:bg-brand-100 transition inline-flex items-center justify-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新增一列
+            </button>
+            <button onclick="addGridCol()" class="flex-1 py-1.5 px-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition inline-flex items-center justify-center gap-1">
+              <i data-lucide="columns" class="w-3.5 h-3.5"></i> 新增一欄
+            </button>
+          </div>
+        `;
+        container.innerHTML = html;
+
+      } else if (baseType === 'schedule') {
+        let html = `
+          <p class="text-[11px] text-slate-500">
+            設定雙方各時段安排（填入「有空」代表雙方可約該時段）：
+          </p>
+          <div class="space-y-2">
+        `;
+        d.timeSlots.forEach((slot, idx) => {
+          html += `
+            <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/60 space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <input type="text" value="${escapeHtml(slot)}" oninput="updateScheduleSlot(${idx}, this.value)" placeholder="輸入時間或日期" class="flex-1 px-2 py-1 text-xs font-medium bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-600" />
+                <button onclick="removeScheduleSlot(${idx})" class="text-slate-400 hover:text-red-500 p-1">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <div>
+                  <span class="text-[10px] text-slate-500">Student A 行程</span>
+                  <input type="text" value="${escapeHtml(d.personA[idx])}" oninput="updateScheduleAct('A', ${idx}, this.value)" placeholder="有空 / 行程" class="w-full px-2 py-1 text-xs bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-600" />
+                </div>
+                <div>
+                  <span class="text-[10px] text-slate-500">Student B 行程</span>
+                  <input type="text" value="${escapeHtml(d.personB[idx])}" oninput="updateScheduleAct('B', ${idx}, this.value)" placeholder="有空 / 行程" class="w-full px-2 py-1 text-xs bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-600" />
+                </div>
+              </div>
+            </div>
+          `;
+        });
+        html += `
+          </div>
+          <button onclick="addScheduleSlot()" class="w-full py-1.5 px-2 text-xs font-medium text-brand-700 bg-brand-50 border border-brand-200 rounded-lg hover:bg-brand-100 transition inline-flex items-center justify-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> 新增時段
+          </button>
+        `;
+        container.innerHTML = html;
+
+      } else if (baseType === 'map') {
+        const gridColsClass = d.gridSize === 4 ? 'grid-cols-2' : 'grid-cols-3';
+        let html = `
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-[11px] text-slate-500">設定街區地標與顯示對象（留白則為空地）：</p>
+            <div class="inline-flex p-0.5 bg-slate-100 rounded-md border border-slate-200 text-[11px]">
+              <button onclick="setMapGridSize(3)" class="px-2 py-0.5 rounded ${d.gridSize === 3 ? 'bg-white font-bold shadow-2xs text-slate-900' : 'text-slate-600'}">3×3</button>
+              <button onclick="setMapGridSize(4)" class="px-2 py-0.5 rounded ${d.gridSize === 4 ? 'bg-white font-bold shadow-2xs text-slate-900' : 'text-slate-600'}">4×4</button>
+            </div>
+          </div>
+          <div class="grid ${gridColsClass} gap-2">
+        `;
+        d.cells.forEach((cell, idx) => {
+          html += `
+            <div class="p-2 rounded-lg border border-slate-200 bg-slate-50/60 space-y-1">
+              <div class="flex items-center justify-between text-[10px] text-slate-400">
+                <span>位置 ${idx + 1}</span>
+                <select onchange="updateMapCell(${idx}, 'owner', this.value); renderAll();" class="bg-white border border-slate-200 rounded px-1 py-0.5 text-[10px] font-medium text-slate-700">
+                  <option value="BOTH" ${cell.owner === 'BOTH' ? 'selected' : ''}>雙卷皆有</option>
+                  <option value="A" ${cell.owner === 'A' ? 'selected' : ''}>僅 A 卷有</option>
+                  <option value="B" ${cell.owner === 'B' ? 'selected' : ''}>僅 B 卷有</option>
+                </select>
+              </div>
+              <input type="text" value="${escapeHtml(cell.label)}" oninput="updateMapCell(${idx}, 'label', this.value)" placeholder="輸入地標名稱" class="w-full px-1.5 py-1 text-xs font-medium bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-600" />
+              <select onchange="updateMapCell(${idx}, 'icon', this.value); renderAll();" class="w-full px-1 py-0.5 text-[10px] bg-white border border-slate-200 rounded text-slate-600">
+                ${MAP_ICONS.map(ic => `<option value="${ic.value}" ${cell.icon === ic.value ? 'selected' : ''}>圖示：${ic.label}</option>`).join('')}
+              </select>
+            </div>
+          `;
+        });
+        html += `</div>`;
+        container.innerHTML = html;
+
+      } else if (baseType === 'jigsaw') {
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-slate-700">快速貼上整篇文章並自動拆分</span>
+                <button onclick="autoSplitFullArticle()" class="px-2 py-0.5 text-[11px] font-medium bg-brand-700 text-white rounded hover:bg-brand-800 transition">
+                  一鍵拆成 A / B 段
+                </button>
+              </div>
+              <textarea id="jigsaw-full-article" rows="2" placeholder="在此貼上完整課文或新聞段落，點擊「一鍵拆成 A / B 段」即可自動分配..." class="w-full px-2 py-1 text-xs bg-white border border-slate-200 rounded focus:outline-none focus:border-brand-600"></textarea>
+            </div>
+
+            <div>
+              <span class="block text-[11px] font-semibold text-slate-700 mb-1">Student A 閱讀文本</span>
+              <textarea rows="3" oninput="updateJigsawText('A', this.value)" placeholder="輸入 A 卷閱讀短文..." class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600 leading-relaxed">${escapeHtml(d.textA)}</textarea>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-semibold text-slate-700">Student A 提問任務（問 B 的問題）</span>
+                <button onclick="addJigsawQuestion('A')" class="text-[11px] text-brand-700 hover:underline">+ 新增問題</button>
+              </div>
+              <div class="space-y-1.5">
+                ${d.questionsForA.map((q, idx) => `
+                  <div class="flex items-center gap-1">
+                    <input type="text" value="${escapeHtml(q)}" oninput="updateJigsawQuestion('A', ${idx}, this.value)" class="flex-1 px-2 py-1 text-xs border border-slate-200 rounded" />
+                    <button onclick="removeJigsawQuestion('A', ${idx})" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <span class="block text-[11px] font-semibold text-slate-700 mb-1">Student B 閱讀文本</span>
+              <textarea rows="3" oninput="updateJigsawText('B', this.value)" placeholder="輸入 B 卷閱讀短文..." class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-brand-600 leading-relaxed">${escapeHtml(d.textB)}</textarea>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] font-semibold text-slate-700">Student B 提問任務（問 A 的問題）</span>
+                <button onclick="addJigsawQuestion('B')" class="text-[11px] text-brand-700 hover:underline">+ 新增問題</button>
+              </div>
+              <div class="space-y-1.5">
+                ${d.questionsForB.map((q, idx) => `
+                  <div class="flex items-center gap-1">
+                    <input type="text" value="${escapeHtml(q)}" oninput="updateJigsawQuestion('B', ${idx}, this.value)" class="flex-1 px-2 py-1 text-xs border border-slate-200 rounded" />
+                    <button onclick="removeJigsawQuestion('B', ${idx})" class="text-slate-400 hover:text-red-500 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 8. A4 WORKSHEET PREVIEW RENDERING
+    // =========================================================================
+    function renderPreview() {
+      document.querySelectorAll('.preview-tab').forEach(btn => {
+        const isActive = btn.id === `tab-${state.previewTab}`;
+        btn.className = isActive
+          ? 'preview-tab px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-900 text-white transition'
+          : 'preview-tab px-3 py-1.5 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+
+      const container = document.getElementById('preview-sheets');
+      let sheetsHtml = '';
+
+      if (state.previewTab === 'A') {
+        sheetsHtml += `<div class="a4-sheet p-6 sm:p-10">${buildWorksheetHalf('A', false)}</div>`;
+      } else if (state.previewTab === 'B') {
+        sheetsHtml += `<div class="a4-sheet p-6 sm:p-10">${buildWorksheetHalf('B', false)}</div>`;
+      } else {
+        if (state.printLayout === 'split') {
+          sheetsHtml += `
+            <div class="a4-sheet p-6 sm:p-8 ${state.showAnswerKey ? 'page-break-after' : ''}">
+              ${buildWorksheetHalf('A', true)}
+              <div class="scissor-divider my-6 flex items-center gap-2 text-slate-400 select-none">
+                <i data-lucide="scissors" class="w-4 h-4 flex-shrink-0"></i>
+                <div class="flex-1 border-t border-dashed border-slate-300"></div>
+                <span class="text-[10px] tracking-widest uppercase">沿虛線剪開發給學生</span>
+                <div class="flex-1 border-t border-dashed border-slate-300"></div>
+              </div>
+              ${buildWorksheetHalf('B', true)}
+            </div>
+          `;
+        } else {
+          sheetsHtml += `
+            <div class="a4-sheet p-6 sm:p-10 page-break-after">
+              ${buildWorksheetHalf('A', false)}
+            </div>
+            <div class="a4-sheet p-6 sm:p-10 ${state.showAnswerKey ? 'page-break-after' : ''}">
+              ${buildWorksheetHalf('B', false)}
+            </div>
+          `;
+        }
+
+        if (state.showAnswerKey) {
+          sheetsHtml += `
+            <div class="a4-sheet p-6 sm:p-10">
+              ${buildWorksheetHalf('MASTER', false)}
+            </div>
+          `;
+        }
+      }
+
+      container.innerHTML = sheetsHtml;
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    function buildWorksheetHalf(role, isCompact) {
+      const baseType = getActiveBaseType();
+      const d = getActiveData();
+      const titleHtml = formatChineseText(d.title, state.script, state.pinyinMode);
+
+      const badgeLabel = role === 'A'
+        ? 'STUDENT A'
+        : (role === 'B' ? 'STUDENT B' : 'TEACHER ANSWER KEY (教師解答總表)');
+
+      const badgeStyle = role === 'A'
+        ? 'bg-slate-900 text-white'
+        : (role === 'B' ? 'bg-white text-slate-900 border-2 border-slate-900' : 'bg-amber-100 text-amber-900 border border-amber-300');
+
+      const instructionText = role === 'MASTER'
+        ? convertScript('本頁為教師解答總表，包含完整未挖空資訊。', state.script)
+        : convertScript('請用中文問對方問題，把空白的地方寫下來。（別偷看對方的紙喔！）', state.script);
+
+      let scaffoldingHtml = '';
+      if (state.showScaffolding && d.scaffolding.trim()) {
+        const lines = d.scaffolding.split('\n').map(line =>
+          `<div>${formatChineseText(line, state.script, state.pinyinMode)}</div>`
+        ).join('');
+        scaffoldingHtml = `
+          <div class="${isCompact ? 'mb-2.5 p-2' : 'mb-4 p-3'} rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+            <div class="font-bold text-[11px] text-slate-500 uppercase tracking-wider mb-0.5">
+              ${convertScript('常用句型參考', state.script)}
+            </div>
+            ${lines}
+          </div>
+        `;
+      }
+
+      let bodyHtml = '';
+      if (baseType === 'grid') bodyHtml = buildGridBody(role, isCompact);
+      else if (baseType === 'schedule') bodyHtml = buildScheduleBody(role, isCompact);
+      else if (baseType === 'map') bodyHtml = buildMapBody(role, isCompact);
+      else if (baseType === 'jigsaw') bodyHtml = buildJigsawBody(role, isCompact);
+
+      return `
+        <div class="avoid-break">
+          <div class="flex items-start justify-between gap-3 ${isCompact ? 'mb-2 pb-2' : 'mb-4 pb-3'} border-b border-slate-200">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="inline-block px-2.5 py-0.5 rounded text-[11px] font-bold tracking-wider ${badgeStyle}">
+                  ${badgeLabel}
+                </span>
+                <span class="text-[11px] text-slate-500">${instructionText}</span>
+              </div>
+              <h2 class="${isCompact ? 'text-base' : 'text-lg sm:text-xl'} font-bold text-slate-900 tracking-tight ${state.pinyinMode === 'both' ? 'pt-1' : ''}">
+                ${titleHtml}
+              </h2>
+            </div>
+
+            <div class="text-right text-[11px] text-slate-500 flex-shrink-0 hidden sm:block">
+              <div>${convertScript('姓名', state.script)}：____________</div>
+              <div class="mt-1">${convertScript('日期', state.script)}：____ / ____</div>
+            </div>
+          </div>
+
+          ${scaffoldingHtml}
+
+          <div>
+            ${bodyHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- Mode 1 Body: Grid Table ---
+    function buildGridBody(role, isCompact) {
+      const g = getActiveData();
+      const cellPad = isCompact ? 'py-2 px-2.5' : 'py-3 px-3.5';
+      const fontSize = isCompact ? 'text-xs' : 'text-sm';
+
+      let html = `
+        <table class="w-full border-collapse border border-slate-300 ${fontSize}">
+          <thead>
+            <tr class="bg-slate-100">
+      `;
+      g.headers.forEach(h => {
+        html += `<th class="border border-slate-300 ${cellPad} text-left font-bold text-slate-800">${formatChineseText(h, state.script, state.pinyinMode)}</th>`;
+      });
+      html += `</tr></thead><tbody>`;
+
+      g.rows.forEach((row, rIdx) => {
+        html += `<tr>`;
+        row.forEach((cell, cIdx) => {
+          const owner = g.mask[rIdx]?.[cIdx] || 'BOTH';
+          const isVisible = role === 'MASTER' || owner === 'BOTH' || owner === role;
+
+          if (isVisible) {
+            html += `<td class="border border-slate-300 ${cellPad} text-slate-900 font-medium">${formatChineseText(cell, state.script, state.pinyinMode)}</td>`;
+          } else {
+            html += `
+              <td class="border border-slate-300 ${cellPad} bg-slate-50/40">
+                <div class="border-b border-dashed border-slate-400 h-5 w-full"></div>
+              </td>
+            `;
+          }
+        });
+        html += `</tr>`;
+      });
+
+      html += `</tbody></table>`;
+      return html;
+    }
+
+    // --- Mode 2 Body: Schedule ---
+    function buildScheduleBody(role, isCompact) {
+      const s = getActiveData();
+      const cellPad = isCompact ? 'py-1.5 px-3' : 'py-2.5 px-4';
+      const fontSize = isCompact ? 'text-xs' : 'text-sm';
+
+      let html = `
+        <table class="w-full border-collapse border border-slate-300 ${fontSize}">
+          <thead>
+            <tr class="bg-slate-100">
+              <th class="border border-slate-300 ${cellPad} text-left font-bold text-slate-800 w-1/3">${convertScript('時間', state.script)}</th>
+              <th class="border border-slate-300 ${cellPad} text-left font-bold text-slate-800">
+                ${role === 'MASTER' ? 'Student A 行程' : convertScript('我的行程安排', state.script)}
+              </th>
+              ${role === 'MASTER'
+                ? `<th class="border border-slate-300 ${cellPad} text-left font-bold text-slate-800">Student B 行程</th>`
+                : `<th class="border border-slate-300 ${cellPad} text-left font-bold text-slate-800 w-1/3">${convertScript('對方有空嗎？(打勾 ✓)', state.script)}</th>`
+              }
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      s.timeSlots.forEach((slot, idx) => {
+        const actA = s.personA[idx];
+        const actB = s.personB[idx];
+        const slotHtml = formatChineseText(slot, state.script, state.pinyinMode);
+
+        if (role === 'MASTER') {
+          const mutual = actA === '有空' && actB === '有空';
+          html += `
+            <tr class="${mutual ? 'bg-emerald-50/70' : ''}">
+              <td class="border border-slate-300 ${cellPad} font-medium">${slotHtml}</td>
+              <td class="border border-slate-300 ${cellPad}">${formatChineseText(actA, state.script, state.pinyinMode)}</td>
+              <td class="border border-slate-300 ${cellPad}">${formatChineseText(actB, state.script, state.pinyinMode)} ${mutual ? '<span class="ml-1 text-[10px] font-bold text-emerald-700">[共同空檔]</span>' : ''}</td>
+            </tr>
+          `;
+        } else {
+          const myAct = role === 'A' ? actA : actB;
+          const isFree = myAct === '有空';
+          html += `
+            <tr>
+              <td class="border border-slate-300 ${cellPad} font-medium text-slate-800">${slotHtml}</td>
+              <td class="border border-slate-300 ${cellPad} ${isFree ? 'text-emerald-700 font-semibold' : 'text-slate-800'}">
+                ${formatChineseText(myAct, state.script, state.pinyinMode)}
+              </td>
+              <td class="border border-slate-300 ${cellPad} text-slate-400 text-xs">
+                ☐ ${convertScript('有空', state.script)} &nbsp;&nbsp; ☐ ${convertScript('沒空', state.script)}
+              </td>
+            </tr>
+          `;
+        }
+      });
+
+      html += `</tbody></table>`;
+      return html;
+    }
+
+    // --- Mode 3 Body: Map Grid ---
+    function buildMapBody(role, isCompact) {
+      const m = getActiveData();
+      const boxHeight = m.gridSize === 4
+        ? (isCompact ? 'h-12' : 'h-20')
+        : (isCompact ? 'h-16' : 'h-24');
+      const gridColsClass = m.gridSize === 4 ? 'grid-cols-4' : 'grid-cols-3';
+
+      let html = `
+        <div class="border-2 border-slate-300 rounded-xl p-2.5 bg-slate-50/50">
+          <div class="grid ${gridColsClass} gap-2">
+      `;
+
+      m.cells.forEach((cell) => {
+        if (!cell.label || cell.label.trim() === '') {
+          html += `
+            <div class="${boxHeight} bg-slate-100/60 border border-slate-200/70 rounded-lg flex items-center justify-center">
+              <span class="text-[10px] text-slate-300">—</span>
+            </div>
+          `;
+          return;
+        }
+
+        const isVisible = role === 'MASTER' || cell.owner === 'BOTH' || cell.owner === role;
+        if (isVisible) {
+          const tag = role === 'MASTER' && cell.owner !== 'BOTH'
+            ? `<span class="absolute top-1.5 right-1.5 text-[9px] px-1 rounded bg-slate-200 text-slate-700 font-bold">${cell.owner}</span>`
+            : '';
+          html += `
+            <div class="relative ${boxHeight} bg-white border border-slate-300 rounded-lg flex flex-col items-center justify-center p-1.5 text-center shadow-2xs">
+              ${tag}
+              <i data-lucide="${cell.icon}" class="${isCompact ? 'w-3.5 h-3.5 mb-0.5' : 'w-5 h-5 mb-1.5'} text-slate-700"></i>
+              <div class="${isCompact ? 'text-xs' : 'text-sm'} font-bold text-slate-900 leading-tight">
+                ${formatChineseText(cell.label, state.script, state.pinyinMode)}
+              </div>
+            </div>
+          `;
+        } else {
+          html += `
+            <div class="${boxHeight} bg-white border border-dashed border-slate-400 rounded-lg flex flex-col items-center justify-center p-2 text-center">
+              <span class="text-[10px] text-slate-400 mb-1">?</span>
+              <div class="w-4/5 border-b border-dashed border-slate-400 h-4"></div>
+            </div>
+          `;
+        }
+      });
+
+      html += `</div></div>`;
+      return html;
+    }
+
+    // --- Mode 4 Body: Jigsaw Text ---
+    function buildJigsawBody(role, isCompact) {
+      const j = getActiveData();
+      const textSize = isCompact ? 'text-xs leading-relaxed' : 'text-sm leading-loose';
+
+      if (role === 'MASTER') {
+        return `
+          <div class="space-y-3 text-xs">
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <div class="font-bold text-slate-800 mb-1">Student A 文本：</div>
+              <p class="leading-relaxed text-slate-700">${formatChineseText(j.textA, state.script, state.pinyinMode)}</p>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <div class="font-bold text-slate-800 mb-1">Student B 文本：</div>
+              <p class="leading-relaxed text-slate-700">${formatChineseText(j.textB, state.script, state.pinyinMode)}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      const myText = role === 'A' ? j.textA : j.textB;
+      const myQuestions = role === 'A' ? j.questionsForA : j.questionsForB;
+
+      return `
+        <div class="space-y-3">
+          <div class="p-3.5 rounded-lg border border-slate-300 bg-white ${textSize} text-slate-900">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+              ${convertScript('你的閱讀資料', state.script)}
+            </div>
+            <p>${formatChineseText(myText, state.script, state.pinyinMode)}</p>
+          </div>
+
+          <div class="p-3 rounded-lg border border-dashed border-slate-300 bg-slate-50/40">
+            <div class="text-[11px] font-bold text-slate-700 mb-1.5">
+              ${convertScript('請向對方提問，並記下重點：', state.script)}
+            </div>
+            <div class="space-y-2 text-xs text-slate-800">
+              ${myQuestions.map(q => `
+                <div>
+                  <div>${formatChineseText(q, state.script, state.pinyinMode)}</div>
+                  <div class="border-b border-dashed border-slate-400 h-5 w-full mt-0.5"></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION
+    // =========================================================================
+    function renderAll() {
+      renderSidebarControls();
+      renderPreview();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initConverters();
+      loadSavedState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>

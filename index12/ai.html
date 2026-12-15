@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>華語教學｜生詞 AI 繪圖與程度辨識簡報生成器</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- PptxGenJS -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgenjs.bundle.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+            serif: ['"Noto Serif TC"', 'serif'],
+            mono: ['"JetBrains Mono"', '"Noto Sans TC"', 'monospace'],
+          },
+          colors: {
+            paper: '#FAF8F5',
+            inkblue: {
+              50: '#F0F4F8',
+              100: '#D9E2EC',
+              200: '#BCCCDC',
+              600: '#2B4C7E',
+              700: '#1E3A5F',
+              800: '#162C49',
+              900: '#0F1E33',
+            },
+            cinnabar: {
+              50: '#FDF3F1',
+              100: '#FBE2DD',
+              500: '#C84B31',
+              600: '#AE3D26',
+              700: '#91311E',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F4F5F7;
+      color: #1A202C;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+
+    /* 課堂互動遮罩樣式（點擊模糊處逐一揭曉） */
+    .quiz-mask {
+      filter: blur(8px);
+      background-color: rgba(30, 58, 95, 0.14);
+      border-radius: 0.65rem;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.25s ease;
+    }
+    .quiz-mask:hover {
+      filter: blur(5px);
+      background-color: rgba(200, 75, 49, 0.18);
+    }
+    .quiz-revealed {
+      filter: none !important;
+      background-color: transparent !important;
+      user-select: auto !important;
+    }
+
+    /* 深色終端機 Prompt 捲軸美化 */
+    .prompt-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .prompt-scroll::-webkit-scrollbar-track {
+      background: #0F172A;
+      border-radius: 8px;
+    }
+    .prompt-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 8px;
+    }
+    .prompt-scroll::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* 列印 / 存為 PDF 專用樣式 */
+    @media print {
+      body * { visibility: hidden; }
+      #printDeckContainer, #printDeckContainer * { visibility: visible; }
+      #printDeckContainer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: block !important;
+      }
+      .print-slide-page {
+        page-break-after: always;
+        break-after: page;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast 視覺回饋通知 -->
+  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-2.5 text-xs sm:text-sm font-bold max-w-md">
+      <span class="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-check text-white text-xs"></i>
+      </span>
+      <span id="toastMessage">已完成操作！</span>
+    </div>
+  </div>
+
+  <!-- 隱藏本機圖片上傳器 -->
+  <input type="file" id="localImageUploader" accept="image/*" class="hidden" onchange="window.handleLocalImageUpload(event)" />
+
+  <!-- =========================================================
+       頂部導覽列（Header）
+       ========================================================= -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 左側圖示與標題 -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i class="fa-solid fa-chalkboard-user text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
+            華語生詞 AI 繪圖與程度辨識簡報生成器
+          </h1>
+          <p class="text-xs text-slate-500 font-medium mt-0.5">
+            詞彙分級辨識 · 配合例句生圖 · 4頁教學簡報 · 完整系統提示詞產出
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側四大功能按鈕 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onclick="window.openApiSettingModal()"
+          class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+          title="設定 Gemini API Key"
+        >
+          <i class="fa-solid fa-key text-amber-600"></i>
+          <span>API 設定</span>
+          <span id="apiKeyStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+
+        <button
+          type="button"
+          onclick="window.copyFullTeachingReport()"
+          class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <i class="fa-solid fa-clipboard-check"></i>
+          <span>複製完整教學報告</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="window.openPresentationMode(0)"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <i class="fa-solid fa-display"></i>
+          <span>放映此詞簡報</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="window.exportCurrentWordPptx()"
+          class="px-3.5 py-2 rounded-xl bg-cinnabar-500 hover:bg-cinnabar-600 active:scale-95 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <i class="fa-solid fa-file-powerpoint"></i>
+          <span>下載簡報 (.pptx)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       雙欄主版面：左側教學控制面板 ＋ 右側 16:9 簡報與下方 Prompt 區
+       ========================================================= -->
+  <main class="flex-1 max-w-[1640px] w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- 左側教學控制面板（4 欄） -->
+    <aside class="lg:col-span-4 space-y-5">
+
+      <!-- 卡片 1：輸入目標生詞 & 快速示範詞 -->
+      <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-4">
+        <div class="flex items-center justify-between">
+          <label for="vocabInput" class="text-sm font-black text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-black">1</span>
+            <span>輸入目標生詞 & 快速示範詞</span>
+          </label>
+          <span id="pipelineStageBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+            示範詞已就緒
+          </span>
+        </div>
+
+        <!-- 5 個快速示範詞標籤 -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-slate-500">快速示範詞標籤（涵蓋 A2 至 C1 全程度）：</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="window.loadPresetWord('葉子')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer">
+              葉子 (A2 基礎)
+            </button>
+            <button type="button" onclick="window.loadPresetWord('推')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition cursor-pointer">
+              推 (A2 基礎)
+            </button>
+            <button type="button" onclick="window.loadPresetWord('猶豫')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition cursor-pointer">
+              猶豫 (B1 進階)
+            </button>
+            <button type="button" onclick="window.loadPresetWord('突破')" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold transition cursor-pointer">
+              突破 (B2 高階)
+            </button>
+            <button type="button" onclick="window.loadPresetWord('潛移默化')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition cursor-pointer">
+              潛移默化 (C1 流利)
+            </button>
+          </div>
+        </div>
+
+        <!-- 生詞輸入框與分析並生圖按鈕 -->
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="vocabInput"
+            value="葉子"
+            placeholder="輸入任意華語生詞或成語..."
+            class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 focus:border-indigo-600 focus:bg-white focus:outline-none text-base font-bold text-slate-900"
+            onkeydown="if(event.key === 'Enter'){ event.preventDefault(); window.handleGenerateVocab(); }"
+          />
+          <button
+            type="button"
+            id="generateVocabBtn"
+            onclick="window.handleGenerateVocab()"
+            class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <i id="generateVocabIcon" class="fa-solid fa-wand-magic-sparkles"></i>
+            <span id="generateVocabBtnText">分析並生圖</span>
+          </button>
+        </div>
+
+        <!-- 詞彙固有程度自動辨識 (TOCFL / HSK) -->
+        <div id="proficiencyCard" class="rounded-2xl p-4 border-2 transition-all duration-300 bg-emerald-50/75 border-emerald-500/40 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">詞彙固有程度自動辨識（TOCFL / HSK）</div>
+              <div id="proficiencyTitle" class="text-sm sm:text-base font-black text-emerald-800 mt-0.5">基礎級 · TOCFL A2｜HSK 2｜Novice High</div>
+            </div>
+            <div id="difficultyStars" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shrink-0 tracking-wider">★☆☆☆</div>
+          </div>
+
+          <!-- 四階難度能量條 -->
+          <div class="space-y-1">
+            <div class="grid grid-cols-4 gap-1.5 h-2">
+              <div id="bar-seg-1" class="rounded-full bg-emerald-500 transition-all"></div>
+              <div id="bar-seg-2" class="rounded-full bg-slate-200 transition-all"></div>
+              <div id="bar-seg-3" class="rounded-full bg-slate-200 transition-all"></div>
+              <div id="bar-seg-4" class="rounded-full bg-slate-200 transition-all"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-bold text-slate-400">
+              <span>基礎 A1-A2</span>
+              <span>進階 B1</span>
+              <span>高階 B2</span>
+              <span>流利 C1-C2</span>
+            </div>
+          </div>
+
+          <!-- 教學策略建議 -->
+          <div class="bg-white/95 rounded-xl p-2.5 border border-black/5 text-xs text-slate-700 leading-relaxed flex items-start gap-2">
+            <i class="fa-solid fa-graduation-cap text-indigo-600 mt-0.5 shrink-0"></i>
+            <span id="pedagogyTipText">基礎級具象名詞（TOCFL A2 / HSK 2）：適合透過季節與顏色變化（綠葉→黃葉）搭配量詞「一片葉子」引導初學者看圖造句。</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 卡片 2：教學例句 (配合例句生圖) -->
+      <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <label for="sentenceInput" class="text-sm font-black text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-cinnabar-100 text-cinnabar-600 flex items-center justify-center text-xs font-black">2</span>
+            <span>教學例句 (配合例句生圖)</span>
+          </label>
+          <select id="sentenceLevelSelect" onchange="window.setSentenceDifficulty(this.value)" class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none cursor-pointer">
+            <option value="standard">配合詞彙標準程度</option>
+            <option value="simplified">初級簡化版</option>
+            <option value="extended">進階延伸版</option>
+          </select>
+        </div>
+
+        <textarea
+          id="sentenceInput"
+          rows="2"
+          placeholder="輸入或修改教學例句，下方提示詞與 AI 繪圖將即時連動..."
+          class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 focus:border-indigo-600 focus:bg-white focus:outline-none text-sm font-bold text-slate-900 resize-none leading-snug"
+          oninput="window.onSentenceTextTyping(this.value)"
+          onkeydown="if(event.key === 'Enter' && !event.shiftKey){ event.preventDefault(); window.regenerateImageForSentence(); }"
+        >秋天到了，樹上的葉子變黃了。</textarea>
+
+        <!-- 換一句情境例句 & 依此例句重新 AI 繪圖 -->
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onclick="window.cycleExampleSentence()"
+            class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 border border-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <i class="fa-solid fa-shuffle text-indigo-600"></i>
+            <span>換一句情境例句</span>
+          </button>
+          <button
+            type="button"
+            id="regenSentenceImgBtn"
+            onclick="window.regenerateImageForSentence()"
+            class="px-3 py-2.5 rounded-xl bg-cinnabar-500 hover:bg-cinnabar-600 active:scale-95 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <i id="regenSentenceImgIcon" class="fa-solid fa-paintbrush"></i>
+            <span id="regenSentenceImgText">依此例句重新 AI 繪圖</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 卡片 3：視覺模式與簡報設定 -->
+      <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-4">
+        <div class="flex items-center gap-2 text-sm font-black text-slate-900">
+          <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs font-black">3</span>
+          <span>視覺模式與簡報設定</span>
+        </div>
+
+        <!-- 表現模式切換：單幅情境插畫 vs 三格動態分鏡 -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-slate-500">視覺表現模式：</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+            <button type="button" id="mode-static" onclick="window.setVisualMode('static')" class="py-2 px-2.5 rounded-lg font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-regular fa-image"></i>
+              <span>單幅情境插畫</span>
+            </button>
+            <button type="button" id="mode-motion" onclick="window.setVisualMode('motion')" class="py-2 px-2.5 rounded-lg font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-film"></i>
+              <span>三格動態分鏡 (起因→動作→結果)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 繁簡切換與標音切換 -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold text-slate-500">字體切換：</div>
+            <button type="button" id="scriptToggleBtn" onclick="window.toggleScript()" class="w-full px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition cursor-pointer">
+              繁體中文
+            </button>
+          </div>
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold text-slate-500">標音顯示：</div>
+            <select id="phoneticSelect" onchange="window.setPhoneticMode(this.value)" class="w-full px-2.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold focus:outline-none cursor-pointer">
+              <option value="pinyin">漢語拼音</option>
+              <option value="zhuyin">注音符號</option>
+              <option value="both">拼音＋注音</option>
+              <option value="none">隱藏標音</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 課堂互動遮罩控制 -->
+        <div class="pt-3 border-t border-slate-100 space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-500">課堂測驗遮罩（投影片點擊模糊處逐一揭曉）：</div>
+          <div class="grid grid-cols-3 gap-1.5 text-xs">
+            <button type="button" id="mask-word-btn" onclick="window.toggleQuizMask('word')" class="py-1.5 px-2 rounded-lg border font-bold transition cursor-pointer">遮目標詞</button>
+            <button type="button" id="mask-phonetic-btn" onclick="window.toggleQuizMask('phonetic')" class="py-1.5 px-2 rounded-lg border font-bold transition cursor-pointer">遮標音</button>
+            <button type="button" id="mask-meaning-btn" onclick="window.toggleQuizMask('meaning')" class="py-1.5 px-2 rounded-lg border font-bold transition cursor-pointer">遮例句/釋義</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 右側主舞台（8 欄）：上半部 4 頁 16:9 教學簡報 ＋ 下半部完整系統提示詞展示區 -->
+    <section class="lg:col-span-8 space-y-6">
+
+      <!-- =====================================================
+           右側上半部：4 頁 16:9 教學簡報即時預覽畫布
+           ===================================================== -->
+      <div class="space-y-3">
+        <!-- 投影片分頁與朗讀／上傳插圖工具列 -->
+        <div class="bg-white rounded-2xl px-4 py-3 border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
+          <!-- 投影片切換分頁 -->
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" id="tab-slide-0" onclick="window.switchActiveSlide(0)" class="px-3 py-1.5 rounded-xl font-bold transition cursor-pointer">P.1 專屬封面頁</button>
+            <button type="button" id="tab-slide-1" onclick="window.switchActiveSlide(1)" class="px-3 py-1.5 rounded-xl font-bold transition cursor-pointer">P.2 例句主教學</button>
+            <button type="button" id="tab-slide-2" onclick="window.switchActiveSlide(2)" class="px-3 py-1.5 rounded-xl font-bold transition cursor-pointer">P.3 看圖說句測驗</button>
+            <button type="button" id="tab-slide-3" onclick="window.switchActiveSlide(3)" class="px-3 py-1.5 rounded-xl font-bold transition cursor-pointer">P.4 搭配詞與造句</button>
+          </div>
+
+          <!-- 語音朗讀與上傳本機插圖 -->
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" onclick="window.speakWordAndSentence(1.0)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition flex items-center gap-1 cursor-pointer" title="標準語速朗讀">
+              <i class="fa-solid fa-volume-high text-indigo-600"></i>
+              <span>朗讀 1.0x</span>
+            </button>
+            <button type="button" onclick="window.speakWordAndSentence(0.75)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition flex items-center gap-1 cursor-pointer" title="教學慢速朗讀">
+              <i class="fa-solid fa-gauge-simple text-amber-600"></i>
+              <span>慢速 0.75x</span>
+            </button>
+            <span class="text-slate-300">|</span>
+            <button type="button" onclick="window.triggerLocalImageUpload()" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold transition flex items-center gap-1 cursor-pointer" title="上傳本機圖片取代插畫">
+              <i class="fa-solid fa-upload"></i>
+              <span>上傳本機插圖</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 16:9 簡報主畫布舞台 -->
+        <div class="relative w-full aspect-[16/9] min-h-[480px] bg-white rounded-3xl border-2 border-slate-200 shadow-md overflow-hidden flex flex-col">
+          <div id="slideStageContainer" class="w-full h-full flex flex-col overflow-hidden">
+            <!-- 由 JS 動態渲染當前投影片 -->
+          </div>
+        </div>
+
+        <!-- 畫布下方狀態列與翻頁控制 -->
+        <div class="bg-white rounded-2xl px-4 py-2.5 border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 text-slate-700 min-w-0 flex-1">
+            <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shrink-0"></span>
+            <span id="statusBannerText" class="font-medium truncate">就緒：已載入《葉子》（基礎級 A2）教學示意圖、4 頁簡報與完整系統提示詞。</span>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="window.printOrSavePdfDeck()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition cursor-pointer" title="列印或存為 PDF 備援">
+              <i class="fa-solid fa-print mr-1"></i>列印 / PDF
+            </button>
+            <button type="button" onclick="window.switchActiveSlide(window.appState.activeSlideIndex - 1)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-slate-900 transition cursor-pointer">
+              <i class="fa-solid fa-chevron-left mr-1"></i>上一頁
+            </button>
+            <span id="slidePageIndicator" class="font-bold text-indigo-700 px-1.5">第 2 / 4 頁</span>
+            <button type="button" onclick="window.switchActiveSlide(window.appState.activeSlideIndex + 1)" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-slate-900 transition cursor-pointer">
+              下一頁<i class="fa-solid fa-chevron-right ml-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================
+           右側下半部：完整系統提示詞 (Prompt) 展示與複製區
+           ===================================================== -->
+      <section class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1">
+            <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 font-mono text-sm font-bold">&lt;/&gt;</span>
+              <span>完整系統提示詞 (Prompt) 展示與複製區</span>
+            </h2>
+            <p class="text-xs text-slate-500 font-medium">
+              已自動帶入您上方的生詞、固有程度、教學例句與視覺模式設定，可直接貼給任何 LLM (Gemini / ChatGPT) 使用或交作業
+            </p>
+          </div>
+
+          <!-- 雙複製按鈕 -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onclick="window.copyFullSystemPrompt()"
+              class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <i class="fa-regular fa-copy"></i>
+              <span>一鍵複製完整提示詞</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="window.copyEnglishImagePromptOnly()"
+              class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-95 text-slate-800 border-2 border-slate-200 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <i class="fa-solid fa-image text-indigo-600"></i>
+              <span>僅複製英文繪圖 Prompt</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 深色終端機風格程式碼預覽框 -->
+        <div class="rounded-2xl bg-[#0f172a] border border-slate-800 p-4 sm:p-5 shadow-inner">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 text-[11px] text-slate-400 font-mono">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span class="ml-1 text-slate-300 font-semibold">tcfl_visual_pedagogy_prompt.txt</span>
+            </div>
+            <span id="promptSyncBadge" class="text-emerald-400 font-semibold">● 即時連動更新中</span>
+          </div>
+
+          <pre id="systemPromptPreviewBox" class="prompt-scroll font-mono text-xs sm:text-[13px] text-slate-100 whitespace-pre-wrap leading-relaxed max-h-[430px] overflow-y-auto select-all"></pre>
+        </div>
+      </section>
+
+    </section>
+  </main>
+
+  <!-- 隱藏的列印專用 4 頁完整簡報容器 -->
+  <div id="printDeckContainer" class="hidden"></div>
+
+  <!-- =========================================================
+       API 金鑰設定 Modal
+       ========================================================= -->
+  <div id="apiSettingModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <i class="fa-solid fa-key"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-slate-900">Gemini AI 引擎與繪圖金鑰設定</h3>
+            <p class="text-[11px] text-slate-500">自動偵測環境金鑰，或手動輸入您的 Google AI Studio API Key</p>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeApiSettingModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3.5 text-xs text-indigo-950 space-y-1.5 leading-relaxed">
+        <div class="font-bold flex items-center gap-1.5">
+          <i class="fa-solid fa-circle-info text-indigo-600"></i>
+          <span>目前金鑰偵測狀態：</span>
+        </div>
+        <div id="modalKeyDiagnostics" class="font-medium text-indigo-800">正在檢查環境變數與本地儲存金鑰...</div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="customApiKeyInput" class="text-xs font-bold text-slate-800 block">自訂 Gemini API Key（僅儲存於您的瀏覽器本機）：</label>
+        <input
+          type="password"
+          id="customApiKeyInput"
+          placeholder="AIzaSy..."
+          class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none text-sm font-mono"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button type="button" onclick="window.clearSavedApiKey()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer">
+          清除自訂金鑰
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.closeApiSettingModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold transition cursor-pointer">
+            取消
+          </button>
+          <button type="button" onclick="window.saveCustomApiKey()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+            儲存並重新繪圖
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       全螢幕課堂放映模式 Modal
+       ========================================================= -->
+  <div id="fullscreenModal" class="hidden fixed inset-0 z-50 bg-slate-900/95 flex flex-col">
+    <div class="px-5 py-3 bg-slate-900 border-b border-white/10 text-white flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-xs font-bold">課堂全螢幕放映模式</span>
+        <span id="fsHeaderTitle" class="text-sm font-bold text-slate-200">生詞教學：《葉子》</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button type="button" onclick="window.speakWordAndSentence(1.0)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition cursor-pointer">
+          <i class="fa-solid fa-volume-high mr-1 text-amber-300"></i>朗讀 (1.0x)
+        </button>
+        <button type="button" onclick="window.speakWordAndSentence(0.75)" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition cursor-pointer">
+          <i class="fa-solid fa-gauge-simple mr-1 text-amber-300"></i>慢速 (0.75x)
+        </button>
+        <span class="text-white/30">|</span>
+        <button type="button" onclick="window.toggleQuizMask('word')" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition cursor-pointer">遮目標詞</button>
+        <button type="button" onclick="window.toggleQuizMask('phonetic')" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition cursor-pointer">遮標音</button>
+        <button type="button" onclick="window.toggleQuizMask('meaning')" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition cursor-pointer">遮例句/釋義</button>
+        <span class="text-white/30">|</span>
+        <button type="button" onclick="window.closePresentationMode()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition cursor-pointer">
+          <i class="fa-solid fa-xmark mr-1"></i>退出放映 (Esc)
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 flex items-center justify-center p-4 sm:p-8 overflow-hidden">
+      <div id="fsSlideStage" class="w-full max-w-[1280px] aspect-[16/9] bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col"></div>
+    </div>
+
+    <div class="px-6 py-3 bg-slate-900 border-t border-white/10 text-white flex items-center justify-between text-xs">
+      <div class="text-white/70">操作提示：按鍵盤 <kbd class="px-1.5 py-0.5 bg-white/15 rounded">←</kbd> <kbd class="px-1.5 py-0.5 bg-white/15 rounded">→</kbd> 翻頁，點擊模糊區塊可逐一揭曉答案</div>
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="window.switchActiveSlide(window.appState.activeSlideIndex - 1)" class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 font-bold transition cursor-pointer">
+          <i class="fa-solid fa-arrow-left mr-1"></i>上一頁
+        </button>
+        <span id="fsPageIndicator" class="font-bold text-amber-300 text-sm">2 / 4</span>
+        <button type="button" onclick="window.switchActiveSlide(window.appState.activeSlideIndex + 1)" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold transition cursor-pointer">
+          下一頁<i class="fa-solid fa-arrow-right ml-1"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       JavaScript 核心引擎
+       ========================================================= -->
+  <script>
+    const LOCAL_STORAGE_KEY = "tcfl_gemini_api_key_v1";
+
+    // 自動偵測可用 API Key
+    function resolveGeminiApiKey() {
+      try {
+        const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (stored && stored.trim()) return stored.trim();
+      } catch (e) {}
+      if (typeof window.__GEMINI_API_KEY__ === "string" && window.__GEMINI_API_KEY__.trim()) {
+        return window.__GEMINI_API_KEY__.trim();
+      }
+      if (typeof window.GEMINI_API_KEY === "string" && window.GEMINI_API_KEY.trim()) {
+        return window.GEMINI_API_KEY.trim();
+      }
+      return "";
+    }
+
+    function updateApiStatusIndicator() {
+      const key = resolveGeminiApiKey();
+      const dot = document.getElementById("apiKeyStatusDot");
+      const diag = document.getElementById("modalKeyDiagnostics");
+      if (key) {
+        if (dot) dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        if (diag) diag.textContent = `已偵測到有效 API Key（尾碼 ...${key.slice(-4)}），可直接進行兩階段 AI 詞彙分析與雙模型繪圖。`;
+      } else {
+        if (dot) dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        if (diag) diag.textContent = "目前未設定自訂金鑰（若環境無內建代理金鑰，您仍可隨時使用下方「一鍵複製完整提示詞」貼給 Gemini / ChatGPT）。";
+      }
+    }
+
+    // 內建繁簡常用字對照轉換（確保自訂輸入詞彙與例句在繁簡切換時也能同步轉換）
+    const TRAD_TO_SIMP_MAP = {
+      "葉":"叶","樹":"树","變":"变","黃":"黄","綠":"绿","風":"风","飄":"飘","來":"来","長":"长","許":"许","時":"时","節":"节","滿":"满","遍":"遍","楓":"枫","染":"染","絢":"绚","麗":"丽","紅":"红","媽":"妈","購物":"购物","車":"车","重":"重","往":"往","社":"社","媒":"媒","體":"体","波":"波","助":"助","瀾":"澜","下":"下","這":"这","項":"项","環":"环","保":"保","活":"活","動":"动","迅":"迅","速":"速","獲":"获","得":"得","大":"大","眾":"众","支":"支","持":"持","猶":"犹","豫":"豫","站":"站","岔":"岔","該":"该","還":"还","辭":"辞","掉":"掉","現":"现","工":"工","作":"作","國":"国","留":"留","學":"学","家":"家","店":"店","別":"别","看":"看","到":"到","有":"有","人":"人","落":"落","水":"水","救":"救","生":"生","員":"员","毫":"毫","不":"不","地":"地","跳":"跳","進":"进","裡":"里","突":"突","破":"破","位":"位","運":"运","全":"全","力":"力","衝":"冲","刺":"刺","成":"成","功":"功","高":"高","牆":"墙","般":"般","紀":"纪","錄":"录","限":"限","制":"制","語":"语","言":"言","遇":"遇","瓶":"瓶","頸":"颈","多":"多","和":"和","母":"母","者":"者","聊":"聊","天":"天","能":"能","幫":"帮","你":"你","快":"快","跑":"跑","校":"校","經":"经","過":"过","年":"年","努":"努","研":"研","究":"究","團":"团","隊":"队","終":"终","於":"于","再":"再","源":"源","技":"技","術":"术","上":"上","取":"取","性":"性","進":"进","展":"展","潛":"潜","移":"移","默":"默","化":"化","父":"父","行":"行","舉":"举","止":"止","會":"会","日":"日","常":"常","對":"对","孩":"孩","子":"子","產":"产","影":"影","響":"响","閱":"阅","讀":"读","經":"经","典":"典","文":"文","品":"品","讓":"让","氣":"气","質":"质","提":"提","升":"升","好":"好","境":"境","優":"优","校":"校","園":"园","並":"并","非":"非","靠":"靠","硬":"硬","規":"规","定":"定","而":"而","是":"是","透":"透","師":"师","身":"身","教":"教","與":"与","同":"同","儕":"侪","交":"交","流":"流","達":"达","之":"之","們":"们","起":"起","習":"习","個":"个","詞":"词","用":"用","法":"法","開":"开","始":"始","們":"们"
+    };
+
+    function convertToSimplified(str) {
+      if (!str) return "";
+      let out = str;
+      for (const [t, s] of Object.entries(TRAD_TO_SIMP_MAP)) {
+        if (t !== s) out = out.split(t).join(s);
+      }
+      return out;
+    }
+
+    // 四階難度樣式對照
+    const DIFFICULTY_STYLES = {
+      1: {
+        tierLabel: "基礎級",
+        stars: "★☆☆☆",
+        cardBg: "bg-emerald-50/80 border-emerald-500/45",
+        titleColor: "text-emerald-800",
+        badgeBg: "bg-emerald-600 text-white",
+        barColor: "bg-emerald-500"
+      },
+      2: {
+        tierLabel: "進階級",
+        stars: "★★☆☆",
+        cardBg: "bg-sky-50/80 border-sky-500/45",
+        titleColor: "text-sky-800",
+        badgeBg: "bg-sky-600 text-white",
+        barColor: "bg-sky-500"
+      },
+      3: {
+        tierLabel: "高階級",
+        stars: "★★★☆",
+        cardBg: "bg-purple-50/80 border-purple-500/45",
+        titleColor: "text-purple-800",
+        badgeBg: "bg-purple-600 text-white",
+        barColor: "bg-purple-500"
+      },
+      4: {
+        tierLabel: "流利級",
+        stars: "★★★★",
+        cardBg: "bg-amber-50/90 border-amber-500/50",
+        titleColor: "text-amber-900",
+        badgeBg: "bg-amber-500 text-slate-950",
+        barColor: "bg-amber-500"
+      }
+    };
+
+    // 5 個涵蓋 A2 至 C1 的預載示範詞（內建各自專屬且截然不同的精緻教學向量插畫）
+    const PRESET_VOCAB_DB = {
+      "葉子": {
+        trad: "葉子",
+        simp: "叶子",
+        pinyin: "yè zi",
+        zhuyin: "ㄧㄝˋ ㄗ˙",
+        pos: "名詞 (N)",
+        tocflLevel: "TOCFL A2",
+        hskLevel: "HSK 2",
+        actflLevel: "Novice High",
+        difficultyStars: 1,
+        meaningEn: "leaf; leaves (of a tree or plant)",
+        meaningZh: "植物枝幹上扁平綠色或隨季節變色的部分。",
+        visualSuitabilityType: "單幅靜態插畫 / 三格動態分鏡皆宜（具備明顯顏色與位置變化）",
+        visualSuitabilityReason: "「葉子」為具體自然物體，例句包含明確的顏色轉變（由綠轉黃）與秋風飄落動態，極適合透過色彩對比建立直觀語意。",
+        shootingSuggestion: "可於秋季公園或校園行道樹下，拍攝特寫鏡頭對比枝頭綠葉與轉黃飄落的秋葉。",
+        visualFocusZh: "秋天樹枝上的葉片由綠轉為金黃並隨風飄落",
+        visualPromptStatic: "Flat educational vector illustration, clean solid white background, single clear visual focus, uncluttered minimal composition, warm textbook style, strictly no text, no words, no letters, no numbers, no Chinese characters: a wooden tree branch with leaves transitioning from summer green to golden autumn yellow, two yellow leaves gently drifting down in a soft autumn breeze.",
+        visualPromptMotion: "Flat educational vector illustration 3-panel horizontal comic strip separated by clean white borders on a pure white background, strictly no text, no words, no letters, no Chinese characters: Panel 1 bright green summer leaves on a branch; Panel 2 autumn breeze turning the leaves golden yellow; Panel 3 golden autumn leaves falling gently to the ground.",
+        presetSvgStatic: `<svg viewBox="0 0 640 380" class="w-full h-full max-h-full" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="320" cy="190" r="155" fill="#FEF9EC"/>
+          <path d="M 60 225 Q 230 175 455 155" stroke="#78350F" stroke-width="18" stroke-linecap="round" fill="none"/>
+          <path d="M 240 185 Q 315 135 390 105" stroke="#78350F" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <path d="M 165 198 C 145 145, 200 115, 225 165 C 205 195, 185 202, 165 198 Z" fill="#16A34A"/>
+          <path d="M 285 168 C 275 112, 335 95, 352 148 C 330 172, 305 175, 285 168 Z" fill="#EAB308"/>
+          <path d="M 390 105 C 395 55, 455 58, 455 108 C 430 124, 405 120, 390 105 Z" fill="#F59E0B"/>
+          <path d="M 455 155 C 475 115, 530 130, 515 175 C 488 185, 468 175, 455 155 Z" fill="#D97706"/>
+          <g transform="translate(360, 235) rotate(22)">
+            <path d="M 0 25 C 15 -10, 65 -10, 75 25 C 50 48, 20 48, 0 25 Z" fill="#F59E0B"/>
+            <path d="M 5 25 Q 38 22 70 25" stroke="#B45309" stroke-width="2.5" fill="none"/>
+          </g>
+          <g transform="translate(220, 275) rotate(-18)">
+            <path d="M 0 20 C 12 -8, 52 -8, 60 20 C 40 38, 16 38, 0 20 Z" fill="#EAB308"/>
+          </g>
+          <path d="M 120 265 Q 240 245 335 268" stroke="#F59E0B" stroke-width="3" stroke-dasharray="7 7" fill="none" stroke-linecap="round"/>
+        </svg>`,
+        presetSvgMotion: `<svg viewBox="0 0 660 320" class="w-full h-full max-h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="20" width="200" height="280" rx="18" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="2"/>
+          <path d="M 35 190 Q 115 155 185 145" stroke="#78350F" stroke-width="10" stroke-linecap="round" fill="none"/>
+          <path d="M 85 168 C 75 120, 125 105, 138 148 Z" fill="#16A34A"/>
+          <path d="M 135 152 C 135 108, 185 105, 185 148 Z" fill="#22C55E"/>
+          <circle cx="165" cy="72" r="22" fill="#FDE047"/>
+          <rect x="230" y="20" width="200" height="280" rx="18" fill="#FEFCE8" stroke="#FEF08A" stroke-width="2"/>
+          <path d="M 250 190 Q 330 155 400 145" stroke="#78350F" stroke-width="10" stroke-linecap="round" fill="none"/>
+          <path d="M 300 168 C 290 120, 340 105, 353 148 Z" fill="#EAB308"/>
+          <path d="M 350 152 C 350 108, 400 105, 400 148 Z" fill="#F59E0B"/>
+          <path d="M 255 105 Q 320 90 385 105" stroke="#38BDF8" stroke-width="4" stroke-dasharray="6 6" fill="none"/>
+          <rect x="446" y="20" width="200" height="280" rx="18" fill="#FFFBEB" stroke="#FDE68A" stroke-width="2"/>
+          <path d="M 466 165 Q 546 135 616 125" stroke="#78350F" stroke-width="10" stroke-linecap="round" fill="none"/>
+          <path d="M 520 215 C 525 185, 565 185, 570 215 Z" fill="#F59E0B"/>
+          <path d="M 495 262 C 500 238, 540 238, 545 262 Z" fill="#D97706"/>
+          <path d="M 565 265 C 570 242, 610 242, 615 265 Z" fill="#EAB308"/>
+        </svg>`,
+        pedagogyTip: "基礎級具象名詞（TOCFL A2 / HSK 2）：適合透過季節與顏色變化（綠葉→黃葉）搭配量詞「一片葉子」引導初學者看圖造句。",
+        steps: [
+          { title: "1. 起因 Before", desc: "陽光溫暖，樹枝上長滿了翠綠色的葉子。" },
+          { title: "2. 動作 Core", desc: "秋天到了，秋風吹過，樹上的葉子漸漸變成金黃色。" },
+          { title: "3. 結果 After", desc: "一片片金黃色的葉子隨風飄落到地面上。" }
+        ],
+        collocations: ["綠色的葉子", "樹葉子", "落葉子", "一片葉子"],
+        sentences: {
+          standard: [
+            { trad: "秋天到了，樹上的葉子變黃了。", simp: "秋天到了，树上的叶子变黄了。", pinyin: "Qiūtiān dào le, shù shàng de yèzi biàn huáng le.", zhuyin: "ㄑㄧㄡ ㄊㄧㄢ ㄉㄠˋ ㄌㄜ˙，ㄕㄨˋ ㄕㄤˋ ㄉㄜ˙ ㄧㄝˋ ㄗ˙ ㄅㄧㄢˋ ㄏㄨㄤˊ ㄌㄜ˙。", en: "Autumn has arrived, and the leaves on the trees have turned yellow." },
+            { trad: "春天來了，樹枝上長出許多綠色的新葉子。", simp: "春天来了，树枝上长出许多绿色的新叶子。", pinyin: "Chūntiān lái le, shùzhī shàng zhǎngchū xǔduō lǜsè de xīn yèzi.", zhuyin: "ㄔㄨㄣ ㄊㄧㄢ ㄌㄞˊ ㄌㄜ˙，ㄕㄨˋ ㄓ ㄕㄤˋ ㄓㄤˇ ㄔㄨ ㄒㄩˇ ㄉㄨㄛ ㄌㄩˋ ㄙㄜˋ ㄉㄜ˙ ㄒㄧㄣ ㄧㄝˋ ㄗ˙。", en: "Spring is here, and many new green leaves grow on the branches." }
+          ],
+          simplified: [
+            { trad: "樹上有綠色的葉子。", simp: "树上有绿色的叶子。", pinyin: "Shù shàng yǒu lǜsè de yèzi.", zhuyin: "ㄕㄨˋ ㄕㄤˋ ㄧㄡˇ ㄌㄩˋ ㄙㄜˋ ㄉㄜ˙ ㄧㄝˋ ㄗ˙。", en: "There are green leaves on the tree." }
+          ],
+          extended: [
+            { trad: "深秋時節，滿山遍野的楓樹葉子染成一片絢麗的金紅。", simp: "深秋时节，满山遍野的枫树叶子染成一片绚丽的金红。", pinyin: "Shēnqiū shíjié, mǎnshān-biànyě de fēngshù yèzi rǎnchéng yípiàn xuànlì de jīnhóng.", zhuyin: "ㄕㄣ ㄑㄧㄡ ㄕˊ ㄐㄧㄝˊ，ㄇㄢˇ ㄕㄢ ㄅㄧㄢˋ ㄧㄝˇ ㄉㄜ˙ ㄈㄥ ㄕㄨˋ ㄧㄝˋ ㄗ˙ ㄖㄢˇ ㄔㄥˊ ㄧˊ ㄆㄧㄢˋ ㄒㄩㄢˋ ㄌㄧˋ ㄉㄜ˙ ㄐㄧㄣ ㄏㄨㄥˊ。", en: "In late autumn, the maple leaves across the mountains turn a brilliant golden red." }
+          ]
+        },
+        teacherPrompts: [
+          "看這張插畫，現在是什麼季節？樹上的葉子變成什麼顏色了？",
+          "請用「一片葉子」或「樹上的葉子⋯⋯」描述你現在看到的畫面。"
+        ]
+      },
+      "推": {
+        trad: "推",
+        simp: "推",
+        pinyin: "tuī",
+        zhuyin: "ㄊㄨㄟ",
+        pos: "及物動詞 (V)",
+        tocflLevel: "TOCFL A2",
+        hskLevel: "HSK 2",
+        actflLevel: "Novice High",
+        difficultyStars: 1,
+        meaningEn: "to push; to move forward by applying force",
+        meaningZh: "手抵住物體向前或向外用力，使物體移動。",
+        visualSuitabilityType: "單幅情境插畫（具備明確施力動作與空間方向箭頭）",
+        visualSuitabilityReason: "「推」具有高度具體的身體前傾施力姿勢與物體向前位移方向，透過方向箭頭能瞬間區分與「拉」的語意差異。",
+        shootingSuggestion: "於超市走道或教室門口側面取景，拍攝雙手抵住購物車或大門向前推動的側面全身動作。",
+        visualFocusZh: "媽媽在超市雙手向前推著裝滿蔬果的購物車",
+        visualPromptStatic: "Flat educational vector illustration, clean solid white background, single clear visual focus, uncluttered minimal composition, warm textbook style, strictly no text, no words, no letters, no numbers, no Chinese characters: a friendly mother leaning slightly forward and pushing a shopping cart filled with fresh groceries forward, with a clear red directional arrow indicating forward force.",
+        visualPromptMotion: "Flat educational vector illustration 3-panel horizontal comic strip separated by clean white borders on a pure white background, strictly no text, no words, no letters, no Chinese characters: Panel 1 placing both hands on a stationary cart handle; Panel 2 leaning forward and pushing the cart; Panel 3 the cart rolling smoothly ahead.",
+        presetSvgStatic: `<svg viewBox="0 0 640 380" class="w-full h-full max-h-full" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="320" cy="195" r="150" fill="#F0F4F8"/>
+          <line x1="70" y1="315" x2="570" y2="315" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="195" cy="125" r="28" fill="#FDBA74"/>
+          <path d="M 167 120 C 167 90, 223 90, 223 120 Z" fill="#1E293B"/>
+          <path d="M 172 162 L 222 162 L 236 250 L 160 250 Z" fill="#1E3A5F"/>
+          <path d="M 218 182 L 285 198" stroke="#FDBA74" stroke-width="14" stroke-linecap="round"/>
+          <path d="M 182 250 L 162 312" stroke="#334155" stroke-width="14" stroke-linecap="round"/>
+          <path d="M 215 250 L 238 312" stroke="#334155" stroke-width="14" stroke-linecap="round"/>
+          <path d="M 272 175 L 292 175 L 315 268 L 455 268 L 472 192 L 300 192" stroke="#475569" stroke-width="7" fill="#E2E8F0" stroke-linejoin="round"/>
+          <circle cx="340" cy="180" r="18" fill="#22C55E"/>
+          <circle cx="385" cy="176" r="20" fill="#EF4444"/>
+          <circle cx="430" cy="182" r="17" fill="#F59E0B"/>
+          <circle cx="332" cy="295" r="16" fill="#1E293B"/>
+          <circle cx="440" cy="295" r="16" fill="#1E293B"/>
+          <path d="M 495 225 L 555 225" stroke="#C84B31" stroke-width="8" stroke-linecap="round"/>
+          <polygon points="572,225 548,210 548,240" fill="#C84B31"/>
+        </svg>`,
+        presetSvgMotion: `<svg viewBox="0 0 660 320" class="w-full h-full max-h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="20" width="200" height="280" rx="18" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+          <circle cx="72" cy="135" r="20" fill="#FDBA74"/>
+          <rect x="54" y="160" width="36" height="72" rx="12" fill="#1E3A5F"/>
+          <rect x="115" y="170" width="65" height="60" rx="8" fill="#94A3B8"/>
+          <circle cx="130" cy="245" r="10" fill="#1E293B"/><circle cx="165" cy="245" r="10" fill="#1E293B"/>
+          <rect x="230" y="20" width="200" height="280" rx="18" fill="#FDF3F1" stroke="#FBE2DD" stroke-width="2"/>
+          <circle cx="288" cy="135" r="20" fill="#FDBA74"/>
+          <rect x="272" y="160" width="36" height="72" rx="12" fill="#1E3A5F"/>
+          <line x1="304" y1="180" x2="338" y2="188" stroke="#FDBA74" stroke-width="10" stroke-linecap="round"/>
+          <rect x="336" y="170" width="65" height="60" rx="8" fill="#64748B"/>
+          <path d="M 340 135 L 395 135" stroke="#C84B31" stroke-width="6" stroke-linecap="round"/>
+          <polygon points="408,135 390,125 390,145" fill="#C84B31"/>
+          <rect x="446" y="20" width="200" height="280" rx="18" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="2"/>
+          <circle cx="495" cy="135" r="20" fill="#FDBA74"/>
+          <rect x="478" y="160" width="36" height="72" rx="12" fill="#1E3A5F"/>
+          <rect x="562" y="170" width="65" height="60" rx="8" fill="#16A34A"/>
+          <circle cx="577" cy="245" r="10" fill="#1E293B"/><circle cx="612" cy="245" r="10" fill="#1E293B"/>
+        </svg>`,
+        pedagogyTip: "基礎級高頻動作詞（TOCFL A2 / HSK 2）：可與「拉 (lā)」做施力方向對比，並引導學生練習「把＋物體＋往前推」。",
+        steps: [
+          { title: "1. 起因 Before", desc: "主體站穩腳步，雙手握住購物車把手。" },
+          { title: "2. 動作 Core", desc: "身體重心前傾，雙手向前用力推動車子。" },
+          { title: "3. 結果 After", desc: "購物車離開原地，順利向前移動。" }
+        ],
+        collocations: ["推購物車", "推門", "推開", "往前推"],
+        sentences: {
+          standard: [
+            { trad: "媽媽在超市推著購物車。", simp: "妈妈在超市推着购物车。", pinyin: "Māma zài chāoshì tuīzhe gòuwùchē.", zhuyin: "ㄇㄚ ㄇㄚ˙ ㄗㄞˋ ㄔㄠ ㄕˋ ㄊㄨㄟ ㄓㄜ˙ ㄍㄡˋ ㄨˋ ㄔㄜ。", en: "Mom is pushing a shopping cart in the supermarket." },
+            { trad: "弟弟用力把重重的箱子往前推。", simp: "弟弟用力把重重的箱子往前推。", pinyin: "Dìdi yònglì bǎ zhòngzhòng de xiāngzi wǎng qián tuī.", zhuyin: "ㄉㄧˋ ㄉㄧ˙ ㄩㄥˋ ㄌㄧˋ ㄅㄚˇ ㄓㄨㄥˋ ㄓㄨㄥˋ ㄉㄜ˙ ㄒㄧㄤ ㄗ˙ ㄨㄤˇ ㄑㄧㄢˊ ㄊㄨㄟ。", en: "Younger brother pushes the heavy box forward with strength." }
+          ],
+          simplified: [
+            { trad: "媽媽推車。", simp: "妈妈推车。", pinyin: "Māma tuī chē.", zhuyin: "ㄇㄚ ㄇㄚ˙ ㄊㄨㄟ ㄔㄜ。", en: "Mom pushes the cart." }
+          ],
+          extended: [
+            { trad: "在社群媒體的推波助瀾下，這項環保活動迅速獲得大眾支持。", simp: "在社交媒体的推波助澜下，这项环保活动迅速获得大众支持。", pinyin: "Zài shèqún méitǐ de tuībō-zhùlán xià, zhè xiàng huánbǎo huódòng xùnsù huòdé dàzhòng zhīchí.", zhuyin: "ㄗㄞˋ ㄕㄜˋ ㄑㄩㄣˊ ㄇㄟˊ ㄊㄧˇ ㄉㄜ˙ ㄊㄨㄟ ㄅㄛ ㄓㄨˋ ㄌㄢˊ ㄒㄧㄚˋ，ㄓㄜˋ ㄒㄧㄤˋ ㄏㄨㄢˊ ㄅㄠˇ ㄏㄨㄛˊ ㄉㄨㄥˋ ㄒㄩㄣˋ ㄙㄨˋ ㄏㄨㄛˋ ㄉㄜˊ ㄉㄚˋ ㄓㄨㄥˋ ㄓ ㄔˊ。", en: "Fueled by social media, this environmental campaign quickly gained public support." }
+          ]
+        },
+        teacherPrompts: [
+          "看這張情境插畫，媽媽雙手正在做什麼動作？她推著什麼東西？",
+          "除了推購物車，日常生活中你還會「推」什麼？請造一個句子。"
+        ]
+      },
+      "猶豫": {
+        trad: "猶豫",
+        simp: "犹豫",
+        pinyin: "yóu yù",
+        zhuyin: "ㄧㄡˊ ㄩˋ",
+        pos: "心理動詞 (V-psych)",
+        tocflLevel: "TOCFL B1",
+        hskLevel: "HSK 4",
+        actflLevel: "Intermediate Mid",
+        difficultyStars: 2,
+        meaningEn: "to hesitate; to be indecisive",
+        meaningZh: "拿不定主意，心裡反覆考慮而無法立刻決定。",
+        visualSuitabilityType: "情境隱喻插畫（將抽象心理衝突轉化為十字路口雙向抉擇）",
+        visualSuitabilityReason: "「猶豫」屬於內心心理狀態，透過「人站在分岔路口、手托下巴、左右兩側出現相反方向虛線箭頭」的視覺隱喻，能讓中級學習者秒懂其語意。",
+        shootingSuggestion: "於校園分岔小徑或餐廳菜單看板前，拍攝人物停下腳步、手托下巴左右張望的思考神態。",
+        visualFocusZh: "行人站在分岔路口中央，看著左右兩條路拿不定主意",
+        visualPromptStatic: "Flat educational vector illustration, clean solid white background, single clear visual focus, uncluttered minimal composition, warm textbook style, strictly no text, no words, no letters, no numbers, no Chinese characters: a traveler standing motionless at a fork in a road splitting into two directions, one hand on chin with an uncertain expression, dual opposing dashed arrows showing hesitation.",
+        visualPromptMotion: "Flat educational vector illustration 3-panel horizontal comic strip separated by clean white borders on a pure white background, strictly no text, no words, no letters, no Chinese characters: Panel 1 arriving at a crossroads fork; Panel 2 standing still with hand on chin looking left and right in hesitation; Panel 3 clock hands ticking while still undecided at the fork.",
+        presetSvgStatic: `<svg viewBox="0 0 640 380" class="w-full h-full max-h-full" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="320" cy="195" r="150" fill="#F0F9FF"/>
+          <path d="M 320 350 L 320 265 L 145 210" stroke="#CBD5E1" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M 320 265 L 495 210" stroke="#CBD5E1" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <path d="M 255 180 L 200 180" stroke="#0284C7" stroke-width="6" stroke-dasharray="7 7" stroke-linecap="round"/>
+          <polygon points="188,180 206,170 206,190" fill="#0284C7"/>
+          <path d="M 385 180 L 440 180" stroke="#C84B31" stroke-width="6" stroke-dasharray="7 7" stroke-linecap="round"/>
+          <polygon points="452,180 434,170 434,190" fill="#C84B31"/>
+          <rect x="292" y="175" width="56" height="82" rx="24" fill="#1E3A5F"/>
+          <circle cx="320" cy="135" r="32" fill="#FDBA74"/>
+          <path d="M 288 130 C 288 102, 352 102, 352 130 Z" fill="#1E293B"/>
+          <circle cx="309" cy="133" r="3" fill="#1E293B"/>
+          <circle cx="331" cy="133" r="3" fill="#1E293B"/>
+          <path d="M 313 150 Q 320 146 328 151" stroke="#1E293B" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M 342 195 Q 355 168 334 156" stroke="#FDBA74" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <circle cx="378" cy="92" r="22" fill="#FEF3C7" stroke="#F59E0B" stroke-width="3"/>
+          <path d="M 373 86 C 373 80, 383 80, 383 86 C 383 91, 378 92, 378 96" stroke="#D97706" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="378" cy="102" r="2.2" fill="#D97706"/>
+        </svg>`,
+        presetSvgMotion: `<svg viewBox="0 0 660 320" class="w-full h-full max-h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="20" width="200" height="280" rx="18" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+          <path d="M 114 275 L 114 205 L 55 165 M 114 205 L 173 165" stroke="#94A3B8" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <circle cx="114" cy="130" r="18" fill="#FDBA74"/>
+          <rect x="98" y="152" width="32" height="52" rx="12" fill="#1E3A5F"/>
+          <rect x="230" y="20" width="200" height="280" rx="18" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="2"/>
+          <circle cx="330" cy="145" r="24" fill="#FDBA74"/>
+          <rect x="310" y="175" width="40" height="65" rx="14" fill="#1E3A5F"/>
+          <path d="M 290 145 L 255 145" stroke="#0284C7" stroke-width="5" stroke-dasharray="5 5"/>
+          <path d="M 370 145 L 405 145" stroke="#C84B31" stroke-width="5" stroke-dasharray="5 5"/>
+          <rect x="446" y="20" width="200" height="280" rx="18" fill="#FFFBEB" stroke="#FDE68A" stroke-width="2"/>
+          <circle cx="546" cy="145" r="36" fill="#FFFFFF" stroke="#F59E0B" stroke-width="5"/>
+          <path d="M 546 145 L 546 122 M 546 145 L 566 155" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
+        </svg>`,
+        pedagogyTip: "進階級心理動詞（TOCFL B1 / HSK 4）：透過「分岔路口」將抽象的內心糾結具象化，引導學生使用「猶豫要不要⋯⋯」或「猶豫不決」。",
+        steps: [
+          { title: "1. 起因 Before", desc: "來到分岔路口，眼前出現兩條不同的選擇。" },
+          { title: "2. 動作 Core", desc: "站在原地左右張望，反覆權衡而拿不定主意。" },
+          { title: "3. 結果 After", desc: "時間一分一秒流逝，依然停在原地未下決定。" }
+        ],
+        collocations: ["猶豫不決", "還在猶豫", "毫不猶豫地", "猶豫了一會兒"],
+        sentences: {
+          standard: [
+            { trad: "他站在分岔路口，猶豫到底該往左走還是往右走。", simp: "他站在分岔路口，犹豫到底该往左走还是往右走。", pinyin: "Tā zhàn zài fēnchà lùkǒu, yóuyù dàodǐ gāi wǎng zuǒ zǒu háishì wǎng yòu zǒu.", zhuyin: "ㄊㄚ ㄓㄢˋ ㄗㄞˋ ㄈㄣ ㄔㄚˋ ㄌㄨˋ ㄎㄡˇ，ㄧㄡˊ ㄩˋ ㄉㄠˋ ㄉㄧˇ ㄍㄞ ㄨㄤˇ ㄗㄨㄛˇ ㄗㄡˇ ㄏㄞˊ ㄕˋ ㄨㄤˇ ㄧㄡˋ ㄗㄡˇ。", en: "Standing at the fork in the road, he hesitates whether to go left or right." },
+            { trad: "他還在猶豫要不要辭掉現在的工作出國留學。", simp: "他还在犹豫要不要辞掉现在的工作出国留学。", pinyin: "Tā hái zài yóuyù yào bú yào cídiào xiànzài de gōngzuò chūguó liúxué.", zhuyin: "ㄊㄚ ㄏㄞˊ ㄗㄞˋ ㄧㄡˊ ㄩˋ ㄧㄠˋ ㄅㄨˊ ㄧㄠˋ ㄘˊ ㄉㄧㄠˋ ㄒㄧㄢˋ ㄗㄞˋ ㄉㄜ˙ ㄍㄨㄥ ㄗㄨㄛˋ ㄔㄨ ㄍㄨㄛˊ ㄌㄧㄡˊ ㄒㄩㄝˊ。", en: "He is still hesitating about whether to quit his job and study abroad." }
+          ],
+          simplified: [
+            { trad: "這家店很好吃，你別猶豫了！", simp: "这家店很好吃，你别犹豫了！", pinyin: "Zhè jiā diàn hěn hǎochī, nǐ bié yóuyù le!", zhuyin: "ㄓㄜˋ ㄐㄧㄚ ㄉㄧㄢˋ ㄏㄣˇ ㄏㄠˇ ㄔ，ㄋㄧˇ ㄅㄧㄝˊ ㄧㄡˊ ㄩˋ ㄌㄜ˙！", en: "This restaurant is delicious—don't hesitate anymore!" }
+          ],
+          extended: [
+            { trad: "看到有人落水，救生員毫不猶豫地跳進水裡救人。", simp: "看到有人落水，救生员毫不犹豫地跳进水里救人。", pinyin: "Kàndào yǒurén luòshuǐ, jiùshēngyuán háobù yóuyù de tiào jìn shuǐlǐ jiùrén.", zhuyin: "ㄎㄢˋ ㄉㄠˋ ㄧㄡˇ ㄖㄣˊ ㄌㄨㄛˋ ㄕㄨㄟˇ，ㄐㄧㄡˋ ㄕㄥ ㄩㄢˊ ㄏㄠˊ ㄅㄨˋ ㄧㄡˊ ㄩˋ ㄉㄜ˙ ㄊㄧㄠˋ ㄐㄧㄣˋ ㄕㄨㄟˇ ㄌㄧˇ ㄐㄧㄡˋ ㄖㄣˊ。", en: "Seeing someone fall into the water, the lifeguard jumped in without hesitation." }
+          ]
+        },
+        teacherPrompts: [
+          "看圖片裡站在分岔路口的人，他面前有兩條路，為什麼他停在原地沒有往前走？",
+          "買東西或選科系時，你最近在「猶豫要不要⋯⋯」什麼事？"
+        ]
+      },
+      "突破": {
+        trad: "突破",
+        simp: "突破",
+        pinyin: "tū pò",
+        zhuyin: "ㄊㄨˊ ㄆㄛˋ",
+        pos: "動賓複合詞 (V-O)",
+        tocflLevel: "TOCFL B2",
+        hskLevel: "HSK 5",
+        actflLevel: "Advanced Low",
+        difficultyStars: 3,
+        meaningEn: "to break through; to make a breakthrough",
+        meaningZh: "集中力量衝破障礙、高牆或原有的紀錄與限制。",
+        visualSuitabilityType: "動態三格分鏡 / 衝破障礙視覺隱喻（適合表現克服限制的瞬間）",
+        visualSuitabilityReason: "「突破」兼具實體衝破障礙與抽象跨越紀錄的雙重意涵，透過金色箭頭衝破磚牆的張力畫面，能精準傳達「衝出限制」的核心語意。",
+        shootingSuggestion: "於田徑場終點線拍攝跑者高速衝破終點彩帶的瞬間動態特寫。",
+        visualFocusZh: "金色能量箭頭衝破高牆限制，象徵突破瓶頸與紀錄",
+        visualPromptStatic: "Flat educational vector illustration, clean solid white background, single clear visual focus, uncluttered minimal composition, warm textbook style, strictly no text, no words, no letters, no numbers, no Chinese characters: a dynamic golden arrow bursting forward and shattering through a tall grey brick barrier wall with bright bursts of golden light, symbolizing breaking through limits.",
+        visualPromptMotion: "Flat educational vector illustration 3-panel horizontal comic strip separated by clean white borders on a pure white background, strictly no text, no words, no letters, no Chinese characters: Panel 1 facing a tall grey brick wall barrier; Panel 2 golden energy arrow crashing through the middle of the wall; Panel 3 shining star in open space after breaking through.",
+        presetSvgStatic: `<svg viewBox="0 0 640 380" class="w-full h-full max-h-full" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="320" cy="190" r="150" fill="#FAF5FF"/>
+          <rect x="295" y="75" width="44" height="80" rx="6" fill="#64748B"/>
+          <rect x="295" y="235" width="44" height="85" rx="6" fill="#64748B"/>
+          <polygon points="355,140 385,125 375,155" fill="#94A3B8"/>
+          <polygon points="360,245 395,260 380,230" fill="#94A3B8"/>
+          <path d="M 115 195 L 475 195" stroke="#F59E0B" stroke-width="22" stroke-linecap="round"/>
+          <polygon points="525,195 455,150 455,240" fill="#C84B31"/>
+          <circle cx="345" cy="195" r="38" fill="#FDE047" opacity="0.65"/>
+        </svg>`,
+        presetSvgMotion: `<svg viewBox="0 0 660 320" class="w-full h-full max-h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="20" width="200" height="280" rx="18" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+          <rect x="135" y="75" width="32" height="175" rx="6" fill="#64748B"/>
+          <circle cx="75" cy="165" r="18" fill="#1E3A5F"/>
+          <rect x="230" y="20" width="200" height="280" rx="18" fill="#FAF5FF" stroke="#E9D5FF" stroke-width="2"/>
+          <rect x="335" y="75" width="30" height="60" rx="4" fill="#64748B"/>
+          <rect x="335" y="195" width="30" height="55" rx="4" fill="#64748B"/>
+          <path d="M 255 165 L 385 165" stroke="#F59E0B" stroke-width="14" stroke-linecap="round"/>
+          <polygon points="405,165 375,145 375,185" fill="#C84B31"/>
+          <rect x="446" y="20" width="200" height="280" rx="18" fill="#FFFBEB" stroke="#FDE68A" stroke-width="2"/>
+          <circle cx="546" cy="160" r="42" fill="#FEF08A"/>
+          <polygon points="546,115 560,148 595,148 567,168 577,202 546,182 515,202 525,168 497,148 532,148" fill="#F59E0B"/>
+        </svg>`,
+        pedagogyTip: "高階級抽象動詞（TOCFL B2 / HSK 5）：先以「衝破實體高牆」建立視覺隱喻，再引導學生延伸搭配「突破瓶頸、突破紀錄、突破框架」。",
+        steps: [
+          { title: "1. 起因 Before", desc: "跑道前方出現一道高聳的磚牆限制。" },
+          { title: "2. 動作 Core", desc: "集中全身力量高速衝刺撞破障礙。" },
+          { title: "3. 結果 After", desc: "高牆應聲破裂，成功跨越並開創新局。" }
+        ],
+        collocations: ["突破瓶頸", "突破紀錄", "突破性進展", "突破傳統框架"],
+        sentences: {
+          standard: [
+            { trad: "這位運動員全力衝刺，成功突破高牆般的紀錄限制。", simp: "这位运动员全力冲刺，成功突破高墙般的纪录限制。", pinyin: "Zhè wèi yùndòngyuán quánlì chōngcì, chénggōng tūpò gāoqiáng bān de jìlù xiànzhì.", zhuyin: "ㄓㄜˋ ㄨㄟˋ ㄩㄣˋ ㄉㄨㄥˋ ㄩㄢˊ ㄑㄩㄢˊ ㄌㄧˋ ㄔㄨㄥ ㄘˋ，ㄔㄥˊ ㄍㄨㄥ ㄊㄨˊ ㄆㄛˋ ㄍㄠ ㄑㄧㄤˊ ㄅㄢ ㄉㄜ˙ ㄐㄧˋ ㄌㄨˋ ㄒㄧㄢˋ ㄓˋ。", en: "This athlete sprinted with full effort and broke through the wall-like record limit." },
+            { trad: "學語言遇到瓶頸時，多和母語者聊天能幫助你快速突破。", simp: "学语言遇到瓶颈时，多和母语者聊天能帮助你快速突破。", pinyin: "Xué yǔyán yùdào píngjǐng shí, duō hé mǔyǔzhě liáotiān néng bāngzhù nǐ kuàisù tūpò.", zhuyin: "ㄒㄩㄝˊ ㄩˇ ㄧㄢˊ ㄩˋ ㄉㄠˋ ㄆㄧㄥˊ ㄐㄧㄥˇ ㄕˊ，ㄉㄨㄛ ㄏㄜˊ ㄇㄨˇ ㄩˇ ㄓㄜˇ ㄌㄧㄠˊ ㄊㄧㄢ ㄋㄥˊ ㄅㄤ ㄓㄨˋ ㄋㄧˇ ㄎㄨㄞˋ ㄙㄨˋ ㄊㄨˊ ㄆㄛˋ。", en: "When hitting a plateau in language learning, chatting with native speakers helps you break through." }
+          ],
+          simplified: [
+            { trad: "他跑得很快，突破了學校的紀錄。", simp: "他跑得很快，突破了学校的纪录。", pinyin: "Tā pǎo de hěn kuài, tūpò le xuéxiào de jìlù.", zhuyin: "ㄊㄚ ㄆㄠˇ ㄉㄜ˙ ㄏㄣˇ ㄎㄨㄞˋ，ㄊㄨˊ ㄆㄛˋ ㄌㄜ˙ ㄒㄩㄝˊ ㄒㄧㄠˋ ㄉㄜ˙ ㄐㄧˋ ㄌㄨˋ。", en: "He ran very fast and broke the school record." }
+          ],
+          extended: [
+            { trad: "經過多年努力，研究團隊終於在再生能源技術上取得突破性進展。", simp: "经过多年努力，研究团队终于在再生能源技术上取得突破性进展。", pinyin: "Jīngguò duōnián nǔlì, yánjiū tuánduì zhōngyú zài zàishēng néngyuán jìshù shàng qǔdé tūpòxìng jìnzhǎn.", zhuyin: "ㄐㄧㄥ ㄍㄨㄛˋ ㄉㄨㄛ ㄋㄧㄢˊ ㄋㄨˇ ㄌㄧˋ，ㄧㄢˊ ㄐㄧㄡ ㄊㄨㄢˊ ㄉㄨㄟˋ ㄓㄨㄥ ㄩˊ ㄗㄞˋ ㄗㄞˋ ㄕㄥ ㄋㄥˊ ㄩㄢˊ ㄐㄧˋ ㄕㄨˋ ㄕㄤˋ ㄑㄩˇ ㄉㄜˊ ㄊㄨˊ ㄆㄛˋ ㄒㄧㄥˋ ㄐㄧㄣˋ ㄓㄢˇ。", en: "After years of effort, the research team achieved a breakthrough in renewable energy technology." }
+          ]
+        },
+        teacherPrompts: [
+          "觀察插畫中衝破高牆的畫面，你在學習華語或工作上曾經如何「突破瓶頸」？",
+          "請試著用「突破紀錄」或「突破傳統」造一個完整的句子。"
+        ]
+      },
+      "潛移默化": {
+        trad: "潛移默化",
+        simp: "潜移默化",
+        pinyin: "qián yí mò huà",
+        zhuyin: "ㄑㄧㄢˊ ㄧˊ ㄇㄛˋ ㄏㄨㄚˋ",
+        pos: "成語 (Idiom)",
+        tocflLevel: "TOCFL C1",
+        hskLevel: "HSK 6",
+        actflLevel: "Superior",
+        difficultyStars: 4,
+        meaningEn: "to exert a subtle, imperceptible influence on character or habits",
+        meaningZh: "人的思想、性格或習慣在不知不覺中受到環境與文化的感染而產生變化。",
+        visualSuitabilityType: "三格漸進時間軸分鏡（呈現隨時間緩慢滋潤成長的漸變過程）",
+        visualSuitabilityReason: "「潛移默化」為流利級抽象成語，單一瞬間較難呈現「不知不覺改變」的時間維度；透過「春雨與陽光隨時間滋潤小樹苗長成大樹」的三格漸進隱喻，能精準傳達無聲無息卻深遠的影響。",
+        shootingSuggestion: "適合以親子共讀或師生日常互動的溫馨場景，搭配時間流逝剪輯表現習慣的養成。",
+        visualFocusZh: "春雨與陽光日復一日滋潤幼苗，使其在不知不覺中茁壯成大樹",
+        visualPromptStatic: "Flat educational vector illustration, clean solid white background, single clear visual focus, uncluttered minimal composition, warm textbook style, strictly no text, no words, no letters, no numbers, no Chinese characters: warm golden sunbeams and gentle spring raindrops nourishing a small green sapling growing peacefully into a strong leafy tree, symbolizing subtle positive influence.",
+        visualPromptMotion: "Flat educational vector illustration 3-panel horizontal comic strip separated by clean white borders on a pure white background, strictly no text, no words, no letters, no Chinese characters: Panel 1 tiny seed sprouting under gentle rain; Panel 2 young sapling growing steadily in warm sunlight; Panel 3 tall lush green tree flourishing peacefully.",
+        presetSvgStatic: `<svg viewBox="0 0 640 380" class="w-full h-full max-h-full" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="320" cy="195" r="150" fill="#FFFBEB"/>
+          <circle cx="155" cy="95" r="34" fill="#FBBF24"/>
+          <path d="M 195 115 L 255 155 M 180 135 L 230 185" stroke="#F59E0B" stroke-width="4" stroke-dasharray="6 6" stroke-linecap="round"/>
+          <path d="M 445 85 C 430 85, 420 98, 425 112 C 415 116, 415 132, 430 132 L 495 132 C 510 132, 512 114, 500 108 C 502 92, 485 82, 470 90 C 464 82, 452 82, 445 85 Z" fill="#BAE6FD"/>
+          <line x1="440" y1="145" x2="432" y2="168" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+          <line x1="468" y1="145" x2="460" y2="168" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+          <line x1="492" y1="145" x2="484" y2="168" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="320" cy="318" rx="145" ry="20" fill="#D97706" opacity="0.25"/>
+          <path d="M 320 315 L 320 195" stroke="#78350F" stroke-width="18" stroke-linecap="round"/>
+          <circle cx="320" cy="165" r="68" fill="#16A34A"/>
+          <circle cx="270" cy="190" r="46" fill="#22C55E"/>
+          <circle cx="370" cy="190" r="46" fill="#22C55E"/>
+        </svg>`,
+        presetSvgMotion: `<svg viewBox="0 0 660 320" class="w-full h-full max-h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="20" width="200" height="280" rx="18" fill="#F0F9FF" stroke="#BAE6FD" stroke-width="2"/>
+          <ellipse cx="114" cy="255" rx="60" ry="12" fill="#CBD5E1"/>
+          <path d="M 114 252 L 114 218" stroke="#16A34A" stroke-width="6" stroke-linecap="round"/>
+          <path d="M 114 228 C 96 215, 96 202, 114 215 C 132 202, 132 215, 114 228 Z" fill="#22C55E"/>
+          <line x1="95" y1="130" x2="90" y2="152" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+          <line x1="130" y1="130" x2="125" y2="152" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+          <rect x="230" y="20" width="200" height="280" rx="18" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="2"/>
+          <ellipse cx="330" cy="255" rx="65" ry="12" fill="#CBD5E1"/>
+          <path d="M 330 252 L 330 185" stroke="#78350F" stroke-width="9" stroke-linecap="round"/>
+          <circle cx="330" cy="168" r="34" fill="#22C55E"/>
+          <circle cx="375" cy="95" r="20" fill="#FBBF24"/>
+          <rect x="446" y="20" width="200" height="280" rx="18" fill="#FFFBEB" stroke="#FDE68A" stroke-width="2"/>
+          <ellipse cx="546" cy="255" rx="72" ry="14" fill="#CBD5E1"/>
+          <path d="M 546 252 L 546 165" stroke="#78350F" stroke-width="14" stroke-linecap="round"/>
+          <circle cx="546" cy="142" r="48" fill="#16A34A"/>
+          <circle cx="510" cy="160" r="32" fill="#22C55E"/>
+          <circle cx="582" cy="160" r="32" fill="#22C55E"/>
+        </svg>`,
+        pedagogyTip: "流利級成語（TOCFL C1 / HSK 6）：透過「春雨與陽光滋潤幼苗成樹」的三格漸變隱喻，幫助高級學習者體會「無形中逐漸改變」的語感與褒義用法。",
+        steps: [
+          { title: "1. 起因 Before", desc: "春雨細細滋潤土壤中的小幼苗，表面看似平靜。" },
+          { title: "2. 動作 Core", desc: "日復一日在陽光與雨露陪伴下持續吸收養分。" },
+          { title: "3. 結果 After", desc: "在不知不覺中茁壯長成一棵枝葉茂盛的大樹。" }
+        ],
+        collocations: ["潛移默化的影響", "在潛移默化中", "受到潛移默化", "潛移默化地改變"],
+        sentences: {
+          standard: [
+            { trad: "父母的言行舉止會在日常生活中對孩子產生潛移默化的影響。", simp: "父母的言行举止会在日常生活中对孩子产生潜移默化的影响。", pinyin: "Fùmǔ de yánxíng-jǔzhǐ huì zài rìcháng shēnghuó zhōng duì háizi chǎnshēng qiányí-mòhuà de yǐngxiǎng.", zhuyin: "ㄈㄨˋ ㄇㄨˇ ㄉㄜ˙ ㄧㄢˊ ㄒㄧㄥˊ ㄐㄩˇ ㄓˇ ㄏㄨㄟˋ ㄗㄞˋ ㄖˋ ㄔㄤˊ ㄕㄥ ㄏㄨㄛˊ ㄓㄨㄥ ㄉㄨㄟˋ ㄏㄞˊ ㄗ˙ ㄔㄢˇ ㄕㄥ ㄑㄧㄢˊ ㄧˊ ㄇㄛˋ ㄏㄨㄚˋ ㄉㄜ˙ ㄧㄥˇ ㄒㄧㄤˇ。", en: "Parents' words and actions exert a subtle, imperceptible influence on children in daily life." },
+            { trad: "多閱讀經典文學作品，能讓人氣質在潛移默化中得到提升。", simp: "多阅读经典文学作品，能让人气质在潜移默化中得到提升。", pinyin: "Duō yuèdú jīngdiǎn wénxué zuòpǐn, néng ràng rén qìzhì zài qiányí-mòhuà zhōng dédào tíshēng.", zhuyin: "ㄉㄨㄛ ㄩㄝˋ ㄉㄨˊ ㄐㄧㄥ ㄉㄧㄢˇ ㄨㄣˊ ㄒㄩㄝˊ ㄗㄨㄛˋ ㄆㄧㄣˇ，ㄋㄥˊ ㄖㄤˋ ㄖㄣˊ ㄑㄧˋ ㄓˊ ㄗㄞˋ ㄑㄧㄢˊ ㄧˊ ㄇㄛˋ ㄏㄨㄚˋ ㄓㄨㄥ ㄉㄜˊ ㄉㄠˋ ㄊㄧˊ ㄕㄥ。", en: "Reading classic literature subtly elevates one's temperament over time." }
+          ],
+          simplified: [
+            { trad: "好的環境會潛移默化地影響一個人。", simp: "好的环境会潜移默化地影响一个人。", pinyin: "Hǎo de huánjìng huì qiányí-mòhuà de yǐngxiǎng yí gè rén.", zhuyin: "ㄏㄠˇ ㄉㄜ˙ ㄏㄨㄢˊ ㄐㄧㄥˋ ㄏㄨㄟˋ ㄑㄧㄢˊ ㄧˊ ㄇㄛˋ ㄏㄨㄚˋ ㄉㄜ˙ ㄧㄥˇ ㄒㄧㄤˇ ㄧˊ ㄍㄜˋ ㄖㄣˊ。", en: "A good environment subtly influences a person." }
+          ],
+          extended: [
+            { trad: "優質的校園文化並非靠硬性規定，而是透過師長身教與同儕交流達成潛移默化之功。", simp: "优质的校园文化并非靠硬性规定，而是透过师长身教与同侪交流达成潜移默化之功。", pinyin: "Yōuzhì de xiàoyuán wénhuà bìngfēi kào yìngxìng guīdìng, érshì tòuguò shīzhǎng shēnjiào yǔ tóngchái jiāoliú dáchéng qiányí-mòhuà zhī gōng.", zhuyin: "ㄧㄡ ㄓˊ ㄉㄜ˙ ㄒㄧㄠˋ ㄩㄢˊ ㄨㄣˊ ㄏㄨㄚˋ ㄅㄧㄥˋ ㄈㄟ ㄎㄠˋ ㄧㄥˋ ㄒㄧㄥˋ ㄍㄨㄟ ㄉㄧㄥˋ，ㄦˊ ㄕˋ ㄊㄡˋ ㄍㄨㄛˋ ㄕ ㄓㄤˇ ㄕㄣ ㄐㄧㄠˋ ㄩˇ ㄊㄨㄥˊ ㄔㄞˊ ㄐㄧㄠ ㄌㄧㄡˊ ㄉㄚˊ ㄔㄥˊ ㄑㄧㄢˊ ㄧˊ ㄇㄛˋ ㄏㄨㄚˋ ㄓ ㄍㄨㄥ。", en: "A quality campus culture relies not on rigid rules, but on subtle influence through role modeling and peer interaction." }
+          ]
+        },
+        teacherPrompts: [
+          "觀察春雨和陽光滋潤小樹苗的過程，為什麼說文化或家庭教育具有「潛移默化」的力量？",
+          "成長過程中，哪一位師長或朋友曾對你產生「潛移默化的影響」？"
+        ]
+      }
+    };
+
+    // 全域應用程式狀態
+    window.appState = {
+      currentWord: "葉子",
+      script: "traditional",
+      phonetic: "pinyin",
+      visualMode: "static",           // 'static' | 'motion'
+      sentenceDifficulty: "standard", // 'standard' | 'simplified' | 'extended'
+      activeSlideIndex: 1,
+      masks: {
+        word: false,
+        phonetic: false,
+        meaning: false
+      },
+      data: PRESET_VOCAB_DB["葉子"],
+      activeSentence: "秋天到了，樹上的葉子變黃了。",
+      imageStatus: "preset",          // 'preset' | 'loading' | 'ready' | 'error'
+      imageErrorMsg: "",
+      currentImageUrl: "",
+      activeAbortController: null,
+      requestSeq: 0
+    };
+
+    // =========================================================================
+    // Toast 與剪貼簿安全複製工具（支援 execCommand 備援，適配 iFrame 環境）
+    // =========================================================================
+    let toastTimer = null;
+    window.showToast = function (msg) {
+      const box = document.getElementById("toastNotification");
+      const text = document.getElementById("toastMessage");
+      if (!box || !text) return;
+      text.textContent = msg;
+      box.classList.remove("translate-y-24", "opacity-0");
+      box.classList.add("translate-y-0", "opacity-100");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove("translate-y-0", "opacity-100");
+        box.classList.add("translate-y-24", "opacity-0");
+      }, 3400);
+    };
+
+    function copyTextToClipboardSafe(text, successMsg) {
+      if (!text) return;
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        textarea.style.top = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(textarea);
+        if (ok) {
+          window.showToast(successMsg);
+          return;
+        }
+      } catch (e) {}
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => window.showToast(successMsg))
+          .catch(() => window.showToast("複製失敗，請手動選取文字框內容複製。"));
+      } else {
+        window.showToast("請手動選取下方提示詞框複製。");
+      }
+    }
+
+    // =========================================================================
+    // 動態系統提示詞 (Prompt) 建構引擎（即時連動所有參數）
+    // =========================================================================
+    function buildDynamicSystemPromptText() {
+      const d = window.appState.data;
+      if (!d) return "";
+      const isTrad = window.appState.script === "traditional";
+      const displayWord = isTrad ? d.trad : d.simp;
+      const stars = Math.min(4, Math.max(1, Number(d.difficultyStars) || 1));
+      const style = DIFFICULTY_STYLES[stars] || DIFFICULTY_STYLES[1];
+      const modeLabel = window.appState.visualMode === "motion"
+        ? "三格動態分鏡 (起因→動作→結果)"
+        : "單幅情境插畫（Single Scene Illustration）";
+      const scriptLabel = isTrad ? "繁體中文 (Traditional Chinese)" : "簡體中文 (Simplified Chinese)";
+      const phoneticMap = {
+        pinyin: "漢語拼音 (Hanyu Pinyin)",
+        zhuyin: "注音符號 (Zhuyin / Bopomofo)",
+        both: "漢語拼音 ＋ 注音符號雙顯",
+        none: "隱藏標音（純漢字訓練）"
+      };
+      const phoneticLabel = phoneticMap[window.appState.phonetic] || "漢語拼音";
+      const engPrompt = window.appState.visualMode === "motion"
+        ? (d.visualPromptMotion || d.visualPromptStatic)
+        : d.visualPromptStatic;
+      const promptsList = Array.isArray(d.teacherPrompts) && d.teacherPrompts.length > 0
+        ? d.teacherPrompts
+        : [
+            `看這張示意圖，請試著描述畫面中的人物或物體正在發生什麼事？`,
+            `請結合你的生活經驗，用「${displayWord}」造一個完整的句子。`
+          ];
+
+      return `你是一位具備豐富跨程度教學經驗的專業華語文教師（TCFL/TCSL）與視覺設計顧問。請根據我提供的【目標生詞】、【詞彙固有程度】、【教學例句】與【視覺表現模式】，依序完成「AI 視覺化示意圖判斷與繪圖指令」、「4 頁全程度華語教學簡報大綱」以及「課堂互動引導提問」：
+
+【輸入資料】
+- 目標生詞：${displayWord}（${d.pinyin}｜${d.zhuyin}｜${d.pos}）
+- 詞彙固有程度：${style.tierLabel} · ${d.tocflLevel}｜${d.hskLevel}｜ACTFL ${d.actflLevel}（難度 ${style.stars}）
+- 核心釋義：${d.meaningZh}（${d.meaningEn}）
+- 教學例句：${window.appState.activeSentence}
+- 視覺表現模式：${modeLabel}
+- 目標字體與標音：${scriptLabel} ｜ ${phoneticLabel}
+
+【任務一：AI 視覺化示意圖判斷與繪圖 Prompt】
+1. 視覺化適合度評估：${d.visualSuitabilityType || modeLabel}。
+   評估理由：${d.visualSuitabilityReason || d.pedagogyTip}
+2. 英文 AI 繪圖 Prompt（可直接貼入 Imagen / Gemini / Midjourney / DALL·E 生成無干擾教學圖）：
+   "${engPrompt}"
+3. 實地取景拍攝建議：${d.shootingSuggestion || `可於真實生活場景拍攝與「${window.appState.activeSentence}」相符的特寫畫面。`}
+
+【任務二：全程度華語教學簡報大綱（4 頁結構化投影片）】
+- 第 1 頁【專屬封面頁】：標題《${displayWord}》（${d.pinyin}），標註等級「${style.tierLabel} · ${d.tocflLevel} / ${d.hskLevel}」，並列出圖解對應例句：「${window.appState.activeSentence}」。
+- 第 2 頁【例句主教學頁】：左側呈現「${d.visualFocusZh}」之${modeLabel}，右側呈現標紅重點目標詞的圖解例句與延伸對比例句，引導學生透過視覺直接理解詞義。
+- 第 3 頁【看圖說句測驗頁（Picture-to-Sentence Elicitation）】：保留完整情境插畫，遮蔽目標生詞與完整例句，由教師進行口語引導提問後再逐一揭曉答案。
+- 第 4 頁【搭配詞與造句延伸頁】：整理必學搭配詞（${(d.collocations || []).join("、")}），搭配三格情境邏輯（${(d.steps || []).map(s => s.title).join(" → ")}）引導學生完成自主造句產出。
+
+【任務三：課堂互動引導提問（Elicitation Questions）】
+1. 觀察理解題：「${promptsList[0]}」
+2. 遷移造句題：「${promptsList[1] || promptsList[0]}」`;
+    }
+
+    function updateSystemPromptPreview() {
+      const box = document.getElementById("systemPromptPreviewBox");
+      if (!box) return;
+      box.textContent = buildDynamicSystemPromptText();
+    }
+
+    window.copyFullSystemPrompt = function () {
+      const text = buildDynamicSystemPromptText();
+      copyTextToClipboardSafe(text, "已複製完整系統提示詞 (Prompt)！可直接貼給 Gemini / ChatGPT 使用。");
+    };
+
+    window.copyEnglishImagePromptOnly = function () {
+      const d = window.appState.data;
+      if (!d) return;
+      const engPrompt = window.appState.visualMode === "motion"
+        ? (d.visualPromptMotion || d.visualPromptStatic)
+        : d.visualPromptStatic;
+      copyTextToClipboardSafe(engPrompt, "已複製英文 AI 繪圖 Prompt！");
+    };
+
+    window.copyFullTeachingReport = function () {
+      const d = window.appState.data;
+      if (!d) return;
+      const report = `========================================
+華語生詞視覺化教學設計與 AI 提示詞報告
+========================================
+生成時間：${new Date().toLocaleString("zh-TW")}
+生詞標題：《${d.trad}》 / 《${d.simp}》（${d.pinyin}｜${d.zhuyin}）
+分級標註：${d.tocflLevel}｜${d.hskLevel}｜ACTFL ${d.actflLevel}
+教學策略：${d.pedagogyTip}
+
+${buildDynamicSystemPromptText()}`;
+      copyTextToClipboardSafe(report, "已複製完整教學報告至剪貼簿！");
+    };
+
+    // =========================================================================
+    // API 設定 Modal 控制
+    // =========================================================================
+    window.openApiSettingModal = function () {
+      updateApiStatusIndicator();
+      const input = document.getElementById("customApiKeyInput");
+      try {
+        if (input) input.value = localStorage.getItem(LOCAL_STORAGE_KEY) || "";
+      } catch (e) {}
+      document.getElementById("apiSettingModal").classList.remove("hidden");
+    };
+
+    window.closeApiSettingModal = function () {
+      document.getElementById("apiSettingModal").classList.add("hidden");
+    };
+
+    window.saveCustomApiKey = function () {
+      const input = document.getElementById("customApiKeyInput");
+      const val = input ? input.value.trim() : "";
+      try {
+        if (val) localStorage.setItem(LOCAL_STORAGE_KEY, val);
+        else localStorage.removeItem(LOCAL_STORAGE_KEY);
+      } catch (e) {}
+      updateApiStatusIndicator();
+      window.closeApiSettingModal();
+      window.showToast(val ? "已儲存 Gemini API Key，正在重新繪製插畫..." : "已清除自訂金鑰。");
+      window.retryAiImageOnly();
+    };
+
+    window.clearSavedApiKey = function () {
+      try { localStorage.removeItem(LOCAL_STORAGE_KEY); } catch (e) {}
+      const input = document.getElementById("customApiKeyInput");
+      if (input) input.value = "";
+      updateApiStatusIndicator();
+      window.showToast("已清除本地儲存的 API Key。");
+    };
+
+    // =========================================================================
+    // 15 秒超時控制 Fetch 與兩階段 AI 管線
+    // =========================================================================
+    async function fetchWithTimeout(url, payload, externalSignal, timeoutMs = 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(new Error("請求超過 15 秒逾時")), timeoutMs);
+      const onExternalAbort = () => controller.abort(new Error("已切換至新的生成任務"));
+      if (externalSignal) {
+        if (externalSignal.aborted) {
+          clearTimeout(timer);
+          throw new Error("已切換至新的生成任務");
+        }
+        externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+      }
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        if (!response.ok) {
+          const errText = await response.text().catch(() => "");
+          let cleanReason = `HTTP ${response.status}`;
+          try {
+            const errJson = JSON.parse(errText);
+            if (errJson?.error?.message) cleanReason = errJson.error.message;
+          } catch (e) {
+            if (errText) cleanReason += ` ${errText.slice(0, 70)}`;
+          }
+          throw new Error(cleanReason);
+        }
+        return await response.json();
+      } finally {
+        clearTimeout(timer);
+        if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
+      }
+    }
+
+    async function stageOneAnalyzeVocabAndSentence(word, customSentence, signal) {
+      const key = resolveGeminiApiKey();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+
+      const systemPrompt = `You are a senior TCFL/TCSL curriculum designer and visual pedagogy consultant.
+Analyze the Mandarin vocabulary word/idiom and optional target sentence.
+Return ONLY valid JSON matching the schema. All Chinese explanations MUST be in Traditional Chinese (繁體中文).
+CRITICAL FOR visualPromptStatic and visualPromptMotion:
+- Translate the exact concrete scenario, subject, color, action, and setting of the target sentence into a crystal-clear English prompt for an educational textbook illustration.
+- MUST include: "Flat educational vector illustration, clean solid white background, single clear visual focus, uncluttered minimal composition, warm textbook style, strictly no text, no words, no letters, no numbers, no Chinese characters."`;
+
+      const sentenceInstruction = customSentence
+        ? `The teacher specifically wants the illustration and primary example sentence to match this exact sentence: "${customSentence}". Put "${customSentence}" as the first item in "standard" and generate visualPromptStatic and visualPromptMotion directly depicting this exact sentence.`
+        : `Generate 2 natural situational example sentences for "standard", 1 simpler sentence for "simplified", and 1 advanced sentence for "extended", and generate visualPromptStatic and visualPromptMotion directly depicting the first "standard" sentence.`;
+
+      const userPrompt = `Target Mandarin vocabulary: "${word}". ${sentenceInstruction}
+Classify its inherent proficiency tier into TOCFL (TOCFL A1, A2, B1, B2, C1, or C2), HSK (HSK 1-6), ACTFL, and difficultyStars (1=Basic A1-A2, 2=Intermediate B1, 3=Upper-Intermediate B2, 4=Fluent C1-C2).`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              trad: { type: "STRING" },
+              simp: { type: "STRING" },
+              pinyin: { type: "STRING" },
+              zhuyin: { type: "STRING" },
+              pos: { type: "STRING" },
+              tocflLevel: { type: "STRING" },
+              hskLevel: { type: "STRING" },
+              actflLevel: { type: "STRING" },
+              difficultyStars: { type: "INTEGER" },
+              meaningEn: { type: "STRING" },
+              meaningZh: { type: "STRING" },
+              visualSuitabilityType: { type: "STRING" },
+              visualSuitabilityReason: { type: "STRING" },
+              shootingSuggestion: { type: "STRING" },
+              visualFocusZh: { type: "STRING" },
+              visualPromptStatic: { type: "STRING" },
+              visualPromptMotion: { type: "STRING" },
+              pedagogyTip: { type: "STRING" },
+              steps: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    title: { type: "STRING" },
+                    desc: { type: "STRING" }
+                  },
+                  required: ["title", "desc"]
+                }
+              },
+              collocations: { type: "ARRAY", items: { type: "STRING" } },
+              sentences: {
+                type: "OBJECT",
+                properties: {
+                  standard: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        trad: { type: "STRING" },
+                        simp: { type: "STRING" },
+                        pinyin: { type: "STRING" },
+                        zhuyin: { type: "STRING" },
+                        en: { type: "STRING" }
+                      },
+                      required: ["trad", "simp", "pinyin", "zhuyin", "en"]
+                    }
+                  },
+                  simplified: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        trad: { type: "STRING" },
+                        simp: { type: "STRING" },
+                        pinyin: { type: "STRING" },
+                        zhuyin: { type: "STRING" },
+                        en: { type: "STRING" }
+                      },
+                      required: ["trad", "simp", "pinyin", "zhuyin", "en"]
+                    }
+                  },
+                  extended: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        trad: { type: "STRING" },
+                        simp: { type: "STRING" },
+                        pinyin: { type: "STRING" },
+                        zhuyin: { type: "STRING" },
+                        en: { type: "STRING" }
+                      },
+                      required: ["trad", "simp", "pinyin", "zhuyin", "en"]
+                    }
+                  }
+                },
+                required: ["standard", "simplified", "extended"]
+              },
+              teacherPrompts: { type: "ARRAY", items: { type: "STRING" } }
+            },
+            required: [
+              "trad", "simp", "pinyin", "zhuyin", "pos",
+              "tocflLevel", "hskLevel", "actflLevel", "difficultyStars",
+              "meaningEn", "meaningZh", "visualSuitabilityType", "visualSuitabilityReason", "shootingSuggestion",
+              "visualFocusZh", "visualPromptStatic", "visualPromptMotion",
+              "pedagogyTip", "steps", "collocations", "sentences", "teacherPrompts"
+            ]
+          }
+        }
+      };
+
+      const result = await fetchWithTimeout(url, payload, signal, 15000);
+      const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error("第一階段語意分析未回傳有效 JSON");
+      return JSON.parse(rawText);
+    }
+
+    async function stageTwoDualModelAiImage(visualPrompt, signal) {
+      const key = resolveGeminiApiKey();
+      const errors = [];
+
+      // 端點 1：imagen-3.0-generate-002:predict
+      try {
+        const imagenUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${encodeURIComponent(key)}`;
+        const imgRes = await fetchWithTimeout(imagenUrl, {
+          instances: [{ prompt: visualPrompt }],
+          parameters: { sampleCount: 1, aspectRatio: "4:3" }
+        }, signal, 15000);
+        const pred = imgRes?.predictions?.[0];
+        if (pred?.bytesBase64Encoded) {
+          const mime = pred.mimeType || "image/png";
+          return { imageUrl: `data:${mime};base64,${pred.bytesBase64Encoded}`, engineName: "Imagen 3.0" };
+        }
+        errors.push("Imagen 3.0 未回傳影像");
+      } catch (e1) {
+        if (signal?.aborted) throw e1;
+        errors.push(`Imagen 3.0: ${e1.message}`);
+      }
+
+      // 端點 2：gemini-2.5-flash-image:generateContent
+      try {
+        const flashImgUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(key)}`;
+        const flashRes = await fetchWithTimeout(flashImgUrl, {
+          contents: [{ parts: [{ text: visualPrompt }] }],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+        }, signal, 15000);
+        const part = flashRes?.candidates?.[0]?.content?.parts?.find(p => p.inlineData && p.inlineData.data);
+        if (part?.inlineData?.data) {
+          const mime = part.inlineData.mimeType || "image/png";
+          return { imageUrl: `data:${mime};base64,${part.inlineData.data}`, engineName: "Gemini 2.5 Flash Image" };
+        }
+        errors.push("Gemini 2.5 Flash Image 未回傳影像");
+      } catch (e2) {
+        if (signal?.aborted) throw e2;
+        errors.push(`Gemini 2.5 Flash Image: ${e2.message}`);
+      }
+
+      if (!key) {
+        throw new Error("目前未設定 Gemini API Key，無法直接線上繪圖。您可以點右上角「API 設定」輸入金鑰，或直接點下方「一鍵複製完整提示詞」貼給 Gemini / ChatGPT 生圖！");
+      }
+      throw new Error(`雙模型繪圖暫時受限（${errors.join(" ｜ ")}）。您可點下方「一鍵複製完整提示詞」或上傳本機插圖。`);
+    }
+
+    function setButtonGeneratingVisual(isGenerating) {
+      const btnText = document.getElementById("generateVocabBtnText");
+      const btnIcon = document.getElementById("generateVocabIcon");
+      const regenText = document.getElementById("regenSentenceImgText");
+      const regenIcon = document.getElementById("regenSentenceImgIcon");
+
+      if (btnText) btnText.textContent = isGenerating ? "分析生圖中..." : "分析並生圖";
+      if (btnIcon) btnIcon.className = isGenerating ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-wand-magic-sparkles";
+      if (regenText) regenText.textContent = isGenerating ? "繪圖中..." : "依此例句重新 AI 繪圖";
+      if (regenIcon) regenIcon.className = isGenerating ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-paintbrush";
+    }
+
+    async function runTwoStageGeneration({ word, customSentence = "", usePresetDataOnly = false }) {
+      if (window.appState.activeAbortController) {
+        try { window.appState.activeAbortController.abort(); } catch (e) {}
+      }
+      const controller = new AbortController();
+      window.appState.activeAbortController = controller;
+      const seq = ++window.appState.requestSeq;
+
+      window.appState.currentWord = word;
+      window.appState.imageStatus = "loading";
+      window.appState.imageErrorMsg = "";
+      window.appState.currentImageUrl = "";
+
+      setButtonGeneratingVisual(true);
+      const statusBanner = document.getElementById("statusBannerText");
+      const statusDot = document.getElementById("statusDot");
+      const stageBadge = document.getElementById("pipelineStageBadge");
+      if (statusDot) statusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping inline-block shrink-0";
+
+      try {
+        if (!usePresetDataOnly) {
+          if (stageBadge) stageBadge.textContent = "階段 1/2：語意分級中...";
+          if (statusBanner) statusBanner.textContent = `階段 1/2：正在辨識《${word}》的 TOCFL / HSK 等級並更新下方系統提示詞...`;
+          window.renderWorkspace();
+
+          const analyzedData = await stageOneAnalyzeVocabAndSentence(word, customSentence, controller.signal);
+          if (seq !== window.appState.requestSeq) return;
+
+          window.appState.data = analyzedData;
+          if (!customSentence) {
+            PRESET_VOCAB_DB[word] = analyzedData;
+            syncSentenceBoxWithDifficulty();
+          } else {
+            window.appState.activeSentence = customSentence;
+          }
+          updateProficiencyCardUI();
+          updateSystemPromptPreview();
+        }
+
+        const d = window.appState.data;
+        const promptToUse = window.appState.visualMode === "motion"
+          ? (d.visualPromptMotion || d.visualPromptStatic)
+          : d.visualPromptStatic;
+
+        if (stageBadge) stageBadge.textContent = "階段 2/2：AI 繪圖中...";
+        if (statusBanner) statusBanner.textContent = `階段 2/2：正在依例句「${window.appState.activeSentence}」呼叫雙模型 AI 繪製插畫...`;
+        window.renderWorkspace();
+
+        const { imageUrl, engineName } = await stageTwoDualModelAiImage(promptToUse, controller.signal);
+        if (seq !== window.appState.requestSeq) return;
+
+        window.appState.currentImageUrl = imageUrl;
+        window.appState.imageStatus = "ready";
+        window.appState.imageErrorMsg = "";
+
+        if (stageBadge) stageBadge.textContent = `${engineName} 完成`;
+        if (statusDot) statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shrink-0";
+        const okMsg = `已完成《${word}》（${d.tocflLevel}）${engineName} 教學插畫、4 頁簡報與系統提示詞！`;
+        if (statusBanner) statusBanner.textContent = okMsg;
+        window.renderWorkspace();
+        window.showToast(okMsg);
+
+      } catch (err) {
+        if (seq !== window.appState.requestSeq) return;
+        window.appState.imageStatus = "error";
+        window.appState.imageErrorMsg = err?.message || "AI 繪圖請求失敗或逾時";
+        window.appState.currentImageUrl = "";
+
+        if (stageBadge) stageBadge.textContent = "提示詞已就緒";
+        if (statusDot) statusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 inline-block shrink-0";
+        if (statusBanner) statusBanner.textContent = `下方系統提示詞 (Prompt) 已為《${word}》自動更新完成！可直接一鍵複製使用。`;
+        window.renderWorkspace();
+      } finally {
+        if (seq === window.appState.requestSeq) {
+          setButtonGeneratingVisual(false);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 使用者互動事件處理
+    // =========================================================================
+    window.handleGenerateVocab = function () {
+      const inputEl = document.getElementById("vocabInput");
+      const raw = inputEl ? inputEl.value.trim() : "";
+      if (!raw) {
+        window.showToast("請先輸入要教學的華語生詞！");
+        if (inputEl) inputEl.focus();
+        return;
+      }
+
+      window.appState.activeSlideIndex = 1;
+      updateControlsHighlight();
+
+      const preset = PRESET_VOCAB_DB[raw];
+      if (preset) {
+        window.appState.data = preset;
+        syncSentenceBoxWithDifficulty();
+        updateProficiencyCardUI();
+        updateSystemPromptPreview();
+        runTwoStageGeneration({ word: raw, customSentence: "", usePresetDataOnly: true });
+      } else {
+        const simpWord = convertToSimplified(raw);
+        const defaultTrad = `我們今天一起學習「${raw}」這個生詞的用法。`;
+        const defaultSimp = `我们今天一起学习“${simpWord}”这个生词的用法。`;
+        window.appState.data = {
+          trad: raw,
+          simp: simpWord,
+          pinyin: "pīn yīn",
+          zhuyin: "ㄓㄨˋ ㄧㄣ",
+          pos: "目標生詞",
+          tocflLevel: "TOCFL B1",
+          hskLevel: "HSK 3-4",
+          actflLevel: "Intermediate",
+          difficultyStars: 2,
+          meaningEn: `target vocabulary "${raw}"`,
+          meaningZh: `華語生詞「${raw}」的核心語意與情境應用。`,
+          visualSuitabilityType: "情境插畫 / 三格動態分鏡（依具體例句動作與場景決定）",
+          visualSuitabilityReason: `針對生詞「${raw}」，透過具體生活場景與人物互動呈現其語意焦點，避免抽象文字堆疊。`,
+          shootingSuggestion: `建議於真實日常生活或校園互動場景中，拍攝人物自然使用「${raw}」的動作與神態特寫。`,
+          visualFocusZh: `「${raw}」在生活情境中的具體畫面表現`,
+          visualPromptStatic: `Flat educational vector illustration, clean solid white background, single clear visual focus, uncluttered minimal composition, warm textbook style, strictly no text, no words, no letters, no numbers, no Chinese characters: a clear everyday life scenario visually illustrating the Mandarin word "${raw}" through expressive character actions and clear props.`,
+          visualPromptMotion: `Flat educational vector illustration 3-panel horizontal comic strip separated by clean white borders on a pure white background, strictly no text, no words, no letters, no Chinese characters: Panel 1 initial context before "${raw}"; Panel 2 core action demonstrating "${raw}"; Panel 3 clear outcome after "${raw}".`,
+          pedagogyTip: `針對《${raw}》：建議先呈現無文字干擾的情境插畫引導學生猜測詞義，再帶入核心搭配詞與個人經驗造句。`,
+          steps: [
+            { title: "1. 起因 Before", desc: `呈現「${raw}」發生前的背景情境` },
+            { title: "2. 動作 Core", desc: `展現「${raw}」的核心動作或狀態變化` },
+            { title: "3. 結果 After", desc: `呈現「${raw}」完成後的互動結果` }
+          ],
+          collocations: [`${raw}的用法`, `非常${raw}`, `開始${raw}`],
+          sentences: {
+            standard: [{ trad: defaultTrad, simp: defaultSimp, pinyin: "", zhuyin: "", en: `Today we learn how to use "${raw}".` }],
+            simplified: [{ trad: `這是「${raw}」。`, simp: `这是“${simpWord}”。`, pinyin: "", zhuyin: "", en: `This is "${raw}".` }],
+            extended: [{ trad: `在實際溝通中自然運用「${raw}」，能讓表達更加道地精準。`, simp: `在实际沟通中自然运用“${simpWord}”，能让表达更加地道精准。`, pinyin: "", zhuyin: "", en: `Using "${raw}" naturally in communication makes expression authentic.` }]
+          },
+          teacherPrompts: [
+            `看這張情境示意圖，請試著描述畫面中的人物正在做什麼？`,
+            `請結合你的生活經驗，用「${raw}」造一個完整的句子。`
+          ]
+        };
+        window.appState.activeSentence = window.appState.script === "traditional" ? defaultTrad : defaultSimp;
+        const box = document.getElementById("sentenceInput");
+        if (box) box.value = window.appState.activeSentence;
+        updateProficiencyCardUI();
+        updateSystemPromptPreview();
+        runTwoStageGeneration({ word: raw, customSentence: "", usePresetDataOnly: false });
+      }
+    };
+
+    window.loadPresetWord = function (word) {
+      const inputEl = document.getElementById("vocabInput");
+      if (inputEl) inputEl.value = word;
+      window.appState.sentenceDifficulty = "standard";
+      const sel = document.getElementById("sentenceLevelSelect");
+      if (sel) sel.value = "standard";
+
+      const preset = PRESET_VOCAB_DB[word];
+      if (!preset) return;
+
+      if (window.appState.activeAbortController) {
+        try { window.appState.activeAbortController.abort(); } catch (e) {}
+      }
+      window.appState.requestSeq++;
+      setButtonGeneratingVisual(false);
+
+      window.appState.currentWord = word;
+      window.appState.data = preset;
+      window.appState.imageStatus = "preset";
+      window.appState.currentImageUrl = "";
+      window.appState.imageErrorMsg = "";
+      window.appState.activeSlideIndex = 1;
+
+      syncSentenceBoxWithDifficulty();
+      updateProficiencyCardUI();
+      updateControlsHighlight();
+      updateSystemPromptPreview();
+      window.renderWorkspace();
+
+      const statusBanner = document.getElementById("statusBannerText");
+      const statusDot = document.getElementById("statusDot");
+      const stageBadge = document.getElementById("pipelineStageBadge");
+      if (stageBadge) stageBadge.textContent = "示範詞已就緒";
+      if (statusDot) statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shrink-0";
+      if (statusBanner) statusBanner.textContent = `已切換至示範詞《${word}》（${preset.tocflLevel}｜${preset.hskLevel}），下方系統提示詞已同步更新！`;
+      window.showToast(`已切換至《${word}》（${preset.tocflLevel}）！`);
+    };
+
+    window.onSentenceTextTyping = function (val) {
+      window.appState.activeSentence = val;
+      const diff = window.appState.sentenceDifficulty;
+      const list = window.appState.data?.sentences?.[diff];
+      if (list && list[0]) {
+        if (window.appState.script === "traditional") {
+          list[0].trad = val;
+          list[0].simp = convertToSimplified(val);
+        } else {
+          list[0].simp = val;
+        }
+      }
+      updateSystemPromptPreview();
+      window.renderWorkspace();
+    };
+
+    window.regenerateImageForSentence = function () {
+      const box = document.getElementById("sentenceInput");
+      const sent = box ? box.value.trim() : "";
+      if (!sent) {
+        window.showToast("請先在例句欄輸入句子！");
+        if (box) box.focus();
+        return;
+      }
+      window.appState.activeSentence = sent;
+      updateSystemPromptPreview();
+      runTwoStageGeneration({
+        word: window.appState.currentWord,
+        customSentence: sent,
+        usePresetDataOnly: false
+      });
+    };
+
+    window.cycleExampleSentence = function () {
+      const d = window.appState.data;
+      if (!d) return;
+      const diff = window.appState.sentenceDifficulty;
+      const list = d.sentences?.[diff] || d.sentences?.standard;
+      if (list && list.length > 1) {
+        const first = list.shift();
+        list.push(first);
+        syncSentenceBoxWithDifficulty();
+        updateSystemPromptPreview();
+        window.renderWorkspace();
+        window.showToast("已切換例句並同步更新下方提示詞！");
+        return;
+      }
+      window.regenerateImageForSentence();
+    };
+
+    window.setSentenceDifficulty = function (diff) {
+      window.appState.sentenceDifficulty = diff;
+      syncSentenceBoxWithDifficulty();
+      updateSystemPromptPreview();
+      window.renderWorkspace();
+    };
+
+    window.setVisualMode = function (mode) {
+      window.appState.visualMode = mode;
+      updateControlsHighlight();
+      updateSystemPromptPreview();
+      if (window.appState.imageStatus === "preset" && window.appState.data?.presetSvgStatic) {
+        window.renderWorkspace();
+        window.showToast(mode === "motion" ? "已切換為「三格動態分鏡」，提示詞已同步更新！" : "已切換為「單幅情境插畫」，提示詞已同步更新！");
+        return;
+      }
+      window.retryAiImageOnly();
+    };
+
+    window.retryAiImageOnly = function () {
+      const d = window.appState.data;
+      if (!d) return;
+      runTwoStageGeneration({
+        word: window.appState.currentWord,
+        customSentence: window.appState.activeSentence,
+        usePresetDataOnly: Boolean(d.visualPromptStatic)
+      });
+    };
+
+    window.usePresetSvgFallbackIfAvailable = function () {
+      const d = window.appState.data;
+      if (d && (d.presetSvgStatic || d.presetSvgMotion)) {
+        window.appState.imageStatus = "preset";
+        window.appState.imageErrorMsg = "";
+        window.renderWorkspace();
+        window.showToast("已切回顯示示範教學向量插畫。");
+      }
+    };
+
+    window.triggerLocalImageUpload = function () {
+      const uploader = document.getElementById("localImageUploader");
+      if (uploader) uploader.click();
+    };
+
+    window.handleLocalImageUpload = function (event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        window.appState.currentImageUrl = e.target.result;
+        window.appState.imageStatus = "ready";
+        window.appState.imageErrorMsg = "";
+        const statusDot = document.getElementById("statusDot");
+        const statusBanner = document.getElementById("statusBannerText");
+        if (statusDot) statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block shrink-0";
+        if (statusBanner) statusBanner.textContent = `已匯入本機插圖「${file.name}」並嵌入 4 頁教學簡報！`;
+        window.renderWorkspace();
+        window.showToast("已匯入本機圖片至投影片！");
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    };
+
+    window.toggleScript = function () {
+      window.appState.script = window.appState.script === "traditional" ? "simplified" : "traditional";
+      document.getElementById("scriptToggleBtn").textContent = window.appState.script === "traditional" ? "繁體中文" : "简体中文";
+      syncSentenceBoxWithDifficulty();
+      updateSystemPromptPreview();
+      window.renderWorkspace();
+      window.showToast(window.appState.script === "traditional" ? "已切換為繁體中文" : "已切换为简体中文");
+    };
+
+    window.setPhoneticMode = function (mode) {
+      window.appState.phonetic = mode;
+      updateSystemPromptPreview();
+      window.renderWorkspace();
+    };
+
+    window.toggleQuizMask = function (key) {
+      window.appState.masks[key] = !window.appState.masks[key];
+      updateControlsHighlight();
+      window.renderWorkspace();
+    };
+
+    window.switchActiveSlide = function (idx) {
+      if (idx < 0) idx = 3;
+      if (idx > 3) idx = 0;
+      window.appState.activeSlideIndex = idx;
+      updateControlsHighlight();
+      window.renderWorkspace();
+    };
+
+    // =========================================================================
+    // UI 同步與投影片渲染
+    // =========================================================================
+    function formatPhonetic(d) {
+      if (!d) return "";
+      if (window.appState.phonetic === "pinyin") return d.pinyin;
+      if (window.appState.phonetic === "zhuyin") return d.zhuyin;
+      if (window.appState.phonetic === "both") return `${d.pinyin}  |  ${d.zhuyin}`;
+      return "";
+    }
+
+    function syncSentenceBoxWithDifficulty() {
+      const d = window.appState.data;
+      if (!d) return;
+      const diff = window.appState.sentenceDifficulty;
+      const list = d.sentences?.[diff] || d.sentences?.standard || [];
+      const first = list[0];
+      if (!first) return;
+      window.appState.activeSentence = window.appState.script === "traditional"
+        ? first.trad
+        : (first.simp || convertToSimplified(first.trad));
+      const box = document.getElementById("sentenceInput");
+      if (box) box.value = window.appState.activeSentence;
+    }
+
+    function updateProficiencyCardUI() {
+      const d = window.appState.data;
+      if (!d) return;
+      const stars = Math.min(4, Math.max(1, Number(d.difficultyStars) || 1));
+      const style = DIFFICULTY_STYLES[stars] || DIFFICULTY_STYLES[1];
+
+      const card = document.getElementById("proficiencyCard");
+      const title = document.getElementById("proficiencyTitle");
+      const badge = document.getElementById("difficultyStars");
+      const tip = document.getElementById("pedagogyTipText");
+
+      if (card) card.className = `rounded-2xl p-4 border-2 transition-all duration-300 space-y-2.5 ${style.cardBg}`;
+      if (title) {
+        title.className = `text-sm sm:text-base font-black mt-0.5 ${style.titleColor}`;
+        title.textContent = `${style.tierLabel} · ${d.tocflLevel}｜${d.hskLevel}｜${d.actflLevel}`;
+      }
+      if (badge) {
+        badge.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 tracking-wider ${style.badgeBg}`;
+        badge.textContent = style.stars;
+      }
+      if (tip) tip.textContent = d.pedagogyTip;
+
+      for (let i = 1; i <= 4; i++) {
+        const seg = document.getElementById(`bar-seg-${i}`);
+        if (seg) {
+          seg.className = i <= stars
+            ? `rounded-full transition-all ${style.barColor}`
+            : "rounded-full bg-slate-200 transition-all";
+        }
+      }
+    }
+
+    function updateControlsHighlight() {
+      ["static", "motion"].forEach(m => {
+        const btn = document.getElementById("mode-" + m);
+        if (!btn) return;
+        btn.className = window.appState.visualMode === m
+          ? "py-2 px-2.5 rounded-lg font-bold bg-indigo-600 text-white shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+          : "py-2 px-2.5 rounded-lg font-bold text-slate-700 hover:bg-slate-200/70 transition flex items-center justify-center gap-1.5 cursor-pointer";
+      });
+
+      [0, 1, 2, 3].forEach(idx => {
+        const tab = document.getElementById("tab-slide-" + idx);
+        if (!tab) return;
+        tab.className = window.appState.activeSlideIndex === idx
+          ? "px-3 py-1.5 rounded-xl font-bold bg-indigo-600 text-white shadow-2xs transition cursor-pointer"
+          : "px-3 py-1.5 rounded-xl font-bold bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200 transition cursor-pointer";
+      });
+
+      const maskMap = { word: "mask-word-btn", phonetic: "mask-phonetic-btn", meaning: "mask-meaning-btn" };
+      Object.keys(maskMap).forEach(k => {
+        const btn = document.getElementById(maskMap[k]);
+        if (!btn) return;
+        btn.className = window.appState.masks[k]
+          ? "py-1.5 px-2 rounded-lg border border-cinnabar-500 bg-cinnabar-500 text-white font-bold transition cursor-pointer"
+          : "py-1.5 px-2 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition cursor-pointer";
+      });
+    }
+
+    function renderVisualSlotHtml(d) {
+      const status = window.appState.imageStatus;
+      const focusDesc = d?.visualFocusZh || `「${window.appState.activeSentence}」教學情境`;
+
+      if (status === "ready" && window.appState.currentImageUrl) {
+        return `<img src="${window.appState.currentImageUrl}" alt="${focusDesc}" class="w-full h-full max-h-full object-contain rounded-xl block" />`;
+      }
+
+      if (status === "preset" && d && (d.presetSvgStatic || d.presetSvgMotion)) {
+        return window.appState.visualMode === "motion"
+          ? (d.presetSvgMotion || d.presetSvgStatic)
+          : d.presetSvgStatic;
+      }
+
+      if (status === "error") {
+        const hasPresetBackup = Boolean(d && (d.presetSvgStatic || d.presetSvgMotion));
+        return `
+          <div class="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-amber-50/85 rounded-xl border border-amber-300 overflow-y-auto">
+            <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mb-2 shrink-0">
+              <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
+            </div>
+            <div class="text-xs sm:text-sm font-black text-slate-900">未偵測到線上繪圖金鑰（已為您產出專屬提示詞）</div>
+            <p class="text-[11px] text-slate-700 mt-1 max-w-sm leading-relaxed">${window.appState.imageErrorMsg}</p>
+            <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onclick="window.copyFullSystemPrompt()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-regular fa-copy"></i>
+                <span>複製下方提示詞</span>
+              </button>
+              <button type="button" onclick="window.openApiSettingModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-key"></i>
+                <span>設定 API Key</span>
+              </button>
+              <button type="button" onclick="window.triggerLocalImageUpload()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-upload"></i>
+                <span>上傳本機插圖</span>
+              </button>
+              ${hasPresetBackup ? `
+                <button type="button" onclick="window.usePresetSvgFallbackIfAvailable()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
+                  <i class="fa-solid fa-image"></i>
+                  <span>切回示範向量圖</span>
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="w-full h-full flex flex-col items-center justify-center p-5 text-center bg-indigo-50/75 rounded-xl border border-indigo-100">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md mb-2.5">
+            <i class="fa-solid fa-paintbrush text-amber-300 text-base animate-bounce"></i>
+          </div>
+          <div class="text-xs sm:text-sm font-black text-indigo-950">AI 正在依例句「${window.appState.activeSentence}」繪製插畫...</div>
+          <div class="text-[11px] text-indigo-700 font-medium mt-1 max-w-sm leading-relaxed">視覺焦點：${focusDesc}</div>
+        </div>
+      `;
+    }
+
+    function highlightTargetWordInSentence(sentence, targetWord) {
+      if (!sentence || !targetWord) return sentence;
+      const escaped = targetWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return sentence.replace(
+        new RegExp(escaped, "g"),
+        `<span class="px-1.5 py-0.5 mx-0.5 rounded-md bg-cinnabar-500/15 text-cinnabar-600 font-black underline decoration-cinnabar-500 decoration-2 underline-offset-4">${targetWord}</span>`
+      );
+    }
+
+    function buildSlideHtmlByIndex(slideIdx) {
+      const d = window.appState.data;
+      if (!d) return "";
+      const isTrad = window.appState.script === "traditional";
+      const displayWord = isTrad ? d.trad : (d.simp || convertToSimplified(d.trad));
+      const phoneticStr = formatPhonetic(d);
+      const stars = Math.min(4, Math.max(1, Number(d.difficultyStars) || 1));
+      const style = DIFFICULTY_STYLES[stars] || DIFFICULTY_STYLES[1];
+      const diffList = d.sentences?.[window.appState.sentenceDifficulty] || d.sentences?.standard || [];
+      const mainPromptQ = (d.teacherPrompts && d.teacherPrompts[0]) || `請大家看圖，試著用「${displayWord}」說一句話！`;
+      const displayCollocations = (d.collocations || []).map(c => isTrad ? c : convertToSimplified(c));
+
+      const wMask = window.appState.masks.word ? "quiz-mask" : "";
+      const pMask = window.appState.masks.phonetic ? "quiz-mask" : "";
+      const mMask = window.appState.masks.meaning ? "quiz-mask" : "";
+      const visualSlotHtml = renderVisualSlotHtml(d);
+
+      // P.1 專屬封面頁
+      if (slideIdx === 0) {
+        return `
+          <div class="w-full h-full bg-inkblue-700 text-white p-7 sm:p-12 flex flex-col justify-between relative overflow-hidden">
+            <div class="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-inkblue-600/40 pointer-events-none"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 z-10">
+              <span class="px-3 py-1 rounded-full bg-amber-300 text-inkblue-900 text-xs font-bold tracking-wider uppercase">TCFL / TCSL 視覺化華語教學簡報</span>
+              <span class="px-3 py-1 rounded-full text-xs font-bold ${style.badgeBg}">${style.tierLabel} · ${d.tocflLevel}｜${d.hskLevel} (${style.stars})</span>
+            </div>
+            <div class="my-auto z-10 space-y-3">
+              <div class="text-lg sm:text-xl font-semibold text-amber-300 tracking-wide">${phoneticStr || d.pinyin}</div>
+              <h2 class="text-4xl sm:text-6xl font-black font-serif tracking-tight">生詞教學：《${displayWord}》</h2>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <span class="px-3.5 py-1 rounded-xl bg-white/15 text-sm font-bold">${d.pos}</span>
+                <span class="text-sm sm:text-base text-inkblue-100">${d.meaningEn}</span>
+              </div>
+              <div class="w-20 h-1.5 bg-cinnabar-500 rounded-full mt-3"></div>
+            </div>
+            <div class="z-10 bg-inkblue-800/85 border border-inkblue-600 rounded-2xl px-4 py-2.5 flex items-center gap-3">
+              <span class="px-2.5 py-1 rounded-lg bg-cinnabar-500 text-white text-xs font-bold shrink-0">圖解對應例句</span>
+              <span class="text-sm sm:text-base font-bold text-amber-100 truncate">${window.appState.activeSentence}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // P.2 例句主教學頁
+      if (slideIdx === 1) {
+        const highlightedMainSent = highlightTargetWordInSentence(window.appState.activeSentence, displayWord);
+        const secondEx = diffList[1] || d.sentences?.standard?.[1];
+        const secondSentText = secondEx ? (isTrad ? secondEx.trad : (secondEx.simp || convertToSimplified(secondEx.trad))) : "";
+        const highlightedSecondSent = highlightTargetWordInSentence(secondSentText, displayWord);
+
+        return `
+          <div class="w-full h-full bg-paper flex flex-col justify-between p-4 sm:p-6 overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-2.5 shrink-0">
+              <div>
+                <div onclick="this.classList.toggle('quiz-revealed')" class="text-xs sm:text-sm font-bold text-inkblue-600 ${pMask}">${phoneticStr}</div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 onclick="this.classList.toggle('quiz-revealed')" class="text-2xl sm:text-4xl font-black font-serif text-slate-900 ${wMask}">${displayWord}</h2>
+                  <span class="px-2.5 py-0.5 rounded-full bg-inkblue-700 text-white text-[11px] font-bold">${d.pos}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${style.badgeBg}">${style.tierLabel} · ${d.tocflLevel}｜${d.hskLevel}</span>
+                </div>
+              </div>
+              <div onclick="this.classList.toggle('quiz-revealed')" class="bg-white border border-stone-200 rounded-2xl px-3.5 py-1.5 max-w-md shadow-2xs ${mMask}">
+                <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">${d.meaningEn}</div>
+                <div class="text-[11px] text-slate-700 line-clamp-1">${isTrad ? d.meaningZh : convertToSimplified(d.meaningZh)}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 flex-1 min-h-0 py-2.5 items-stretch overflow-hidden">
+              <div class="md:col-span-6 h-full min-h-0 bg-white rounded-2xl border-2 border-inkblue-200 p-2.5 flex flex-col justify-between shadow-2xs overflow-hidden">
+                <div class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+                  ${visualSlotHtml}
+                </div>
+                <div class="mt-2 px-3 py-1 rounded-xl bg-inkblue-700 text-white text-[11px] font-bold flex items-center justify-between gap-2 shrink-0 overflow-hidden">
+                  <span class="truncate">焦點：${isTrad ? d.visualFocusZh : convertToSimplified(d.visualFocusZh)}</span>
+                  <span class="text-amber-300 shrink-0">${window.appState.visualMode === 'motion' ? '三格分鏡' : '單幅插畫'}</span>
+                </div>
+              </div>
+
+              <div class="md:col-span-6 h-full min-h-0 flex flex-col justify-between gap-2 overflow-y-auto pr-0.5">
+                <div onclick="this.classList.toggle('quiz-revealed')" class="bg-white rounded-2xl p-3 border-2 border-cinnabar-500/45 shadow-2xs space-y-1 ${mMask}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold bg-cinnabar-500 text-white px-2 py-0.5 rounded-md shrink-0">圖解對應例句</span>
+                    <span class="text-[11px] text-inkblue-600 font-semibold truncate">${diffList[0]?.pinyin || ""}</span>
+                  </div>
+                  <div class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${highlightedMainSent}</div>
+                  <div class="text-[11px] text-slate-500 line-clamp-1">${diffList[0]?.en || ""}</div>
+                </div>
+
+                ${secondEx ? `
+                  <div onclick="this.classList.toggle('quiz-revealed')" class="bg-white rounded-2xl p-2.5 border border-stone-200 space-y-0.5 ${mMask}">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[10px] font-bold bg-inkblue-100 text-inkblue-800 px-2 py-0.5 rounded-md shrink-0">延伸對比例句</span>
+                      <span class="text-[10px] text-slate-500 truncate">${secondEx.pinyin}</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${highlightedSecondSent}</div>
+                  </div>
+                ` : ""}
+
+                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                  ${displayCollocations.slice(0, 4).map(col => `
+                    <span class="px-2.5 py-1 rounded-lg bg-inkblue-50 border border-inkblue-200 text-inkblue-800 text-xs font-bold">${col}</span>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-amber-50 border border-amber-300 rounded-xl px-3.5 py-2 text-xs text-amber-950 font-bold flex items-center gap-2 shrink-0 mt-1">
+              <i class="fa-solid fa-comments text-cinnabar-500 shrink-0"></i>
+              <span class="truncate">教師引導提問：「${isTrad ? mainPromptQ : convertToSimplified(mainPromptQ)}」</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // P.3 看圖說句測驗頁
+      if (slideIdx === 2) {
+        const highlightedAns = highlightTargetWordInSentence(window.appState.activeSentence, displayWord);
+        return `
+          <div class="w-full h-full bg-paper p-5 sm:p-7 flex flex-col justify-between overflow-hidden">
+            <div class="flex items-center justify-between gap-4 border-b border-stone-200 pb-2.5 shrink-0">
+              <div>
+                <span class="text-[11px] font-bold text-cinnabar-600 tracking-widest uppercase">PICTURE-TO-SENTENCE ELICITATION · 看圖說句測驗</span>
+                <h2 class="text-lg sm:text-2xl font-black font-serif text-inkblue-800 mt-0.5">請觀察情境插畫，說出目標生詞與完整句子！</h2>
+              </div>
+              <div onclick="this.classList.toggle('quiz-revealed')" class="quiz-mask px-4 py-1.5 rounded-2xl bg-inkblue-800 text-white text-center shrink-0" title="點擊揭曉生詞">
+                <div class="text-[11px] text-amber-300">${d.pinyin}</div>
+                <div class="text-xl sm:text-2xl font-black font-serif">${displayWord}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 flex-1 min-h-0 py-2.5 items-stretch overflow-hidden">
+              <div class="md:col-span-7 h-full min-h-0 bg-white rounded-2xl border-2 border-inkblue-200 p-3 flex items-center justify-center shadow-2xs overflow-hidden">
+                ${visualSlotHtml}
+              </div>
+
+              <div class="md:col-span-5 h-full min-h-0 bg-white rounded-2xl border border-stone-200 p-4 flex flex-col justify-between shadow-2xs overflow-y-auto">
+                <div class="space-y-1.5">
+                  <div class="text-xs font-bold text-cinnabar-600 flex items-center gap-1.5">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                    <span>教師引導提問：</span>
+                  </div>
+                  <p class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">「${isTrad ? mainPromptQ : convertToSimplified(mainPromptQ)}」</p>
+                </div>
+
+                <div class="pt-3 border-t border-stone-100 space-y-1.5">
+                  <div class="text-xs font-bold text-slate-500">目標完整例句（點擊模糊區塊揭曉）：</div>
+                  <div onclick="this.classList.toggle('quiz-revealed')" class="quiz-mask p-3 rounded-xl bg-inkblue-50 border border-inkblue-200 text-sm sm:text-base font-bold text-slate-900">
+                    ${highlightedAns}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-[11px] text-slate-500 flex items-center justify-between shrink-0">
+              <span>教學提示：先引導學生看圖描述主體、色彩與動作，再點擊右側模糊區塊核對完整句型</span>
+              <span class="font-bold text-inkblue-700">點擊模糊處即可逐一揭曉</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // P.4 搭配詞與造句延伸頁
+      return `
+        <div class="w-full h-full bg-paper p-5 sm:p-7 flex flex-col justify-between overflow-hidden">
+          <div class="flex items-center justify-between border-b border-stone-200 pb-2.5 shrink-0">
+            <div>
+              <span class="text-[11px] font-bold text-inkblue-600 tracking-widest uppercase">COLLOCATIONS & PRODUCTION · 詞彙搭配與造句延伸</span>
+              <h2 class="text-xl sm:text-3xl font-black font-serif text-inkblue-800 mt-0.5">《${displayWord}》高頻搭配詞與分級語料</h2>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${style.badgeBg}">${style.tierLabel} · ${d.tocflLevel}｜${d.hskLevel}</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 flex-1 min-h-0 py-2.5 items-stretch overflow-hidden">
+            <div class="md:col-span-5 h-full min-h-0 bg-white rounded-2xl border border-stone-200 p-4 flex flex-col justify-between shadow-2xs overflow-y-auto">
+              <div>
+                <h3 class="text-sm font-bold text-cinnabar-600 mb-2.5 flex items-center gap-1.5">
+                  <i class="fa-solid fa-cubes"></i>
+                  <span>必學高頻搭配詞 (Collocations)</span>
+                </h3>
+                <div class="grid grid-cols-1 gap-2">
+                  ${displayCollocations.map((col, idx) => `
+                    <div class="px-3.5 py-2 rounded-xl bg-inkblue-50 border border-inkblue-200 flex items-center justify-between">
+                      <span class="text-sm font-bold text-inkblue-900">${col}</span>
+                      <span class="text-[11px] font-bold text-inkblue-600">#${idx + 1}</span>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+              <div class="mt-2.5 pt-2 border-t border-stone-100 text-xs text-slate-600">
+                核心釋義：${isTrad ? d.meaningZh : convertToSimplified(d.meaningZh)}
+              </div>
+            </div>
+
+            <div class="md:col-span-7 h-full min-h-0 bg-white rounded-2xl border border-stone-200 p-4 flex flex-col justify-between shadow-2xs overflow-y-auto">
+              <div class="space-y-2.5">
+                <h3 class="text-sm font-bold text-inkblue-800 flex items-center gap-1.5">
+                  <i class="fa-solid fa-pen-to-square text-cinnabar-500"></i>
+                  <span>課堂造句與口語產出任務</span>
+                </h3>
+                <div class="p-3 rounded-xl bg-paper border border-stone-200 space-y-1">
+                  <div class="text-[11px] font-bold text-inkblue-700">圖解示範例句：</div>
+                  <div class="text-sm sm:text-base font-bold text-slate-900">${highlightTargetWordInSentence(window.appState.activeSentence, displayWord)}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-cinnabar-50 border border-cinnabar-100 space-y-1">
+                  <div class="text-xs font-bold text-cinnabar-600">遷移造句挑戰：</div>
+                  <p class="text-sm font-bold text-slate-900 leading-relaxed">「${isTrad ? ((d.teacherPrompts && d.teacherPrompts[1]) || mainPromptQ) : convertToSimplified((d.teacherPrompts && d.teacherPrompts[1]) || mainPromptQ)}」</p>
+                </div>
+              </div>
+              <div class="text-xs text-slate-500 pt-2 border-t border-stone-100 truncate">
+                三格情境邏輯：${(d.steps || []).map(st => st.title).join(" → ")}
+              </div>
+            </div>
+          </div>
+
+          <div class="text-right text-[11px] text-slate-500 shrink-0">
+            華語生詞 AI 繪圖與程度辨識簡報系統 · 下方附完整系統提示詞 (Prompt) 供複製使用
+          </div>
+        </div>
+      `;
+    }
+
+    window.renderWorkspace = function () {
+      const d = window.appState.data;
+      if (!d) return;
+      const isTrad = window.appState.script === "traditional";
+      const displayWord = isTrad ? d.trad : (d.simp || convertToSimplified(d.trad));
+      const stars = Math.min(4, Math.max(1, Number(d.difficultyStars) || 1));
+      const style = DIFFICULTY_STYLES[stars] || DIFFICULTY_STYLES[1];
+
+      const slideHtml = buildSlideHtmlByIndex(window.appState.activeSlideIndex);
+      document.getElementById("slideStageContainer").innerHTML = slideHtml;
+      document.getElementById("fsSlideStage").innerHTML = slideHtml;
+
+      document.getElementById("slidePageIndicator").textContent = `第 ${window.appState.activeSlideIndex + 1} / 4 頁`;
+      document.getElementById("fsPageIndicator").textContent = `${window.appState.activeSlideIndex + 1} / 4`;
+      document.getElementById("fsHeaderTitle").textContent = `生詞教學：《${displayWord}》（${style.tierLabel}）｜圖解例句：${window.appState.activeSentence}`;
+    };
+
+    // =========================================================================
+    // 語音朗讀、全螢幕放映與 .pptx / PDF 簡報匯出
+    // =========================================================================
+    window.speakWordAndSentence = function (rate = 1.0) {
+      if (!("speechSynthesis" in window)) {
+        window.showToast("目前瀏覽器不支援語音合成朗讀。");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const d = window.appState.data;
+      const isTrad = window.appState.script === "traditional";
+      const word = d ? (isTrad ? d.trad : (d.simp || convertToSimplified(d.trad))) : "";
+      const textToRead = `${word}。${window.appState.activeSentence}`;
+
+      const utter = new SpeechSynthesisUtterance(textToRead);
+      utter.lang = isTrad ? "zh-TW" : "zh-CN";
+      utter.rate = rate;
+      window.speechSynthesis.speak(utter);
+      window.showToast(`正在以 ${rate}x 語速朗讀：「${textToRead}」`);
+    };
+
+    window.openPresentationMode = function (startIdx = null) {
+      if (typeof startIdx === "number") {
+        window.appState.activeSlideIndex = startIdx;
+      }
+      updateControlsHighlight();
+      window.renderWorkspace();
+      document.getElementById("fullscreenModal").classList.remove("hidden");
+    };
+
+    window.closePresentationMode = function () {
+      document.getElementById("fullscreenModal").classList.add("hidden");
+    };
+
+    window.printOrSavePdfDeck = function () {
+      const container = document.getElementById("printDeckContainer");
+      if (!container) return;
+      container.innerHTML = [0, 1, 2, 3].map(idx => `
+        <div class="print-slide-page">${buildSlideHtmlByIndex(idx)}</div>
+      `).join("");
+      window.showToast("正在開啟列印 / 存為 PDF 4 頁完整簡報視窗...");
+      setTimeout(() => window.print(), 200);
+    };
+
+    function convertSvgStringToPngDataUrl(svgString) {
+      return new Promise((resolve) => {
+        if (!svgString) { resolve(""); return; }
+        try {
+          const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+          const url = URL.createObjectURL(svgBlob);
+          const img = new Image();
+          img.onload = function () {
+            const canvas = document.createElement("canvas");
+            canvas.width = 960;
+            canvas.height = 570;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL("image/png"));
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(url);
+            resolve("");
+          };
+          img.src = url;
+        } catch (e) {
+          resolve("");
+        }
+      });
+    }
+
+    window.exportCurrentWordPptx = async function () {
+      const d = window.appState.data;
+      if (!d) return;
+      const isTrad = window.appState.script === "traditional";
+      const displayWord = isTrad ? d.trad : (d.simp || convertToSimplified(d.trad));
+      const phoneticStr = formatPhonetic(d) || d.pinyin;
+      const stars = Math.min(4, Math.max(1, Number(d.difficultyStars) || 1));
+      const style = DIFFICULTY_STYLES[stars] || DIFFICULTY_STYLES[1];
+      const activeSent = window.appState.activeSentence;
+      const mainPromptQ = (d.teacherPrompts && d.teacherPrompts[0]) || "";
+
+      if (typeof window.PptxGenJS === "undefined") {
+        window.showToast("外部 PPTX 元件載入中，已為您開啟列印 / 存為 PDF 簡報備援！");
+        window.printOrSavePdfDeck();
+        return;
+      }
+
+      window.showToast(`正在匯出《${displayWord}》的 4 頁 PowerPoint 簡報 (.pptx)...`);
+
+      let slideImgData = "";
+      if (window.appState.imageStatus === "ready" && window.appState.currentImageUrl) {
+        slideImgData = window.appState.currentImageUrl;
+      } else if (window.appState.imageStatus === "preset" && (d.presetSvgStatic || d.presetSvgMotion)) {
+        const svgStr = window.appState.visualMode === "motion" ? (d.presetSvgMotion || d.presetSvgStatic) : d.presetSvgStatic;
+        slideImgData = await convertSvgStringToPngDataUrl(svgStr);
+      }
+
+      try {
+        const pptx = new window.PptxGenJS();
+        pptx.layout = "LAYOUT_WIDE";
+
+        // P.1 封面頁
+        const s1 = pptx.addSlide();
+        s1.background = { color: "1E3A5F" };
+        s1.addText("TCFL / TCSL 視覺化華語教學簡報", { x: 0.9, y: 1.4, w: 7.5, h: 0.45, fontSize: 15, bold: true, color: "FDE68A" });
+        s1.addText(`${style.tierLabel} · ${d.tocflLevel}｜${d.hskLevel}`, { x: 8.4, y: 1.4, w: 4.1, h: 0.45, fontSize: 13, bold: true, color: "FDE68A", align: "right" });
+        s1.addText(`生詞教學：《${displayWord}》`, { x: 0.9, y: 2.05, w: 11.5, h: 1.4, fontSize: 48, bold: true, color: "FFFFFF" });
+        s1.addText(`${phoneticStr}   |   ${d.pos}   |   ${d.meaningEn}`, { x: 0.9, y: 3.65, w: 11.5, h: 0.6, fontSize: 19, color: "D9E2EC" });
+        s1.addShape(pptx.ShapeType.rect, { x: 0.9, y: 4.5, w: 1.6, h: 0.08, fill: { color: "C84B31" } });
+        s1.addText(`圖解對應例句：${activeSent}`, { x: 0.9, y: 4.9, w: 11.5, h: 0.7, fontSize: 18, bold: true, color: "FDE68A" });
+        s1.addNotes(buildDynamicSystemPromptText());
+
+        // P.2 例句主教學頁
+        const s2 = pptx.addSlide();
+        s2.background = { color: "FAF8F5" };
+        s2.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.14, fill: { color: "1E3A5F" } });
+        s2.addText(`${displayWord}  (${phoneticStr})`, { x: 0.7, y: 0.38, w: 7.0, h: 0.85, fontSize: 34, bold: true, color: "1A202C" });
+        s2.addText(`${d.pos} · ${style.tierLabel} (${d.tocflLevel})`, { x: 0.7, y: 1.22, w: 7.0, h: 0.4, fontSize: 14, bold: true, color: "2B4C7E" });
+        s2.addShape(pptx.ShapeType.roundRect, { x: 7.8, y: 0.42, w: 4.8, h: 1.15, fill: { color: "FFFFFF" }, line: { color: "E5E0D5", width: 1 }, rectRadius: 0.12 });
+        s2.addText(`${d.meaningEn}\n${d.meaningZh}`, { x: 7.95, y: 0.5, w: 4.5, h: 1.0, fontSize: 13, color: "1A202C" });
+
+        s2.addShape(pptx.ShapeType.roundRect, { x: 0.7, y: 1.82, w: 6.1, h: 4.4, fill: { color: "FFFFFF" }, line: { color: "BCCCDC", width: 1.5 }, rectRadius: 0.15 });
+        if (slideImgData) {
+          s2.addImage({ data: slideImgData, x: 0.85, y: 1.96, w: 5.8, h: 3.7, sizing: { type: "contain", w: 5.8, h: 3.7 } });
+        } else {
+          s2.addText(`【教學視覺焦點】\n${d.visualFocusZh}`, { x: 0.9, y: 2.6, w: 5.7, h: 2.2, fontSize: 15, bold: true, color: "1E3A5F", align: "center" });
+        }
+        s2.addText(`視覺焦點：${d.visualFocusZh}`, { x: 0.85, y: 5.76, w: 5.8, h: 0.35, fontSize: 11, bold: true, color: "1E3A5F", align: "center" });
+
+        s2.addShape(pptx.ShapeType.roundRect, { x: 7.1, y: 1.82, w: 5.5, h: 2.35, fill: { color: "FFFFFF" }, line: { color: "C84B31", width: 1.5 }, rectRadius: 0.15 });
+        s2.addText("【圖解對應例句】", { x: 7.3, y: 1.95, w: 5.1, h: 0.35, fontSize: 12, bold: true, color: "C84B31" });
+        s2.addText(activeSent, { x: 7.3, y: 2.35, w: 5.1, h: 1.15, fontSize: 17, bold: true, color: "1A202C" });
+
+        s2.addShape(pptx.ShapeType.roundRect, { x: 7.1, y: 4.35, w: 5.5, h: 1.87, fill: { color: "FFFFFF" }, line: { color: "E5E0D5", width: 1 }, rectRadius: 0.15 });
+        s2.addText("【高頻搭配詞 Collocations】", { x: 7.3, y: 4.48, w: 5.1, h: 0.35, fontSize: 12, bold: true, color: "2B4C7E" });
+        s2.addText((d.collocations || []).join("   |   "), { x: 7.3, y: 4.92, w: 5.1, h: 1.0, fontSize: 15, bold: true, color: "1E3A5F" });
+
+        s2.addShape(pptx.ShapeType.roundRect, { x: 0.7, y: 6.45, w: 11.9, h: 0.6, fill: { color: "FEF3C7" }, line: { color: "F59E0B", width: 1 }, rectRadius: 0.1 });
+        s2.addText(`教師引導提問：${mainPromptQ}`, { x: 0.9, y: 6.52, w: 11.5, h: 0.45, fontSize: 13, bold: true, color: "78350F" });
+
+        // P.3 看圖說句測驗頁
+        const s3 = pptx.addSlide();
+        s3.background = { color: "FAF8F5" };
+        s3.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.14, fill: { color: "C84B31" } });
+        s3.addText("看圖說句測驗 · 請觀察情境插畫，說出目標生詞與完整句子！", { x: 0.7, y: 0.45, w: 11.9, h: 0.65, fontSize: 24, bold: true, color: "1E3A5F" });
+        s3.addShape(pptx.ShapeType.roundRect, { x: 0.7, y: 1.35, w: 6.4, h: 4.8, fill: { color: "FFFFFF" }, line: { color: "BCCCDC", width: 1.5 }, rectRadius: 0.15 });
+        if (slideImgData) {
+          s3.addImage({ data: slideImgData, x: 0.9, y: 1.55, w: 6.0, h: 4.4, sizing: { type: "contain", w: 6.0, h: 4.4 } });
+        } else {
+          s3.addText(`【看圖說句情境】\n${d.visualFocusZh}`, { x: 0.9, y: 2.5, w: 6.0, h: 2.2, fontSize: 16, bold: true, color: "1E3A5F", align: "center" });
+        }
+        s3.addShape(pptx.ShapeType.roundRect, { x: 7.4, y: 1.35, w: 5.2, h: 4.8, fill: { color: "FFFFFF" }, line: { color: "E5E0D5", width: 1.2 }, rectRadius: 0.15 });
+        s3.addText("教師口語引導提問：", { x: 7.7, y: 1.65, w: 4.6, h: 0.45, fontSize: 16, bold: true, color: "C84B31" });
+        s3.addText(mainPromptQ, { x: 7.7, y: 2.2, w: 4.6, h: 2.1, fontSize: 17, bold: true, color: "1A202C" });
+        s3.addText(`視覺線索提示：${d.visualFocusZh}`, { x: 7.7, y: 4.5, w: 4.6, h: 1.2, fontSize: 14, color: "2B4C7E" });
+
+        // P.4 搭配詞與造句延伸頁
+        const s4 = pptx.addSlide();
+        s4.background = { color: "FAF8F5" };
+        s4.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.14, fill: { color: "1E3A5F" } });
+        s4.addText(`《${displayWord}》高頻搭配詞與分級造句延伸`, { x: 0.7, y: 0.45, w: 11.9, h: 0.65, fontSize: 26, bold: true, color: "1E3A5F" });
+        s4.addShape(pptx.ShapeType.roundRect, { x: 0.7, y: 1.35, w: 5.2, h: 5.2, fill: { color: "FFFFFF" }, line: { color: "E5E0D5", width: 1.2 }, rectRadius: 0.15 });
+        s4.addText("必學高頻搭配詞 (Collocations)", { x: 1.0, y: 1.6, w: 4.6, h: 0.45, fontSize: 16, bold: true, color: "C84B31" });
+        (d.collocations || []).forEach((col, i) => {
+          s4.addShape(pptx.ShapeType.roundRect, { x: 1.0, y: 2.25 + i * 0.95, w: 4.6, h: 0.75, fill: { color: "F0F4F8" }, line: { color: "BCCCDC", width: 1 }, rectRadius: 0.1 });
+          s4.addText(`•  ${col}`, { x: 1.2, y: 2.35 + i * 0.95, w: 4.2, h: 0.55, fontSize: 17, bold: true, color: "1E3A5F" });
+        });
+        s4.addShape(pptx.ShapeType.roundRect, { x: 6.2, y: 1.35, w: 6.4, h: 5.2, fill: { color: "FFFFFF" }, line: { color: "E5E0D5", width: 1.2 }, rectRadius: 0.15 });
+        s4.addText("課堂造句與三格情境邏輯", { x: 6.5, y: 1.6, w: 5.8, h: 0.45, fontSize: 16, bold: true, color: "1E3A5F" });
+        s4.addText(`示範例句：\n${activeSent}\n\n三格情境拆解：\n${(d.steps || []).map(st => `${st.title}：${st.desc}`).join("\n")}`, { x: 6.5, y: 2.25, w: 5.8, h: 3.9, fontSize: 15, color: "1A202C" });
+
+        await pptx.writeFile({ fileName: `華語生詞簡報_${displayWord}_${style.tierLabel}.pptx` });
+        window.showToast(`已成功下載《${displayWord}》的 4 頁 PowerPoint 簡報 (.pptx)！`);
+      } catch (e) {
+        window.showToast("已為您開啟列印 / 存為 PDF 簡報備援視窗！");
+        window.printOrSavePdfDeck();
+      }
+    };
+
+    // =========================================================================
+    // 初始化載入
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      updateApiStatusIndicator();
+      window.loadPresetWord("葉子");
+
+      document.addEventListener("keydown", (e) => {
+        const modal = document.getElementById("fullscreenModal");
+        if (!modal || modal.classList.contains("hidden")) return;
+        if (e.key === "ArrowRight" || e.key === " ") {
+          e.preventDefault();
+          window.switchActiveSlide(window.appState.activeSlideIndex + 1);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          window.switchActiveSlide(window.appState.activeSlideIndex - 1);
+        } else if (e.key === "Escape") {
+          window.closePresentationMode();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

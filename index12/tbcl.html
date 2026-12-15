@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教材詞彙等級比對系統 (TBCL 基準對照版)</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Google Fonts: Noto Sans TC 與 Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 載入 FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- 自訂通知提示框 (取代 alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
+                        <i class="fa-solid fa-book-open-reader text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                            教材詞彙等級比對系統
+                            <span class="inline-block ml-1.5 px-2.5 py-0.5 text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full align-middle">TBCL 基準對照版</span>
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">對照臺灣華語文能力基準（TBCL），自動化教材分級檢核與超綱詞分析</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5 self-start md:self-auto">
+                    <a href="https://coct.naer.edu.tw/" target="_blank" rel="noopener noreferrer" 
+                       class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-colors">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        <span>國教院 COCT 語料庫</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 主分頁導覽 Tabs -->
+            <div class="flex space-x-2 mt-5 border-b border-slate-100 -mb-4">
+                <button id="tab-btn-analyze" onclick="switchTab('analyze')" 
+                        class="px-5 py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    <span>教材比對分析</span>
+                </button>
+                <button id="tab-btn-database" onclick="switchTab('database')" 
+                        class="px-5 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 flex items-center gap-2 transition-all">
+                    <i class="fa-solid fa-database"></i>
+                    <span>基準詞庫管理</span>
+                    <span id="db-count-badge" class="ml-1 px-2 py-0.5 text-xs bg-slate-100 text-slate-600 rounded-full">0 詞</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ==================== 分頁一：教材比對分析 ==================== -->
+        <section id="tab-analyze" class="space-y-6">
+            
+            <!-- 輸入與設定卡片 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    
+                    <!-- 左側：設定與控制 -->
+                    <div class="lg:col-span-4 space-y-5 flex flex-col justify-between bg-slate-50/80 p-5 rounded-xl border border-slate-200/80">
+                        <div class="space-y-4">
+                            <div class="flex items-center gap-2 text-slate-800 font-bold text-base border-b border-slate-200 pb-2.5">
+                                <i class="fa-solid fa-sliders text-indigo-600"></i>
+                                <span>比對參數設定</span>
+                            </div>
+
+                            <div>
+                                <label for="target-level" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    目標教學等級（超綱判定基準）
+                                </label>
+                                <select id="target-level" class="w-full rounded-xl border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 border shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                                    <option value="1">第 1 級：準備級第一級 (Novice 1)</option>
+                                    <option value="2">第 2 級：準備級第二級 (Novice 2)</option>
+                                    <option value="3" selected>第 3 級：入門級 (Level 1 / A1)</option>
+                                    <option value="4">第 4 級：基礎級 (Level 2 / A2)</option>
+                                    <option value="5">第 5 級：進階級 (Level 3 / B1)</option>
+                                    <option value="6">第 6 級：高階級 (Level 4 / B2)</option>
+                                    <option value="7">第 7 級：流利級 (Level 5 / C1)</option>
+                                </select>
+                                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                                    <i class="fa-solid fa-circle-info text-indigo-500 mr-1"></i>
+                                    高於所選等級的詞彙將自動標記為<span class="text-rose-600 font-semibold">「超綱詞」</span>。
+                                </p>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                    輸入模式
+                                </label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" id="mode-text-btn" onclick="setInputMode('text')" 
+                                            class="px-3 py-2 text-xs font-semibold rounded-xl border bg-indigo-600 text-white border-indigo-600 shadow-sm transition-all">
+                                        課文段落自動斷詞
+                                    </button>
+                                    <button type="button" id="mode-list-btn" onclick="setInputMode('list')" 
+                                            class="px-3 py-2 text-xs font-semibold rounded-xl border bg-white text-slate-600 border-slate-300 hover:bg-slate-50 transition-all">
+                                        生詞清單逐行比對
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 space-y-2.5">
+                            <button onclick="runComparison()" 
+                                    class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-sm rounded-xl shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition-all">
+                                <i class="fa-solid fa-play"></i>
+                                <span>開始等級比對</span>
+                            </button>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="loadSampleText()" 
+                                        class="py-2 px-3 bg-white hover:bg-slate-100 text-slate-700 font-medium text-xs rounded-xl border border-slate-300 flex items-center justify-center gap-1.5 transition-colors">
+                                    <i class="fa-solid fa-file-lines text-indigo-500"></i>
+                                    <span>載入範例課文</span>
+                                </button>
+                                <button onclick="clearInputText()" 
+                                        class="py-2 px-3 bg-white hover:bg-slate-100 text-slate-600 font-medium text-xs rounded-xl border border-slate-300 flex items-center justify-center gap-1.5 transition-colors">
+                                    <i class="fa-solid fa-eraser text-slate-400"></i>
+                                    <span>清空內容</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右側：教材文本輸入框 -->
+                    <div class="lg:col-span-8 flex flex-col">
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="textbook-input" class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-pen-to-square text-indigo-600"></i>
+                                <span id="input-label-title">請貼上教材課文或對話內容</span>
+                            </label>
+                            <span id="char-counter" class="text-xs text-slate-400 font-medium">0 字元</span>
+                        </div>
+                        <textarea id="textbook-input" rows="9" 
+                                  oninput="updateCharCount()"
+                                  placeholder="請在此貼上要分析的華語教材課文（例如：今天天氣很好，我和朋友一起去台北101逛街、喝珍珠奶茶...）。系統將自動依據 TBCL 基準詞庫進行斷詞與分級標記。"
+                                  class="w-full flex-grow rounded-xl border border-slate-300 p-4 text-sm sm:text-base text-slate-800 leading-relaxed focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none resize-y bg-white"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分析結果儀表板 (預設隱藏，執行比對後顯示) -->
+            <div id="results-section" class="hidden space-y-6">
+                
+                <!-- 1. 核心統計指標卡片 -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">總詞彙數 (不重複)</span>
+                            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                                <i class="fa-solid fa-layer-group text-sm"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-2">
+                            <span id="stat-unique-words" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+                            <span class="text-xs text-slate-500">詞 (總詞次 <span id="stat-total-tokens">0</span>)</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">目標等級適配率</span>
+                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i class="fa-solid fa-check-double text-sm"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-2">
+                            <span id="stat-fit-rate" class="text-2xl sm:text-3xl font-bold text-emerald-600">0%</span>
+                            <span class="text-xs text-slate-500">符合目標等級內</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">超綱詞彙數量</span>
+                            <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                                <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-2">
+                            <span id="stat-over-limit" class="text-2xl sm:text-3xl font-bold text-rose-600">0</span>
+                            <span class="text-xs text-slate-500">個超綱詞</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">未收錄詞彙</span>
+                            <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <i class="fa-solid fa-circle-question text-sm"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-baseline gap-2">
+                            <span id="stat-unlisted" class="text-2xl sm:text-3xl font-bold text-amber-600">0</span>
+                            <span class="text-xs text-slate-500">待確認/專有名詞</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 等級分佈長條圖 & 課文等級著色檢視 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    
+                    <!-- 等級分佈圖表 -->
+                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
+                                <i class="fa-solid fa-chart-bar text-indigo-600"></i>
+                                <span>TBCL 各等級詞彙分佈</span>
+                            </h3>
+                            <div id="level-distribution-bars" class="space-y-3">
+                                <!-- 動態生成長條圖 -->
+                            </div>
+                        </div>
+                        <div class="mt-5 pt-4 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
+                            <span>* 百分比以「不重複詞彙數」為計算基準</span>
+                        </div>
+                    </div>
+
+                    <!-- 課文等級著色檢視 -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-highlighter text-indigo-600"></i>
+                                <span>課文等級標記檢視</span>
+                            </h3>
+                            <span class="text-xs text-slate-500">將滑鼠移至詞彙上可檢視等級與拼音</span>
+                        </div>
+
+                        <!-- 圖例說明 -->
+                        <div class="flex flex-wrap gap-1.5 mb-4 pb-3 border-b border-slate-100 text-xs">
+                            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium">準備級 1-2</span>
+                            <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-medium">入門級</span>
+                            <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-medium">基礎級</span>
+                            <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-medium">進階級</span>
+                            <span class="px-2 py-0.5 rounded bg-orange-100 text-orange-800 font-medium">高階/流利</span>
+                            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-bold">超綱警告</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-dashed border-slate-300">未收錄</span>
+                        </div>
+
+                        <!-- 高亮文本容器 -->
+                        <div id="annotated-text-container" class="flex-grow bg-slate-50/70 rounded-xl p-4 border border-slate-200/80 text-base sm:text-lg leading-loose tracking-wide overflow-y-auto max-h-80 select-text">
+                            <!-- 動態生成高亮詞彙 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 詳細詞彙比對結果表格 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-table-list text-indigo-600"></i>
+                                <span>詳細詞彙比對清單</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">支援依等級篩選檢視，或一鍵匯出 CSV 報表進行後續編輯</p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <!-- 篩選下拉選單 -->
+                            <select id="result-filter" onchange="renderResultTable()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 focus:border-indigo-500 outline-none">
+                                <option value="all">顯示全部詞彙</option>
+                                <option value="over">僅顯示「超綱詞」</option>
+                                <option value="fit">僅顯示「符合等級」</option>
+                                <option value="unlisted">僅顯示「未收錄詞」</option>
+                                <option value="1">準備級第1級</option>
+                                <option value="2">準備級第2級</option>
+                                <option value="3">入門級</option>
+                                <option value="4">基礎級</option>
+                                <option value="5">進階級</option>
+                                <option value="6">高階級</option>
+                                <option value="7">流利級</option>
+                            </select>
+
+                            <!-- 搜尋框 -->
+                            <div class="relative">
+                                <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input type="text" id="result-search" oninput="renderResultTable()" placeholder="搜尋詞彙..." 
+                                       class="pl-8 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm w-36 sm:w-44 focus:border-indigo-500 outline-none">
+                            </div>
+
+                            <!-- 匯出 CSV 按鈕 -->
+                            <button onclick="exportResultsCSV()" 
+                                    class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 transition-colors">
+                                <i class="fa-solid fa-file-csv"></i>
+                                <span>匯出 CSV 報表</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
+                                    <th class="py-3.5 px-4">序號</th>
+                                    <th class="py-3.5 px-4">詞彙</th>
+                                    <th class="py-3.5 px-4">漢語拼音</th>
+                                    <th class="py-3.5 px-4">詞性</th>
+                                    <th class="py-3.5 px-4">TBCL 等級</th>
+                                    <th class="py-3.5 px-4 text-center">出現次數</th>
+                                    <th class="py-3.5 px-4">檢核狀態</th>
+                                </tr>
+                            </thead>
+                            <tbody id="result-table-body" class="divide-y divide-slate-100 text-sm">
+                                <!-- 動態生成表格列 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== 分頁二：基準詞庫管理 ==================== -->
+        <section id="tab-database" class="hidden space-y-6">
+            
+            <!-- 詞庫說明與匯入卡片 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- 匯入國教院詞表區塊 -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+                    <div class="flex items-start justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-file-import text-indigo-600"></i>
+                                <span>匯入國教院 TBCL 詞表（擴充資料庫）</span>
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
+                                本系統已預載精選示範詞庫。您可至<a href="https://coct.naer.edu.tw/" target="_blank" class="text-indigo-600 underline font-medium">國教院 COCT 網站</a>下載完整《臺灣華語文能力基準》詞彙表（CSV 格式），並在此匯入，資料將自動儲存於您的瀏覽器中。
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl p-5 text-center hover:border-indigo-400 transition-colors">
+                        <input type="file" id="csv-file-input" accept=".csv,.txt" class="hidden" onchange="handleCSVUpload(event)">
+                        <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">點擊選擇 CSV / TXT 詞表檔案上傳</p>
+                        <p class="text-xs text-slate-500 mt-1">支援欄位格式：<code class="bg-white px-1.5 py-0.5 rounded border text-slate-700">詞彙,等級,拼音,詞性</code>（等級可填寫 1~7 或「入門級」、「基礎級」等文字）</p>
+                        <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+                            <button onclick="document.getElementById('csv-file-input').click()" 
+                                    class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition-colors">
+                                選擇檔案並匯入
+                            </button>
+                            <button onclick="downloadTemplateCSV()" 
+                                    class="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium rounded-xl border border-slate-300 transition-colors">
+                                <i class="fa-solid fa-download mr-1 text-slate-500"></i>下載 CSV 匯入範本
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-slate-500">
+                        <span>目前資料庫總筆數：<strong id="db-total-text" class="text-slate-800 text-sm">0</strong> 筆</span>
+                        <button onclick="resetToDefaultDB()" class="text-rose-600 hover:text-rose-700 font-medium underline">
+                            重置為系統預設示範詞庫
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 手動新增單筆詞彙 -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+                            <i class="fa-solid fa-plus-circle text-indigo-600"></i>
+                            <span>手動新增基準詞彙</span>
+                        </h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">詞彙 *</label>
+                                <input type="text" id="new-word-text" placeholder="例如：珍珠奶茶" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">TBCL 等級 *</label>
+                                <select id="new-word-level" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:border-indigo-500 outline-none">
+                                    <option value="1">準備級第1級</option>
+                                    <option value="2">準備級第2級</option>
+                                    <option value="3" selected>入門級</option>
+                                    <option value="4">基礎級</option>
+                                    <option value="5">進階級</option>
+                                    <option value="6">高階級</option>
+                                    <option value="7">流利級</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">漢語拼音</label>
+                                <input type="text" id="new-word-pinyin" placeholder="zhēnzhū nǎichá" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">詞性</label>
+                                <input type="text" id="new-word-pos" placeholder="N (名詞)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 outline-none">
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="addSingleWord()" class="mt-4 w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm rounded-xl transition-colors">
+                        新增至基準詞庫
+                    </button>
+                </div>
+            </div>
+
+            <!-- 詞庫瀏覽與搜尋表格 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <h3 class="text-base font-bold text-slate-900">基準詞庫檢索列表</h3>
+                    <div class="flex items-center gap-2">
+                        <select id="db-level-filter" onchange="renderDatabaseTable()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 outline-none">
+                            <option value="all">全部等級</option>
+                            <option value="1">準備級第1級</option>
+                            <option value="2">準備級第2級</option>
+                            <option value="3">入門級</option>
+                            <option value="4">基礎級</option>
+                            <option value="5">進階級</option>
+                            <option value="6">高階級</option>
+                            <option value="7">流利級</option>
+                        </select>
+                        <input type="text" id="db-search-input" oninput="renderDatabaseTable()" placeholder="搜尋詞彙或拼音..." 
+                               class="rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm w-44 sm:w-56 focus:border-indigo-500 outline-none">
+                    </div>
+                </div>
+                <div class="overflow-x-auto max-h-96">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                            <tr>
+                                <th class="py-3 px-4">詞彙</th>
+                                <th class="py-3 px-4">漢語拼音</th>
+                                <th class="py-3 px-4">詞性</th>
+                                <th class="py-3 px-4">TBCL 等級</th>
+                                <th class="py-3 px-4 text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="db-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- 動態生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>教材詞彙等級比對系統 ｜ 依據國家教育研究院《臺灣華語文能力基準 (TBCL)》分級架構設計</p>
+            <p>所有詞庫擴充資料皆儲存於本地瀏覽器，確保教材文本隱私安全</p>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. TBCL 等級定義與色彩設定
+        // ==========================================
+        const TBCL_LEVELS = {
+            1: { name: "準備級第1級", short: "準備1", badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200", barColor: "bg-emerald-500" },
+            2: { name: "準備級第2級", short: "準備2", badgeClass: "bg-teal-100 text-teal-800 border-teal-200", barColor: "bg-teal-500" },
+            3: { name: "入門級", short: "入門級", badgeClass: "bg-sky-100 text-sky-800 border-sky-200", barColor: "bg-sky-500" },
+            4: { name: "基礎級", short: "基礎級", badgeClass: "bg-indigo-100 text-indigo-800 border-indigo-200", barColor: "bg-indigo-500" },
+            5: { name: "進階級", short: "進階級", badgeClass: "bg-purple-100 text-purple-800 border-purple-200", barColor: "bg-purple-500" },
+            6: { name: "高階級", short: "高階級", badgeClass: "bg-orange-100 text-orange-800 border-orange-200", barColor: "bg-orange-500" },
+            7: { name: "流利級", short: "流利級", badgeClass: "bg-amber-100 text-amber-800 border-amber-200", barColor: "bg-amber-500" }
+        };
+
+        // 預設代表性 TBCL 示範詞庫 (涵蓋 1~7 級常見華語詞彙)
+        const DEFAULT_DICTIONARY = [
+            // 第1級：準備級第1級
+            { word: "我", level: 1, pinyin: "wǒ", pos: "Pron" },
+            { word: "你", level: 1, pinyin: "nǐ", pos: "Pron" },
+            { word: "他", level: 1, pinyin: "tā", pos: "Pron" },
+            { word: "她", level: 1, pinyin: "tā", pos: "Pron" },
+            { word: "我們", level: 1, pinyin: "wǒmen", pos: "Pron" },
+            { word: "好", level: 1, pinyin: "hǎo", pos: "Vs" },
+            { word: "是", level: 1, pinyin: "shì", pos: "V" },
+            { word: "不", level: 1, pinyin: "bù", pos: "Adv" },
+            { word: "的", level: 1, pinyin: "de", pos: "Ptc" },
+            { word: "了", level: 1, pinyin: "le", pos: "Ptc" },
+            { word: "在", level: 1, pinyin: "zài", pos: "Prep/V" },
+            { word: "有", level: 1, pinyin: "yǒu", pos: "V" },
+            { word: "人", level: 1, pinyin: "rén", pos: "N" },
+            { word: "這", level: 1, pinyin: "zhè", pos: "Det" },
+            { word: "那", level: 1, pinyin: "nà", pos: "Det" },
+            { word: "什麼", level: 1, pinyin: "shénme", pos: "Pron" },
+            { word: "今天", level: 1, pinyin: "jīntiān", pos: "N" },
+            { word: "明天", level: 1, pinyin: "míngtiān", pos: "N" },
+            { word: "昨天", level: 1, pinyin: "zuótiān", pos: "N" },
+            { word: "現在", level: 1, pinyin: "xiànzài", pos: "N" },
+            { word: "去", level: 1, pinyin: "qù", pos: "V" },
+            { word: "來", level: 1, pinyin: "lái", pos: "V" },
+            { word: "吃", level: 1, pinyin: "chī", pos: "V" },
+            { word: "喝", level: 1, pinyin: "hē", pos: "V" },
+            { word: "看", level: 1, pinyin: "kàn", pos: "V" },
+            { word: "買", level: 1, pinyin: "mǎi", pos: "V" },
+            { word: "家", level: 1, pinyin: "jiā", pos: "N" },
+            { word: "學校", level: 1, pinyin: "xuéxiào", pos: "N" },
+            { word: "老師", level: 1, pinyin: "lǎoshī", pos: "N" },
+            { word: "學生", level: 1, pinyin: "xuésheng", pos: "N" },
+            { word: "朋友", level: 1, pinyin: "péngyou", pos: "N" },
+            { word: "爸爸", level: 1, pinyin: "bàba", pos: "N" },
+            { word: "媽媽", level: 1, pinyin: "māma", pos: "N" },
+            { word: "喜歡", level: 1, pinyin: "xǐhuan", pos: "V" },
+            { word: "想", level: 1, pinyin: "xiǎng", pos: "V" },
+            { word: "很", level: 1, pinyin: "hěn", pos: "Adv" },
+            { word: "也", level: 1, pinyin: "yě", pos: "Adv" },
+            { word: "都", level: 1, pinyin: "dōu", pos: "Adv" },
+            { word: "和", level: 1, pinyin: "hé", pos: "Conj" },
+            { word: "水", level: 1, pinyin: "shuǐ", pos: "N" },
+            { word: "茶", level: 1, pinyin: "chá", pos: "N" },
+            { word: "咖啡", level: 1, pinyin: "kāfēi", pos: "N" },
+            { word: "錢", level: 1, pinyin: "qián", pos: "N" },
+            { word: "多", level: 1, pinyin: "duō", pos: "Vs" },
+            { word: "少", level: 1, pinyin: "shǎo", pos: "Vs" },
+            { word: "大", level: 1, pinyin: "dà", pos: "Vs" },
+            { word: "小", level: 1, pinyin: "xiǎo", pos: "Vs" },
+            { word: "台灣", level: 1, pinyin: "Táiwān", pos: "N" },
+            { word: "台北", level: 1, pinyin: "Táiběi", pos: "N" },
+
+            // 第2級：準備級第2級
+            { word: "天氣", level: 2, pinyin: "tiānqì", pos: "N" },
+            { word: "一起", level: 2, pinyin: "yìqǐ", pos: "Adv" },
+            { word: "因為", level: 2, pinyin: "yīnwèi", pos: "Conj" },
+            { word: "所以", level: 2, pinyin: "suǒyǐ", pos: "Conj" },
+            { word: "但是", level: 2, pinyin: "dànshì", pos: "Conj" },
+            { word: "覺得", level: 2, pinyin: "juéde", pos: "V" },
+            { word: "知道", level: 2, pinyin: "zhīdào", pos: "V" },
+            { word: "認識", level: 2, pinyin: "rènshi", pos: "V" },
+            { word: "工作", level: 2, pinyin: "gōngzuò", pos: "N/V" },
+            { word: "時間", level: 2, pinyin: "shíjiān", pos: "N" },
+            { word: "東西", level: 2, pinyin: "dōngxi", pos: "N" },
+            { word: "衣服", level: 2, pinyin: "yīfu", pos: "N" },
+            { word: "手機", level: 2, pinyin: "shǒujī", pos: "N" },
+            { word: "電腦", level: 2, pinyin: "diànnǎo", pos: "N" },
+            { word: "電影", level: 2, pinyin: "diànyǐng", pos: "N" },
+            { word: "音樂", level: 2, pinyin: "yīnyuè", pos: "N" },
+            { word: "運動", level: 2, pinyin: "yùndòng", pos: "N/V" },
+            { word: "快樂", level: 2, pinyin: "kuàilè", pos: "Vs" },
+            { word: "高興", level: 2, pinyin: "gāoxìng", pos: "Vs" },
+            { word: "漂亮", level: 2, pinyin: "piàoliang", pos: "Vs" },
+            { word: "好吃", level: 2, pinyin: "hǎochī", pos: "Vs" },
+            { word: "好喝", level: 2, pinyin: "hǎohē", pos: "Vs" },
+            { word: "方便", level: 2, pinyin: "fāngbiàn", pos: "Vs" },
+            { word: "捷運", level: 2, pinyin: "jiéyùn", pos: "N" },
+            { word: "公車", level: 2, pinyin: "gōngchē", pos: "N" },
+            { word: "火車", level: 2, pinyin: "huǒchē", pos: "N" },
+            { word: "飛機", level: 2, pinyin: "fēijī", pos: "N" },
+            { word: "準備", level: 2, pinyin: "zhǔnbèi", pos: "V" },
+            { word: "開始", level: 2, pinyin: "kāishǐ", pos: "V" },
+            { word: "結束", level: 2, pinyin: "jiéshù", pos: "V" },
+
+            // 第3級：入門級
+            { word: "文化", level: 3, pinyin: "wénhuà", pos: "N" },
+            { word: "歷史", level: 3, pinyin: "lìshǐ", pos: "N" },
+            { word: "旅遊", level: 3, pinyin: "lǚyóu", pos: "V/N" },
+            { word: "風景", level: 3, pinyin: "fēngjǐng", pos: "N" },
+            { word: "夜市", level: 3, pinyin: "yèshì", pos: "N" },
+            { word: "小吃", level: 3, pinyin: "xiǎochī", pos: "N" },
+            { word: "珍珠奶茶", level: 3, pinyin: "zhēnzhū nǎichá", pos: "N" },
+            { word: "逛街", level: 3, pinyin: "guàngjiē", pos: "V" },
+            { word: "拍照", level: 3, pinyin: "pāizhào", pos: "V" },
+            { word: "體驗", level: 3, pinyin: "tǐyàn", pos: "V/N" },
+            { word: "環境", level: 3, pinyin: "huánjìng", pos: "N" },
+            { word: "生活", level: 3, pinyin: "shēnghuó", pos: "N/V" },
+            { word: "習慣", level: 3, pinyin: "xíguàn", pos: "N/V" },
+            { word: "健康", level: 3, pinyin: "jiànkāng", pos: "Vs/N" },
+            { word: "問題", level: 3, pinyin: "wèntí", pos: "N" },
+            { word: "方法", level: 3, pinyin: "fāngfǎ", pos: "N" },
+            { word: "決定", level: 3, pinyin: "juédìng", pos: "V/N" },
+            { word: "希望", level: 3, pinyin: "xīwàng", pos: "V/N" },
+            { word: "特別", level: 3, pinyin: "tèbié", pos: "Vs/Adv" },
+            { word: "熱鬧", level: 3, pinyin: "rènao", pos: "Vs" },
+            { word: "安靜", level: 3, pinyin: "ānjìng", pos: "Vs" },
+            { word: "網路", level: 3, pinyin: "wǎnglù", pos: "N" },
+            { word: "交通", level: 3, pinyin: "jiāotōng", pos: "N" },
+            { word: "安全", level: 3, pinyin: "ānquán", pos: "Vs/N" },
+            { word: "注意", level: 3, pinyin: "zhùyì", pos: "V" },
+
+            // 第4級：基礎級
+            { word: "經濟", level: 4, pinyin: "jīngjì", pos: "N" },
+            { word: "社會", level: 4, pinyin: "shèhuì", pos: "N" },
+            { word: "發展", level: 4, pinyin: "fāzhǎn", pos: "V/N" },
+            { word: "傳統", level: 4, pinyin: "chuántǒng", pos: "N/Vs" },
+            { word: "現代", level: 4, pinyin: "xiàndài", pos: "N" },
+            { word: "建築", level: 4, pinyin: "jiànzhú", pos: "N/V" },
+            { word: "特色", level: 4, pinyin: "tèsè", pos: "N" },
+            { word: "吸引", level: 4, pinyin: "xīyǐn", pos: "V" },
+            { word: "觀光客", level: 4, pinyin: "guānguāngkè", pos: "N" },
+            { word: "影響", level: 4, pinyin: "yǐngxiǎng", pos: "V/N" },
+            { word: "改變", level: 4, pinyin: "gǎibiàn", pos: "V/N" },
+            { word: "環保", level: 4, pinyin: "huánbǎo", pos: "N/Vs" },
+            { word: "垃圾分類", level: 4, pinyin: "lèsè fēnlèi", pos: "N" },
+            { word: "資源", level: 4, pinyin: "zīyuán", pos: "N" },
+            { word: "保護", level: 4, pinyin: "bǎohù", pos: "V" },
+            { word: "科技", level: 4, pinyin: "kējì", pos: "N" },
+            { word: "便利", level: 4, pinyin: "biànlì", pos: "Vs" },
+            { word: "流行", level: 4, pinyin: "liúxíng", pos: "Vs/V" },
+            { word: "態度", level: 4, pinyin: "tàidù", pos: "N" },
+            { word: "溝通", level: 4, pinyin: "gōutōng", pos: "V/N" },
+
+            // 第5級：進階級
+            { word: "趨勢", level: 5, pinyin: "qūshì", pos: "N" },
+            { word: "現象", level: 5, pinyin: "xiànxiàng", pos: "N" },
+            { word: "永續發展", level: 5, pinyin: "yǒngxù fāzhǎn", pos: "N" },
+            { word: "人工智慧", level: 5, pinyin: "réngōng zhìhuì", pos: "N" },
+            { word: "數位轉型", level: 5, pinyin: "shùwèi zhuǎnxíng", pos: "N" },
+            { word: "多元", level: 5, pinyin: "duōyuán", pos: "Vs" },
+            { word: "包容", level: 5, pinyin: "bāoróng", pos: "V/Vs" },
+            { word: "價值觀", level: 5, pinyin: "jiàzhíguān", pos: "N" },
+            { word: "挑戰", level: 5, pinyin: "tiǎozhàn", pos: "N/V" },
+            { word: "突破", level: 5, pinyin: "túpò", pos: "V/N" },
+            { word: "競爭力", level: 5, pinyin: "jìngzhēnglì", pos: "N" },
+            { word: "評估", level: 5, pinyin: "pínggū", pos: "V/N" },
+            { word: "政策", level: 5, pinyin: "zhèngcè", pos: "N" },
+            { word: "實施", level: 5, pinyin: "shíshī", pos: "V" },
+            { word: "普遍", level: 5, pinyin: "pǔbiàn", pos: "Vs" },
+
+            // 第6級：高階級
+            { word: "潛移默化", level: 6, pinyin: "qiányímòhuà", pos: "Idiom" },
+            { word: "循序漸進", level: 6, pinyin: "xúnxùjiànjìn", pos: "Idiom" },
+            { word: "相輔相成", level: 6, pinyin: "xiāngfǔxiāngchéng", pos: "Idiom" },
+            { word: "衝擊", level: 6, pinyin: "chōngjī", pos: "V/N" },
+            { word: "契機", level: 6, pinyin: "qìjī", pos: "N" },
+            { word: "脈絡", level: 6, pinyin: "màiluò", pos: "N" },
+            { word: "底蘊", level: 6, pinyin: "dǐyùn", pos: "N" },
+            { word: "倡議", level: 6, pinyin: "chàngyì", pos: "V/N" },
+            { word: "權衡", level: 6, pinyin: "quánhéng", pos: "V" },
+            { word: "凝聚", level: 6, pinyin: "níngjù", pos: "V" },
+
+            // 第7級：流利級
+            { word: "博大精深", level: 7, pinyin: "bódàjīngshēn", pos: "Idiom" },
+            { word: "未雨綢繆", level: 7, pinyin: "wèiyǔchóumóu", pos: "Idiom" },
+            { word: "高瞻遠矚", level: 7, pinyin: "gāozhānyuǎnzhǔ", pos: "Idiom" },
+            { word: "盤根錯節", level: 7, pinyin: "pángēncuòjié", pos: "Idiom" },
+            { word: "斟酌", level: 7, pinyin: "zhēnzhuó", pos: "V" },
+            { word: "剖析", level: 7, pinyin: "pōuxī", pos: "V" },
+            { word: "蘊含", level: 7, pinyin: "yùnhán", pos: "V" },
+            { word: "彰顯", level: 7, pinyin: "zhāngxiǎn", pos: "V" }
+        ];
+
+        // 應用程式狀態
+        let dictionaryMap = new Map(); // word -> { word, level, pinyin, pos }
+        let maxWordLength = 1;
+        let currentInputMode = 'text'; // 'text' | 'list'
+        let lastAnalysisResults = [];  // 儲存比對後的詞彙清單供篩選與匯出
+
+        // ==========================================
+        // 2. 初始化與 LocalStorage 資料庫管理
+        // ==========================================
+        window.onload = function() {
+            loadDictionaryFromStorage();
+            updateDBStats();
+            renderDatabaseTable();
+        };
+
+        function loadDictionaryFromStorage() {
+            try {
+                const saved = localStorage.getItem('tbcl_custom_dictionary');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        rebuildDictionaryMap(parsed);
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error("讀取本地詞庫失敗，載入預設詞庫:", e);
+            }
+            rebuildDictionaryMap(DEFAULT_DICTIONARY);
+            saveDictionaryToStorage();
+        }
+
+        function rebuildDictionaryMap(wordArray) {
+            dictionaryMap.clear();
+            maxWordLength = 1;
+            wordArray.forEach(item => {
+                if (item && item.word) {
+                    const cleanWord = item.word.trim();
+                    const lvl = parseInt(item.level) || 3;
+                    dictionaryMap.set(cleanWord, {
+                        word: cleanWord,
+                        level: Math.min(Math.max(lvl, 1), 7),
+                        pinyin: item.pinyin || "-",
+                        pos: item.pos || "-"
+                    });
+                    if (cleanWord.length > maxWordLength) {
+                        maxWordLength = cleanWord.length;
+                    }
+                }
+            });
+        }
+
+        function saveDictionaryToStorage() {
+            try {
+                const arr = Array.from(dictionaryMap.values());
+                localStorage.setItem('tbcl_custom_dictionary', JSON.stringify(arr));
+                updateDBStats();
+            } catch (e) {
+                showToast("瀏覽器儲存空間不足，部分資料可能無法持久保存", "error");
+            }
+        }
+
+        function updateDBStats() {
+            const count = dictionaryMap.size;
+            document.getElementById('db-count-badge').textContent = `${count.toLocaleString()} 詞`;
+            document.getElementById('db-total-text').textContent = count.toLocaleString();
+        }
+
+        // ==========================================
+        // 3. UI 互動與分頁切換
+        // ==========================================
+        function switchTab(tabName) {
+            const analyzeTab = document.getElementById('tab-analyze');
+            const dbTab = document.getElementById('tab-database');
+            const btnAnalyze = document.getElementById('tab-btn-analyze');
+            const btnDb = document.getElementById('tab-btn-database');
+
+            if (tabName === 'analyze') {
+                analyzeTab.classList.remove('hidden');
+                dbTab.classList.add('hidden');
+                btnAnalyze.className = "px-5 py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 transition-all";
+                btnDb.className = "px-5 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 flex items-center gap-2 transition-all";
+            } else {
+                analyzeTab.classList.add('hidden');
+                dbTab.classList.remove('hidden');
+                btnDb.className = "px-5 py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 transition-all";
+                btnAnalyze.className = "px-5 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 flex items-center gap-2 transition-all";
+                renderDatabaseTable();
+            }
+        }
+
+        function setInputMode(mode) {
+            currentInputMode = mode;
+            const textBtn = document.getElementById('mode-text-btn');
+            const listBtn = document.getElementById('mode-list-btn');
+            const labelTitle = document.getElementById('input-label-title');
+            const textarea = document.getElementById('textbook-input');
+
+            if (mode === 'text') {
+                textBtn.className = "px-3 py-2 text-xs font-semibold rounded-xl border bg-indigo-600 text-white border-indigo-600 shadow-sm transition-all";
+                listBtn.className = "px-3 py-2 text-xs font-semibold rounded-xl border bg-white text-slate-600 border-slate-300 hover:bg-slate-50 transition-all";
+                labelTitle.textContent = "請貼上教材課文或對話內容";
+                textarea.placeholder = "請在此貼上要分析的華語教材課文（例如：今天天氣很好，我和朋友一起去台北逛街、喝珍珠奶茶...）。";
+            } else {
+                listBtn.className = "px-3 py-2 text-xs font-semibold rounded-xl border bg-indigo-600 text-white border-indigo-600 shadow-sm transition-all";
+                textBtn.className = "px-3 py-2 text-xs font-semibold rounded-xl border bg-white text-slate-600 border-slate-300 hover:bg-slate-50 transition-all";
+                labelTitle.textContent = "請貼上生詞清單（每行一個詞彙，或以逗號分隔）";
+                textarea.placeholder = "請輸入要檢核的生詞，例如：\n珍珠奶茶\n永續發展\n潛移默化\n人工智慧";
+            }
+        }
+
+        function updateCharCount() {
+            const val = document.getElementById('textbook-input').value;
+            document.getElementById('char-counter').textContent = `${val.length} 字元`;
+        }
+
+        function loadSampleText() {
+            const sample = `今天天氣很好，我和朋友一起去台北的夜市逛街。台灣的小吃非常有名，我們買了珍珠奶茶，也體驗了當地的傳統文化與熱情。
+近年來，隨著科技進步與數位轉型，許多傳統店家也開始使用網路行銷，吸引更多外國觀光客。我們希望在發展經濟的同時，也能重視永續發展與環保，讓這座城市的美好能潛移默化地傳承下去。`;
+            document.getElementById('textbook-input').value = sample;
+            setInputMode('text');
+            updateCharCount();
+            showToast("已載入示範教材課文，點擊「開始等級比對」查看結果", "info");
+        }
+
+        function clearInputText() {
+            document.getElementById('textbook-input').value = "";
+            updateCharCount();
+            document.getElementById('results-section').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 4. 中文斷詞與 TBCL 等級比對核心演算法
+        // ==========================================
+        function isChineseChar(ch) {
+            return /[\u4e00-\u9fa5]/.test(ch);
+        }
+
+        // 最大正向匹配斷詞 (Maximum Forward Matching)
+        function segmentText(text) {
+            const tokens = []; // { text: string, isWord: boolean }
+            let i = 0;
+            const len = text.length;
+
+            while (i < len) {
+                const ch = text[i];
+
+                // 若非中文字元（標點符號、英數字、換行空白），獨立保留以維持原文排版
+                if (!isChineseChar(ch)) {
+                    tokens.push({ text: ch, isWord: false });
+                    i++;
+                    continue;
+                }
+
+                // 嘗試從最大詞長開始向下匹配詞庫
+                let matched = null;
+                const checkLimit = Math.min(maxWordLength, len - i);
+
+                for (let l = checkLimit; l >= 1; l--) {
+                    const sub = text.substr(i, l);
+                    // 確保子字串全為中文
+                    if (!/^[\u4e00-\u9fa5]+$/.test(sub)) continue;
+
+                    if (dictionaryMap.has(sub)) {
+                        matched = sub;
+                        break;
+                    }
+                }
+
+                if (matched) {
+                    tokens.push({ text: matched, isWord: true });
+                    i += matched.length;
+                } else {
+                    // 未收錄於詞庫中的單字
+                    tokens.push({ text: ch, isWord: true });
+                    i++;
+                }
+            }
+            return tokens;
+        }
+
+        function runComparison() {
+            const rawText = document.getElementById('textbook-input').value.trim();
+            if (!rawText) {
+                showToast("請先輸入教材課文或生詞清單！", "error");
+                return;
+            }
+
+            const targetLevel = parseInt(document.getElementById('target-level').value);
+            let tokens = [];
+
+            if (currentInputMode === 'list') {
+                // 生詞清單模式：依換行、頓號、逗號切分
+                const items = rawText.split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean);
+                items.forEach((word, idx) => {
+                    tokens.push({ text: word, isWord: true });
+                    if (idx < items.length - 1) tokens.push({ text: "、", isWord: false });
+                });
+            } else {
+                // 課文自動斷詞模式
+                tokens = segmentText(rawText);
+            }
+
+            // 統計不重複詞彙與詞次
+            const wordStatsMap = new Map();
+            let totalWordTokens = 0;
+
+            tokens.forEach(tok => {
+                if (!tok.isWord) return;
+                totalWordTokens++;
+                const w = tok.text;
+
+                if (!wordStatsMap.has(w)) {
+                    const dictEntry = dictionaryMap.get(w);
+                    wordStatsMap.set(w, {
+                        word: w,
+                        count: 1,
+                        inDict: !!dictEntry,
+                        level: dictEntry ? dictEntry.level : null,
+                        pinyin: dictEntry ? dictEntry.pinyin : "-",
+                        pos: dictEntry ? dictEntry.pos : "未收錄",
+                        isOverLimit: dictEntry ? (dictEntry.level > targetLevel) : false
+                    });
+                } else {
+                    wordStatsMap.get(w).count++;
+                }
+            });
+
+            lastAnalysisResults = Array.from(wordStatsMap.values());
+
+            // 計算儀表板數據
+            const uniqueCount = lastAnalysisResults.length;
+            let fitCount = 0;
+            let overLimitCount = 0;
+            let unlistedCount = 0;
+            const levelCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 };
+
+            lastAnalysisResults.forEach(item => {
+                if (!item.inDict) {
+                    unlistedCount++;
+                } else {
+                    levelCounts[item.level]++;
+                    if (item.isOverLimit) {
+                        overLimitCount++;
+                    } else {
+                        fitCount++;
+                    }
+                }
+            });
+
+            // 適配率計算（已收錄且在目標等級內的詞彙 / 已收錄總詞彙）
+            const listedCount = uniqueCount - unlistedCount;
+            const fitRate = listedCount > 0 ? Math.round((fitCount / listedCount) * 100) : 0;
+
+            // 更新統計卡片 UI
+            document.getElementById('stat-unique-words').textContent = uniqueCount;
+            document.getElementById('stat-total-tokens').textContent = totalWordTokens;
+            document.getElementById('stat-fit-rate').textContent = `${fitRate}%`;
+            document.getElementById('stat-over-limit').textContent = overLimitCount;
+            document.getElementById('stat-unlisted').textContent = unlistedCount;
+
+            // 繪製等級分佈圖、課文高亮檢視與詳細表格
+            renderLevelBars(levelCounts, uniqueCount, targetLevel);
+            renderAnnotatedText(tokens, targetLevel);
+            renderResultTable();
+
+            // 顯示結果區塊並平滑捲動
+            const resultsSec = document.getElementById('results-section');
+            resultsSec.classList.remove('hidden');
+            resultsSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast("教材等級比對完成！", "success");
+        }
+
+        function renderLevelBars(levelCounts, totalUnique, targetLevel) {
+            const container = document.getElementById('level-distribution-bars');
+            container.innerHTML = "";
+
+            for (let lvl = 1; lvl <= 7; lvl++) {
+                const count = levelCounts[lvl] || 0;
+                const pct = totalUnique > 0 ? Math.round((count / totalUnique) * 100) : 0;
+                const info = TBCL_LEVELS[lvl];
+                const isOver = lvl > targetLevel;
+
+                const row = document.createElement('div');
+                row.className = "space-y-1";
+                row.innerHTML = `
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold ${isOver ? 'text-rose-600' : 'text-slate-700'} flex items-center gap-1.5">
+                            ${info.name}
+                            ${isOver ? '<span class="px-1.5 py-0.2 bg-rose-100 text-rose-700 rounded text-[10px]">超綱</span>' : ''}
+                        </span>
+                        <span class="font-medium text-slate-600">${count} 詞 (${pct}%)</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                        <div class="${isOver ? 'bg-rose-500' : info.barColor} h-2.5 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                    </div>
+                `;
+                container.appendChild(row);
+            }
+        }
+
+        function renderAnnotatedText(tokens, targetLevel) {
+            const container = document.getElementById('annotated-text-container');
+            container.innerHTML = "";
+
+            tokens.forEach(tok => {
+                if (!tok.isWord) {
+                    if (tok.text === "\n") {
+                        container.appendChild(document.createElement('br'));
+                    } else {
+                        container.appendChild(document.createTextNode(tok.text));
+                    }
+                    return;
+                }
+
+                const entry = dictionaryMap.get(tok.text);
+                const span = document.createElement('span');
+                span.textContent = tok.text;
+                span.className = "inline-block px-1.5 py-0.5 mx-0.5 my-0.5 rounded-md cursor-help transition-transform hover:scale-105 ";
+
+                if (!entry) {
+                    span.className += "bg-slate-100 text-slate-600 border border-dashed border-slate-300";
+                    span.title = `【${tok.text}】未收錄於目前基準詞庫`;
+                } else {
+                    const isOver = entry.level > targetLevel;
+                    const lvlInfo = TBCL_LEVELS[entry.level];
+                    if (isOver) {
+                        span.className += "bg-rose-100 text-rose-800 border border-rose-300 font-bold shadow-xs";
+                        span.title = `⚠️ 超綱詞！【${tok.text}】(${entry.pinyin}) - ${lvlInfo.name} [${entry.pos}]`;
+                    } else {
+                        span.className += `${lvlInfo.badgeClass} border font-medium`;
+                        span.title = `【${tok.text}】(${entry.pinyin}) - ${lvlInfo.name} [${entry.pos}]`;
+                    }
+                }
+                container.appendChild(span);
+            });
+        }
+
+        function renderResultTable() {
+            const filterVal = document.getElementById('result-filter').value;
+            const searchVal = document.getElementById('result-search').value.trim().toLowerCase();
+            const tbody = document.getElementById('result-table-body');
+            tbody.innerHTML = "";
+
+            const filtered = lastAnalysisResults.filter(item => {
+                if (searchVal && !item.word.toLowerCase().includes(searchVal) && !item.pinyin.toLowerCase().includes(searchVal)) {
+                    return false;
+                }
+                if (filterVal === 'all') return true;
+                if (filterVal === 'over') return item.inDict && item.isOverLimit;
+                if (filterVal === 'fit') return item.inDict && !item.isOverLimit;
+                if (filterVal === 'unlisted') return !item.inDict;
+                return item.inDict && String(item.level) === filterVal;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-sm">沒有符合篩選條件的詞彙資料</td></tr>`;
+                return;
+            }
+
+            filtered.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/80 transition-colors";
+
+                let levelBadge = "";
+                let statusBadge = "";
+
+                if (!item.inDict) {
+                    levelBadge = `<span class="px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-600 rounded-full border border-slate-200">未收錄</span>`;
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-amber-50 text-amber-700 rounded-full border border-amber-200"><i class="fa-solid fa-circle-question"></i> 待確認</span>`;
+                } else {
+                    const info = TBCL_LEVELS[item.level];
+                    levelBadge = `<span class="px-2.5 py-1 text-xs font-semibold rounded-full border ${info.badgeClass}">${info.name}</span>`;
+                    if (item.isOverLimit) {
+                        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-rose-100 text-rose-700 rounded-full border border-rose-200"><i class="fa-solid fa-triangle-exclamation"></i> 超綱詞</span>`;
+                    } else {
+                        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200"><i class="fa-solid fa-check"></i> 符合目標</span>`;
+                    }
+                }
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-slate-400 text-xs">${index + 1}</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 text-base">${escapeHTML(item.word)}</td>
+                    <td class="py-3 px-4 text-slate-600 font-mono text-xs">${escapeHTML(item.pinyin)}</td>
+                    <td class="py-3 px-4 text-slate-600 text-xs">${escapeHTML(item.pos)}</td>
+                    <td class="py-3 px-4">${levelBadge}</td>
+                    <td class="py-3 px-4 text-center font-semibold text-slate-700">${item.count}</td>
+                    <td class="py-3 px-4">${statusBadge}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ==========================================
+        // 5. 匯出 CSV 與詞庫匯入管理
+        // ==========================================
+        function exportResultsCSV() {
+            if (!lastAnalysisResults || lastAnalysisResults.length === 0) {
+                showToast("目前沒有可匯出的比對結果", "error");
+                return;
+            }
+
+            const targetLvlName = TBCL_LEVELS[document.getElementById('target-level').value].name;
+            let csvContent = "\uFEFF"; // UTF-8 BOM 確保 Excel 開啟不亂碼
+            csvContent += `詞彙,漢語拼音,詞性,TBCL等級,出現次數,檢核狀態(基準:${targetLvlName})\n`;
+
+            lastAnalysisResults.forEach(item => {
+                const lvlText = item.inDict ? TBCL_LEVELS[item.level].name : "未收錄";
+                const statusText = !item.inDict ? "未收錄/專有名詞" : (item.isOverLimit ? "超綱詞" : "符合目標等級");
+                const row = [
+                    `"${item.word.replace(/"/g, '""')}"`,
+                    `"${item.pinyin.replace(/"/g, '""')}"`,
+                    `"${item.pos.replace(/"/g, '""')}"`,
+                    `"${lvlText}"`,
+                    item.count,
+                    `"${statusText}"`
+                ];
+                csvContent += row.join(",") + "\n";
+            });
+
+            triggerCSVDownload(csvContent, `教材詞彙TBCL比對報表_${new Date().toISOString().slice(0,10)}.csv`);
+            showToast("CSV 報表已成功匯出！", "success");
+        }
+
+        function downloadTemplateCSV() {
+            let csv = "\uFEFF詞彙,等級,拼音,詞性\n";
+            csv += "鳳梨酥,3,fènglísū,N\n";
+            csv += "半導體,5,bàndǎotǐ,N\n";
+            csv += "高瞻遠矚,7,gāozhānyuǎnzhǔ,Idiom\n";
+            triggerCSVDownload(csv, "TBCL_詞庫匯入範本.csv");
+            showToast("已下載 CSV 匯入範本", "info");
+        }
+
+        function triggerCSVDownload(content, filename) {
+            const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // 解析等級文字或數字
+        function parseLevelValue(rawLvl) {
+            if (!rawLvl) return 3;
+            const s = String(rawLvl).trim();
+            if (/^[1-7]$/.test(s)) return parseInt(s);
+            if (s.includes("準備") && (s.includes("1") || s.includes("一"))) return 1;
+            if (s.includes("準備") && (s.includes("2") || s.includes("二"))) return 2;
+            if (s.includes("入門")) return 3;
+            if (s.includes("基礎")) return 4;
+            if (s.includes("進階")) return 5;
+            if (s.includes("高階")) return 6;
+            if (s.includes("流利")) return 7;
+            return 3;
+        }
+
+        function handleCSVUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                const lines = text.split(/\r?\n/);
+                let addedCount = 0;
+
+                lines.forEach((line, idx) => {
+                    const trimmed = line.trim();
+                    if (!trimmed) return;
+                    // 跳過標題列
+                    if (idx === 0 && (trimmed.includes("詞彙") || trimmed.toLowerCase().includes("word"))) return;
+
+                    const cols = trimmed.split(/,|\t/).map(c => c.replace(/^"|"$/g, '').trim());
+                    const word = cols[0];
+                    if (!word || !isChineseChar(word[0])) return;
+
+                    const level = parseLevelValue(cols[1]);
+                    const pinyin = cols[2] || "-";
+                    const pos = cols[3] || "-";
+
+                    dictionaryMap.set(word, { word, level, pinyin, pos });
+                    if (word.length > maxWordLength) maxWordLength = word.length;
+                    addedCount++;
+                });
+
+                saveDictionaryToStorage();
+                renderDatabaseTable();
+                event.target.value = ""; // 重置 input
+                showToast(`成功匯入並更新 ${addedCount} 筆詞彙至基準詞庫！`, "success");
+            };
+            reader.readAsText(file, "UTF-8");
+        }
+
+        function addSingleWord() {
+            const word = document.getElementById('new-word-text').value.trim();
+            const level = parseInt(document.getElementById('new-word-level').value);
+            const pinyin = document.getElementById('new-word-pinyin').value.trim() || "-";
+            const pos = document.getElementById('new-word-pos').value.trim() || "-";
+
+            if (!word) {
+                showToast("請輸入要新增的詞彙！", "error");
+                return;
+            }
+
+            dictionaryMap.set(word, { word, level, pinyin, pos });
+            if (word.length > maxWordLength) maxWordLength = word.length;
+
+            saveDictionaryToStorage();
+            renderDatabaseTable();
+
+            document.getElementById('new-word-text').value = "";
+            document.getElementById('new-word-pinyin').value = "";
+            document.getElementById('new-word-pos').value = "";
+            showToast(`已新增「${word}」(${TBCL_LEVELS[level].name})`, "success");
+        }
+
+        function deleteWordFromDB(word) {
+            dictionaryMap.delete(word);
+            saveDictionaryToStorage();
+            renderDatabaseTable();
+            showToast(`已刪除詞彙「${word}」`, "info");
+        }
+
+        function resetToDefaultDB() {
+            rebuildDictionaryMap(DEFAULT_DICTIONARY);
+            saveDictionaryToStorage();
+            renderDatabaseTable();
+            showToast("已重置為系統預設示範詞庫", "info");
+        }
+
+        function renderDatabaseTable() {
+            const levelFilter = document.getElementById('db-level-filter').value;
+            const searchQuery = document.getElementById('db-search-input').value.trim().toLowerCase();
+            const tbody = document.getElementById('db-table-body');
+            tbody.innerHTML = "";
+
+            const allItems = Array.from(dictionaryMap.values());
+            const filtered = allItems.filter(item => {
+                if (levelFilter !== 'all' && String(item.level) !== levelFilter) return false;
+                if (searchQuery && !item.word.toLowerCase().includes(searchQuery) && !item.pinyin.toLowerCase().includes(searchQuery)) return false;
+                return true;
+            });
+
+            // 最多顯示前 200 筆避免大量匯入時 DOM 卡頓
+            const displayItems = filtered.slice(0, 200);
+
+            if (displayItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">找不到符合條件的詞庫資料</td></tr>`;
+                return;
+            }
+
+            displayItems.forEach(item => {
+                const info = TBCL_LEVELS[item.level];
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-2.5 px-4 font-bold text-slate-800">${escapeHTML(item.word)}</td>
+                    <td class="py-2.5 px-4 text-slate-600 font-mono text-xs">${escapeHTML(item.pinyin)}</td>
+                    <td class="py-2.5 px-4 text-slate-500 text-xs">${escapeHTML(item.pos)}</td>
+                    <td class="py-2.5 px-4">
+                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full border ${info.badgeClass}">${info.name}</span>
+                    </td>
+                    <td class="py-2.5 px-4 text-right">
+                        <button onclick="deleteWordFromDB('${escapeHTML(item.word)}')" class="text-slate-400 hover:text-rose-600 p-1 transition-colors" title="刪除此詞">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (filtered.length > 200) {
+                const moreTr = document.createElement('tr');
+                moreTr.innerHTML = `<td colspan="5" class="py-3 text-center text-xs text-slate-400 bg-slate-50">僅顯示前 200 筆結果（共 ${filtered.length} 筆符合），請使用搜尋框縮小範圍</td>`;
+                tbody.appendChild(moreTr);
+            }
+        }
+
+        // ==========================================
+        // 6. 工具函式 (Toast 提示 & XSS 防護)
+        // ==========================================
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let colors = "bg-slate-800 text-white";
+            let icon = "fa-circle-info text-indigo-400";
+            if (type === "success") {
+                colors = "bg-emerald-800 text-white";
+                icon = "fa-circle-check text-emerald-300";
+            } else if (type === "error") {
+                colors = "bg-rose-800 text-white";
+                icon = "fa-circle-exclamation text-rose-300";
+            }
+
+            toast.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHTML(message)}</span>`;
+            
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+            });
+        }
+    </script>
+</body>
+</html>

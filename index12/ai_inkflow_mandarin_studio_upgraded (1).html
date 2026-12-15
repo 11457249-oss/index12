@@ -1,0 +1,3114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨韻 AI 華語教室 · InkFlow Mandarin Studio</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Serif TC & Noto Sans TC & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Hanzi Writer CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        paper: '#FAF8F5',
+                        paperDark: '#F2EFE9',
+                        ink: '#1E2022',
+                        inkLight: '#5C6166',
+                        cinnabar: '#B83B2A',
+                        cinnabarLight: '#FDF2F0',
+                        jade: '#2E6F5E',
+                        jadeLight: '#EFF7F5',
+                        ochre: '#B47B2B'
+                    },
+                    fontFamily: {
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        sans: ['"Noto Sans TC"', '"Inter"', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #FAF8F5;
+            color: #1E2022;
+            background-image: radial-gradient(#E3DDD3 0.85px, transparent 0.85px);
+            background-size: 22px 22px;
+        }
+        /* 標準四格田字格：實線硃砂紅框 */
+        .tian-zi-ge-box {
+            position: relative;
+            background-color: #FFFFFF;
+            border: 3px solid #B83B2A;
+            box-shadow: inset 0 0 18px rgba(184, 59, 42, 0.05);
+        }
+        /* 獨立 SVG 紅色十字虛線疊加層（pointer-events: none 絕不遮擋點擊與觸控） */
+        .tian-zi-ge-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+        /* 筆順編號顯示層（pointer-events: none） */
+        #stroke-order-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+        }
+        /* 手寫畫布禁止瀏覽器預設觸控捲動 */
+        #screen-grid-box {
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        #screen-write-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+            cursor: crosshair;
+            z-index: 10;
+        }
+        /* 掃描光條動畫 */
+        @keyframes scanLine {
+            0% { top: 2%; opacity: 0.85; }
+            50% { top: 96%; opacity: 1; }
+            100% { top: 2%; opacity: 0.85; }
+        }
+        .scanner-bar {
+            animation: scanLine 2.2s ease-in-out infinite;
+        }
+        /* 朱砂紅印章 */
+        .seal-stamp {
+            border: 2.5px solid #B83B2A;
+            color: #B83B2A;
+            transform: rotate(-3deg);
+            box-shadow: 0 2px 8px rgba(184, 59, 42, 0.14);
+        }
+        /* 列印樣式：僅列印課堂任務卡區塊 */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-task-cards, #printable-task-cards * {
+                visibility: visible;
+            }
+            #printable-task-cards {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: #FFFFFF !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- 頂部導覽與全程度分級切換器                                -->
+    <!-- ========================================================= -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-stone-200 sticky top-0 z-40 shadow-2xs no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 lg:h-20 flex flex-col lg:flex-row items-center justify-between gap-2.5">
+            <!-- 左側品牌區 -->
+            <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-cinnabar text-white flex items-center justify-center font-serif font-black text-xl sm:text-2xl shadow-md shrink-0">
+                        墨
+                    </div>
+                    <div>
+                        <h1 class="font-serif font-bold text-base sm:text-lg text-ink tracking-wide leading-tight">
+                            墨韻 AI 華語教室 <span class="text-xs font-sans font-normal text-inkLight hidden sm:inline">· InkFlow Mandarin Studio</span>
+                        </h1>
+                        <p class="text-[11px] text-inkLight hidden sm:block">全程度自主練字・AI 任務口說語伴・老師一鍵備課工作台</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中間：學習程度分級切換器 -->
+            <div class="flex items-center bg-paperDark p-1 rounded-xl border border-stone-200 w-full sm:w-auto justify-center overflow-x-auto">
+                <button type="button" id="level-btn-A1" data-level="A1"
+                    class="level-switch-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-jade shadow-2xs whitespace-nowrap cursor-pointer">
+                    🌱 零基礎入門 (Novice / A1)
+                </button>
+                <button type="button" id="level-btn-B1" data-level="B1"
+                    class="level-switch-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-inkLight hover:text-ink transition-all whitespace-nowrap cursor-pointer">
+                    🌿 進階實用 (A2 / B1)
+                </button>
+                <button type="button" id="level-btn-C1" data-level="C1"
+                    class="level-switch-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-inkLight hover:text-ink transition-all whitespace-nowrap cursor-pointer">
+                    🌳 高階流利 (B2 / C1)
+                </button>
+            </div>
+
+            <!-- 右側：兩大視角分頁 -->
+            <nav class="flex bg-paperDark p-1 rounded-xl border border-stone-200 w-full sm:w-auto justify-center">
+                <button type="button" id="role-tab-student"
+                    class="flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-cinnabar shadow-2xs cursor-pointer">
+                    🎓 學生自主學習室
+                </button>
+                <button type="button" id="role-tab-teacher"
+                    class="flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-inkLight hover:text-ink transition-all cursor-pointer">
+                    👩‍🏫 老師一鍵備課工作台
+                </button>
+            </nav>
+                <button type="button" id="btn-open-api-modal"
+                    class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-ink text-xs font-bold border border-stone-200 transition flex items-center gap-1.5 cursor-pointer shrink-0">
+                    <i class="fa-solid fa-key text-amber-600"></i>
+                    <span id="api-status-label">API 設定（離線模擬中）</span>
+                </button>
+        </div>
+    </header>
+
+    <!-- 全域 Toast 提示框 -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden transition-all duration-300 no-print">
+        <div class="bg-ink text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm max-w-sm border border-white/15">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-amber-400"></i>
+            <span id="toast-msg">提示訊息</span>
+        </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+
+        <!-- ========================================================= -->
+        <!-- 視角一：🎓 學生自主學習室 (Student Mode)                  -->
+        <!-- ========================================================= -->
+        <section id="view-student" class="space-y-6">
+
+            <!-- 學生端雙模組子分頁切換 -->
+            <div class="bg-white rounded-2xl p-2 shadow-2xs border border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div class="grid grid-cols-2 gap-2 w-full sm:w-auto flex-grow max-w-2xl">
+                    <button type="button" id="student-subtab-hanzi"
+                        class="py-2.5 px-4 rounded-xl bg-cinnabar text-white font-bold text-xs sm:text-sm shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>✍️ 漢字筆順與手寫雙重批改</span>
+                    </button>
+                    <button type="button" id="student-subtab-speaking"
+                        class="py-2.5 px-4 rounded-xl bg-paperDark text-inkLight hover:text-ink font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>🗣️ AI 任務型口說語伴</span>
+                    </button>
+                </div>
+                <div class="text-xs text-inkLight px-3 py-1 flex items-center gap-2">
+                    <span id="current-level-badge" class="px-2.5 py-1 rounded-lg bg-jadeLight text-jade font-bold border border-jade/20">
+                        目前程度：🌱 零基礎入門 (Novice / A1)
+                    </span>
+                </div>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- 學生模組 A：✍️ 漢字筆順與手寫雙重批改                 -->
+            <!-- ===================================================== -->
+            <div id="student-panel-hanzi" class="space-y-6">
+
+                <!-- 漢語拼音 (Pinyin) 與繁體字即時搜尋欄 -->
+                <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-2xs border border-stone-200/80 space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2 h-7 bg-cinnabar rounded-full"></span>
+                            <div>
+                                <h2 class="font-bold text-base sm:text-lg text-ink">漢語拼音 (Pinyin) 與繁體生字自主檢索</h2>
+                                <p class="text-xs text-inkLight">輸入漢語拼音（如 <code class="bg-paperDark px-1.5 py-0.5 rounded text-cinnabar font-bold">ni</code>, <code class="bg-paperDark px-1.5 py-0.5 rounded text-cinnabar font-bold">hao</code>, <code class="bg-paperDark px-1.5 py-0.5 rounded text-cinnabar font-bold">cha</code>, <code class="bg-paperDark px-1.5 py-0.5 rounded text-cinnabar font-bold">xiang</code>）或任意繁體漢字</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="px-3 py-1.5 bg-paperDark rounded-xl border border-stone-200 font-medium text-inkLight">
+                                <i class="fa-solid fa-bookmark text-cinnabar mr-1"></i>個人錯題本：<strong id="mistake-count" class="text-ink">0</strong> 字
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 搜尋輸入框 -->
+                    <div class="relative">
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <div class="relative flex-grow">
+                                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"></i>
+                                <input type="text" id="pinyin-search-input"
+                                    placeholder="輸入漢語拼音 (如: hao, shui, cha, qing, xiang, guan) 或任意繁體漢字 (如: 龍, 夢, 謝)..."
+                                    class="w-full pl-11 pr-10 py-3 rounded-xl border-2 border-stone-200 focus:border-cinnabar focus:outline-none bg-paper/50 focus:bg-white text-sm sm:text-base transition">
+                                <button type="button" id="btn-clear-search" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-ink p-1 cursor-pointer">
+                                    <i class="fa-solid fa-circle-xmark"></i>
+                                </button>
+                            </div>
+                            <button type="button" id="btn-ai-lookup" class="px-5 py-3 rounded-xl bg-ink hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-2xs transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                                <span>✨ AI 動態載入生字</span>
+                            </button>
+                        </div>
+
+                        <!-- 即時拼音候選字列 -->
+                        <div id="pinyin-candidates-box" class="hidden mt-2.5 p-3 rounded-xl bg-paper border border-stone-200">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-bold text-inkLight"><i class="fa-solid fa-keyboard text-cinnabar mr-1"></i>符合的繁體字（點擊立即切換練習）：</span>
+                                <span class="text-[11px] text-inkLight">支援無聲調模糊搜尋</span>
+                            </div>
+                            <div id="pinyin-candidates-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- 依目前程度顯示的推薦練習生字卡 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span id="level-vocab-label" class="text-xs font-bold text-inkLight">🌱 零基礎入門 (Novice / A1) 推薦練習生字（點擊字卡切換）：</span>
+                        </div>
+                        <div id="char-selector-grid" class="grid grid-cols-5 gap-2.5"></div>
+                    </div>
+                </div>
+
+                <!-- 雙欄漢字學習與手寫批改區 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                    <!-- 左側欄 (5份)：步驟一 · 動態筆順動畫與教學 -->
+                    <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 shadow-2xs border border-stone-200/80 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="px-3 py-1 rounded-lg bg-paperDark text-ink font-bold text-xs border border-stone-200">
+                                步驟一：動態筆順動畫與華師微課
+                            </span>
+                        </div>
+
+                        <!-- 生字資訊與發音 -->
+                        <div class="flex items-start justify-between border-b border-stone-100 pb-3.5">
+                            <div>
+                                <div class="flex items-center gap-2.5">
+                                    <span id="char-display-big" class="font-serif font-black text-4xl text-ink">好</span>
+                                    <span id="char-pinyin" class="text-xl sm:text-2xl font-bold text-cinnabar">hǎo</span>
+                                    <button type="button" id="btn-speak-char" class="w-9 h-9 rounded-full bg-cinnabarLight text-cinnabar hover:bg-cinnabar hover:text-white transition flex items-center justify-center shadow-2xs cursor-pointer" title="點擊朗讀生字">
+                                        <i class="fa-solid fa-volume-high text-sm"></i>
+                                    </button>
+                                </div>
+                                <p id="char-meaning" class="text-xs sm:text-sm font-medium text-ink mt-1">good, well, fine</p>
+                            </div>
+                            <div class="text-right text-xs space-y-1">
+                                <span id="char-structure" class="inline-block px-2.5 py-1 rounded-md bg-paperDark text-ink font-medium border border-stone-200">左右結構</span>
+                                <p class="text-inkLight">部首：<strong id="char-radical" class="text-ink">女</strong> ｜ <strong id="char-strokes" class="text-ink">6</strong> 畫</p>
+                            </div>
+                        </div>
+
+                        <!-- 左側切換：動態筆順動畫 / 老師教學微課與文化演變 -->
+                        <div class="grid grid-cols-2 gap-1.5 bg-paperDark p-1 rounded-xl text-xs border border-stone-200/70">
+                            <button type="button" id="left-tab-stroke" class="py-2 px-3 rounded-lg bg-white text-cinnabar font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                <span>▶️ 動態筆順與測驗</span>
+                            </button>
+                            <button type="button" id="left-tab-video" class="py-2 px-3 rounded-lg text-inkLight hover:text-ink font-medium transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                <span>📺 老師教學微課 / 演變</span>
+                            </button>
+                        </div>
+
+                        <!-- 面板 A：Hanzi Writer 動態筆順動畫與測驗 -->
+                        <div id="left-panel-stroke" class="flex flex-col items-center space-y-3.5">
+                            <!-- 標準四格田字格 -->
+                            <div class="tian-zi-ge-box w-[250px] h-[250px] rounded-2xl overflow-hidden flex items-center justify-center">
+                                <svg class="tian-zi-ge-overlay" viewBox="0 0 250 250" preserveAspectRatio="none">
+                                    <line x1="125" y1="0" x2="125" y2="250" stroke="#B83B2A" stroke-width="1.5" stroke-dasharray="6,5" stroke-opacity="0.65" />
+                                    <line x1="0" y1="125" x2="250" y2="125" stroke="#B83B2A" stroke-width="1.5" stroke-dasharray="6,5" stroke-opacity="0.65" />
+                                </svg>
+                                <div id="hanzi-writer-target" class="w-full h-full flex items-center justify-center relative z-10"></div>
+                            </div>
+
+                            <!-- 筆順控制三按鈕 -->
+                            <div class="flex flex-wrap items-center justify-center gap-2 w-full">
+                                <button type="button" id="btn-stroke-play" class="px-3.5 py-2 rounded-xl bg-cinnabar text-white hover:bg-red-800 text-xs font-bold shadow-2xs transition cursor-pointer">
+                                    ▶️ 播放筆順
+                                </button>
+                                <button type="button" id="btn-stroke-slow" class="px-3.5 py-2 rounded-xl bg-paperDark hover:bg-stone-200 text-ink text-xs font-bold border border-stone-200 transition cursor-pointer">
+                                    🐢 慢速分解
+                                </button>
+                                <button type="button" id="btn-stroke-quiz" class="px-3.5 py-2 rounded-xl bg-jadeLight hover:bg-jade hover:text-white text-jade text-xs font-bold border border-jade/30 transition cursor-pointer">
+                                    🎯 筆順測驗 (Quiz Mode)
+                                </button>
+                            </div>
+                            <p id="stroke-status-hint" class="text-xs text-inkLight text-center">紅色筆畫為部首，看完筆順後請到右側空白田字格動手寫！</p>
+                        </div>
+
+                        <!-- 面板 B：老師教學微課 / 漢字文化演變 -->
+                        <div id="left-panel-video" class="hidden space-y-3">
+                            <div class="flex gap-1.5 text-xs">
+                                <button type="button" id="vid-tab-micro" class="px-3 py-1.5 rounded-lg bg-cinnabarLight text-cinnabar font-bold border border-cinnabar/20 cursor-pointer">華師微課拆解</button>
+                                <button type="button" id="vid-tab-culture" class="px-3 py-1.5 rounded-lg bg-paperDark text-inkLight hover:text-ink font-medium cursor-pointer">漢字文化演變</button>
+                            </div>
+                            <div class="rounded-2xl border border-stone-200 bg-gradient-to-br from-stone-900 to-slate-800 text-white p-4 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <span id="micro-badge" class="px-2.5 py-0.5 rounded-md bg-cinnabar text-[11px] font-bold">台灣華師微課重點</span>
+                                    <span class="text-xs text-stone-300"><i class="fa-regular fa-clock mr-1"></i>01:30</span>
+                                </div>
+                                <div class="flex items-center gap-3.5 py-1">
+                                    <div id="micro-char-preview" class="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center font-serif font-black text-4xl text-amber-300 shrink-0">
+                                        好
+                                    </div>
+                                    <div>
+                                        <h3 id="micro-title" class="font-bold text-sm text-white">「好」字結構比例與筆順要訣</h3>
+                                        <p id="micro-desc" class="text-xs text-stone-300 mt-1 leading-relaxed">左窄右寬、女字旁末筆改提畫，避免寫成兩個分離的字。</p>
+                                    </div>
+                                </div>
+                                <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                                    <button type="button" id="btn-micro-replay" class="px-3 py-1.5 rounded-lg bg-white text-ink hover:bg-amber-50 text-xs font-bold transition cursor-pointer">
+                                        ▶️ 回看動態筆順
+                                    </button>
+                                    <a id="youtube-external-link" href="https://www.youtube.com/results?search_query=好+筆順+漢字教學" target="_blank" rel="noopener noreferrer"
+                                       class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition flex items-center gap-1.5">
+                                        <i class="fa-brands fa-youtube"></i>
+                                        <span>觀看教學影片</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 華語老師筆順口訣卡片 -->
+                        <div class="bg-amber-50/90 border border-amber-200/80 rounded-xl p-3.5">
+                            <div class="flex items-center gap-2 text-amber-800 font-bold text-xs sm:text-sm mb-1">
+                                <i class="fa-solid fa-lightbulb text-amber-500"></i>
+                                <span>華語老師筆順口訣 (Teacher's Tip)</span>
+                            </div>
+                            <p id="char-tip-zh" class="text-xs sm:text-sm text-ink leading-relaxed"></p>
+                            <p id="char-tip-en" class="text-[11px] text-inkLight mt-1 italic"></p>
+                        </div>
+
+                        <!-- 常用詞彙例句 + 語音朗讀 -->
+                        <div class="bg-paper rounded-xl p-3.5 border border-stone-200/80 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-jade"><i class="fa-solid fa-book-open mr-1"></i>常用詞彙與生活例句</span>
+                                <button type="button" id="btn-speak-sentence" class="px-2.5 py-1 rounded-lg bg-white hover:bg-jade hover:text-white text-jade border border-jade/25 text-[11px] font-bold transition flex items-center gap-1 cursor-pointer">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                    <span>朗讀例句</span>
+                                </button>
+                            </div>
+                            <p id="char-vocab-word" class="text-xs font-bold text-ink">詞彙：你好 (nǐ hǎo) · 好吃 (hǎo chī)</p>
+                            <p id="char-example-zh" class="text-xs sm:text-sm text-ink">例句：老師你好，台灣的小吃真好吃！</p>
+                            <p id="char-example-en" class="text-[11px] text-inkLight italic">Hello teacher, Taiwanese street food is really delicious!</p>
+                        </div>
+                    </div>
+
+                    <!-- 右側欄 (7份)：步驟二 · 動手寫字與 AI 老師雙重批改 -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 shadow-2xs border border-stone-200/80 space-y-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="px-3 py-1 rounded-lg bg-cinnabarLight text-cinnabar font-bold text-xs border border-cinnabar/20">
+                                步驟二：動手寫字與 AI 老師雙重批改
+                            </span>
+                            <span class="text-xs text-jade font-medium flex items-center gap-1">
+                                <i class="fa-solid fa-radar"></i>
+                                <span>已啟用動態筆順軌跡追蹤</span>
+                            </span>
+                        </div>
+
+                        <!-- 雙模式大按鈕切換 -->
+                        <div class="grid grid-cols-2 gap-2.5 p-1.5 bg-paperDark rounded-2xl border border-stone-200/90">
+                            <button type="button" id="submit-tab-draw"
+                                class="py-3 px-3 sm:px-4 rounded-xl bg-white text-cinnabar font-bold text-xs sm:text-sm shadow-sm border border-cinnabar/20 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <div class="text-left">
+                                    <div class="leading-tight">✍️ 螢幕直接手寫（免紙筆・筆順追蹤）</div>
+                                    <div class="text-[10px] font-normal opacity-75 hidden sm:block">純空白四格田字格 · 同步抓取筆順與結構</div>
+                                </div>
+                            </button>
+                            <button type="button" id="submit-tab-photo"
+                                class="py-3 px-3 sm:px-4 rounded-xl text-inkLight hover:text-ink hover:bg-white/60 font-medium text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <div class="text-left">
+                                    <div class="leading-tight">📷 紙本拍照上傳</div>
+                                    <div class="text-[10px] font-normal opacity-75 hidden sm:block">作業紙拍照上傳 · 一鍵載入模擬錯誤圖</div>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- 分頁一（預設開啟）：✍️ 螢幕直接手寫 -->
+                        <div id="submit-panel-draw" class="space-y-4">
+                            <!-- 工具列 -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 bg-paper px-3.5 py-2.5 rounded-xl border border-stone-200/80">
+                                <div class="flex items-center gap-2">
+                                    <span id="live-stroke-counter" class="px-2.5 py-1 rounded-lg bg-jadeLight text-jade border border-jade/25 text-xs font-bold">
+                                        已寫 0 筆 / 標準 6 筆
+                                    </span>
+                                </div>
+
+                                <!-- 細鋼筆 / 粗毛筆 -->
+                                <div class="flex items-center gap-1 bg-white p-1 rounded-lg border border-stone-200 text-xs">
+                                    <button type="button" id="btn-brush-pen" class="px-2.5 py-1 rounded-md text-inkLight hover:text-ink transition cursor-pointer">細鋼筆</button>
+                                    <button type="button" id="btn-brush-calligraphy" class="px-2.5 py-1 rounded-md bg-ink text-white font-bold transition cursor-pointer">粗毛筆</button>
+                                </div>
+
+                                <!-- 復原與清空 -->
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" id="btn-undo-stroke" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-stone-100 text-ink border border-stone-200 text-xs font-medium transition cursor-pointer">
+                                        ↩️ 復原
+                                    </button>
+                                    <button type="button" id="btn-clear-canvas" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-stone-200 text-xs font-medium transition cursor-pointer">
+                                        🧹 清空
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 300x300 純淨空白四格田字格（絕不印描紅底字） -->
+                            <div class="flex flex-col items-center justify-center bg-paperDark/60 py-5 px-4 rounded-2xl border border-stone-200/80 relative">
+                                <div id="screen-grid-box" class="tian-zi-ge-box w-[300px] h-[300px] rounded-2xl overflow-hidden select-none shadow-sm">
+                                    <!-- 獨立 SVG 紅色十字虛線（pointer-events: none） -->
+                                    <svg class="tian-zi-ge-overlay" viewBox="0 0 300 300" preserveAspectRatio="none">
+                                        <line x1="150" y1="0" x2="150" y2="300" stroke="#B83B2A" stroke-width="1.5" stroke-dasharray="7,5" stroke-opacity="0.65" />
+                                        <line x1="0" y1="150" x2="300" y2="150" stroke="#B83B2A" stroke-width="1.5" stroke-dasharray="7,5" stroke-opacity="0.65" />
+                                    </svg>
+                                    <!-- 學生純手寫畫布（無任何印字底稿） -->
+                                    <canvas id="screen-write-canvas" width="300" height="300"></canvas>
+                                    <!-- 批改後的 1, 2, 3... 筆順編號視覺回放標記 -->
+                                    <svg id="stroke-order-overlay" class="hidden" viewBox="0 0 300 300"></svg>
+                                </div>
+
+                                <!-- 批改後顯示/隱藏筆順編號標記按鈕 -->
+                                <div id="stroke-overlay-toggle-wrap" class="hidden mt-3">
+                                    <button type="button" id="btn-toggle-stroke-numbers"
+                                        class="px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                        <i class="fa-solid fa-list-ol text-cinnabar"></i>
+                                        <span id="toggle-stroke-num-label">隱藏筆順編號標記 (1, 2, 3...)</span>
+                                    </button>
+                                </div>
+
+                                <p class="text-xs text-inkLight mt-2.5 flex items-center gap-1.5 text-center">
+                                    <i class="fa-solid fa-hand-pointer text-cinnabar"></i>
+                                    <span>請憑記憶在純空白四格田字格中寫出「<strong id="canvas-prompt-char" class="text-ink">好</strong>」字（綠色編號為筆順正確、紅色為異常）</span>
+                                </p>
+
+                                <button type="button" id="btn-grade-canvas"
+                                    class="mt-4 w-full sm:w-auto px-6 py-3.5 rounded-xl bg-jade hover:bg-teal-800 text-white text-sm sm:text-base font-bold shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                                    <span>✨ 送出螢幕手寫給 AI 雙重批改</span>
+                                </button>
+
+                                <!-- 掃描批改遮罩 -->
+                                <div id="canvas-scanner-overlay" class="hidden absolute inset-0 rounded-2xl bg-ink/50 backdrop-blur-[2px] z-30 flex flex-col items-center justify-center text-white">
+                                    <div class="scanner-bar absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-cinnabar to-transparent shadow-[0_0_12px_#B83B2A]"></div>
+                                    <div class="bg-ink/90 px-5 py-3.5 rounded-2xl flex items-center gap-3 shadow-xl border border-white/15">
+                                        <i class="fa-solid fa-circle-notch fa-spin text-cinnabar text-xl"></i>
+                                        <div class="text-left">
+                                            <p class="text-sm font-bold">AI 華語老師正在進行「動態筆順 + 靜態結構」雙重批改...</p>
+                                            <p class="text-xs text-stone-300">Auditing stroke vector directions, sequence & quadrant balance</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 分頁二：📷 紙本拍照上傳 -->
+                        <div id="submit-panel-photo" class="hidden space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/90 px-3.5 py-2.5 rounded-xl border border-amber-200/80">
+                                <span class="text-xs text-amber-900 font-medium">
+                                    <i class="fa-solid fa-flask text-amber-600 mr-1"></i>想直接測試紙本視覺批改效果？
+                                </span>
+                                <button type="button" id="btn-load-demo" class="px-3 py-1.5 rounded-lg bg-amber-200/90 hover:bg-amber-300 text-amber-950 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                    <span>載入模擬手寫錯誤圖 (Demo)</span>
+                                </button>
+                            </div>
+
+                            <input type="file" id="image-upload-input" accept="image/*" capture="environment" class="hidden">
+
+                            <div id="upload-dropzone" class="border-2 border-dashed border-stone-300 hover:border-cinnabar bg-paper/60 hover:bg-cinnabarLight/30 rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all group">
+                                <div class="w-14 h-14 rounded-2xl bg-white shadow-2xs border border-stone-200 flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition-transform">
+                                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-cinnabar"></i>
+                                </div>
+                                <p class="font-bold text-sm sm:text-base text-ink">點擊拍照或上傳紙本手寫漢字照片</p>
+                                <p class="text-xs text-inkLight mt-1">支援拖曳作業圖片至此，或直接用手機相機拍攝田字格作業紙</p>
+                            </div>
+
+                            <div id="preview-container" class="hidden relative rounded-2xl overflow-hidden border border-stone-200 bg-paperDark">
+                                <div class="relative max-h-72 flex items-center justify-center p-4">
+                                    <img id="uploaded-preview-img" src="" alt="手寫漢字預覽" class="max-h-60 w-auto rounded-xl shadow-2xs object-contain border border-stone-200 bg-white">
+                                    <div id="ai-scanner-overlay" class="hidden absolute inset-0 bg-ink/45 backdrop-blur-[1px] flex flex-col items-center justify-center text-white">
+                                        <div class="scanner-bar absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-cinnabar to-transparent shadow-[0_0_12px_#B83B2A]"></div>
+                                        <div class="bg-ink/85 px-5 py-3 rounded-2xl flex items-center gap-3 shadow-xl border border-white/10">
+                                            <i class="fa-solid fa-circle-notch fa-spin text-cinnabar text-xl"></i>
+                                            <div class="text-left">
+                                                <p class="text-sm font-bold">AI 華語老師正在檢視紙本結構...</p>
+                                                <p class="text-xs text-stone-300">Analyzing strokes, balance & proportions</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="bg-white px-4 py-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2">
+                                    <span id="image-source-label" class="text-xs text-inkLight flex items-center gap-1.5">
+                                        <i class="fa-solid fa-image text-jade"></i>
+                                        <span>已準備好進行批改</span>
+                                    </span>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" id="btn-reset-upload" class="px-3 py-2 rounded-xl text-xs font-medium text-inkLight hover:text-ink hover:bg-stone-100 transition cursor-pointer">
+                                            重新上傳
+                                        </button>
+                                        <button type="button" id="btn-submit-grade" class="px-4 py-2 rounded-xl bg-cinnabar hover:bg-red-800 text-white text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2 cursor-pointer">
+                                            <i class="fa-solid fa-spell-check"></i>
+                                            <span>開始 AI 老師批改</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AI 老師雙重批改結果報告區 -->
+                        <div id="grading-result-card" class="hidden rounded-2xl border-2 border-cinnabar/25 bg-paper p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 pb-3.5">
+                                <div class="flex items-center gap-3">
+                                    <div class="seal-stamp px-3 py-1 rounded-md font-serif font-black text-base sm:text-lg tracking-widest bg-white">
+                                        <span id="grade-stamp-text">甲上</span>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-baseline gap-1.5">
+                                            <span id="grade-score" class="text-2xl sm:text-3xl font-black text-cinnabar">85</span>
+                                            <span class="text-xs text-inkLight">/ 100 分</span>
+                                        </div>
+                                        <div class="text-xs font-bold text-ink mt-0.5 flex flex-wrap items-center gap-2">
+                                            <span class="px-2 py-0.5 rounded bg-white border border-stone-200 text-jade">字形結構 <strong id="subscore-structure">90</strong> 分</span>
+                                            <span id="subscore-stroke-pill" class="px-2 py-0.5 rounded bg-white border border-stone-200 text-cinnabar">動態筆順 <strong id="subscore-stroke">75</strong> 分</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end gap-1">
+                                    <div id="grade-stars" class="text-amber-400 text-xs flex gap-0.5"></div>
+                                    <div id="grade-tags" class="flex flex-wrap gap-1.5 justify-end"></div>
+                                </div>
+                            </div>
+
+                            <!-- 動態筆順逐筆診斷明細 -->
+                            <div id="stroke-audit-panel" class="hidden bg-white rounded-xl p-4 border border-stone-200 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 class="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5">
+                                        <i class="fa-solid fa-route text-cinnabar"></i>
+                                        <span>動態筆順逐筆診斷明細 (Stroke-by-Stroke Audit)</span>
+                                    </h3>
+                                    <span id="stroke-audit-summary-badge" class="text-[11px] px-2 py-0.5 rounded-md bg-paperDark text-inkLight font-medium"></span>
+                                </div>
+                                <div id="stroke-audit-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs"></div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="bg-jadeLight/80 border border-jade/20 rounded-xl p-3.5">
+                                    <p class="text-xs font-bold text-jade flex items-center gap-1.5 mb-1">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        <span>優點肯定 (Strengths)</span>
+                                    </p>
+                                    <p id="grade-strength" class="text-xs text-ink leading-relaxed"></p>
+                                </div>
+                                <div class="bg-cinnabarLight/80 border border-cinnabar/20 rounded-xl p-3.5">
+                                    <p class="text-xs font-bold text-cinnabar flex items-center gap-1.5 mb-1">
+                                        <i class="fa-solid fa-pen-ruler"></i>
+                                        <span>筆順與結構改進建議 (To Improve)</span>
+                                    </p>
+                                    <p id="grade-improvement" class="text-xs text-ink leading-relaxed"></p>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-xl p-3.5 border border-stone-200/80 space-y-1">
+                                <p id="grade-comment-zh" class="text-xs sm:text-sm font-medium text-ink leading-relaxed"></p>
+                                <p id="grade-comment-en" class="text-xs text-inkLight italic"></p>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <button type="button" id="btn-add-mistake" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 text-ink border border-stone-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-bookmark text-cinnabar"></i>
+                                    <span>加入個人錯題本</span>
+                                </button>
+                                <button type="button" id="btn-retry-write" class="px-3.5 py-2 rounded-xl bg-ink hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                    <i class="fa-solid fa-rotate-right"></i>
+                                    <span>清空畫布再寫一次</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- 學生模組 B：🗣️ AI 任務型口說語伴（全程度情境）         -->
+            <!-- ===================================================== -->
+            <div id="student-panel-speaking" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                    <!-- 左側：情境選擇與任務闖關清單 (4份) -->
+                    <div class="lg:col-span-4 bg-white rounded-2xl p-5 shadow-2xs border border-stone-200/80 space-y-5">
+                        <div>
+                            <span class="px-3 py-1 rounded-lg bg-jadeLight text-jade font-bold text-xs border border-jade/20">
+                                台灣真實語境口說任務
+                            </span>
+                            <h2 class="font-bold text-base sm:text-lg text-ink mt-2">選擇今日對話情境</h2>
+                            <p class="text-xs text-inkLight mt-0.5">已自動為你篩選符合目前程度的道地台灣生活情境</p>
+                        </div>
+
+                        <!-- 情境切換卡片列表 -->
+                        <div id="speaking-scenario-list" class="space-y-2.5"></div>
+
+                        <!-- 任務闖關：3 個本課必用目標詞／語法 -->
+                        <div class="bg-paper rounded-2xl p-4 border border-stone-200 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bullseye text-cinnabar"></i>
+                                    <span>本課必用目標詞 / 語法闖關</span>
+                                </h3>
+                                <span id="target-words-progress" class="text-xs font-bold text-jade">0 / 3 完成</span>
+                            </div>
+                            <p class="text-[11px] text-inkLight">在下方對話中自然說出或輸入這 3 個目標詞，徽章即會自動亮起綠燈！</p>
+                            <div id="target-words-badges" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <!-- 任務背景提示 -->
+                        <div class="bg-amber-50/90 border border-amber-200/80 rounded-xl p-3.5 space-y-1">
+                            <p class="text-xs font-bold text-amber-900"><i class="fa-solid fa-masks-theater text-amber-600 mr-1"></i>你的角色任務：</p>
+                            <p id="speaking-role-mission" class="text-xs text-ink leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <!-- 右側：多模態 AI 語伴對話視窗與口說體檢報告 (8份) -->
+                    <div class="lg:col-span-8 bg-white rounded-2xl shadow-2xs border border-stone-200/80 flex flex-col overflow-hidden">
+                        <!-- 對話框頂部列 -->
+                        <div class="bg-paper px-5 py-3.5 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                <div id="ai-partner-avatar" class="w-10 h-10 rounded-full bg-jade text-white flex items-center justify-center font-bold text-lg shadow-2xs">
+                                    店
+                                </div>
+                                <div>
+                                    <h3 id="ai-partner-name" class="font-bold text-sm text-ink">台北便利商店店員 · 小林</h3>
+                                    <p id="ai-partner-subtitle" class="text-[11px] text-inkLight">親切道地台灣腔 · 溫柔引導糾錯 (Recast Mode)</p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-toggle-chat-pinyin"
+                                    class="px-3 py-1.5 rounded-lg bg-white hover:bg-stone-100 text-ink border border-stone-200 text-xs font-bold transition cursor-pointer">
+                                    拼 顯示拼音：開
+                                </button>
+                                <button type="button" id="btn-reset-speaking"
+                                    class="px-3 py-1.5 rounded-lg bg-white hover:bg-stone-100 text-inkLight hover:text-ink border border-stone-200 text-xs font-medium transition cursor-pointer">
+                                    重新開始
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 訊息捲動區 -->
+                        <div id="speaking-chat-messages" class="p-4 sm:p-5 space-y-4 h-[360px] overflow-y-auto bg-paper/40"></div>
+
+                        <!-- 底部輸入與麥克風語音區 -->
+                        <div class="p-4 bg-white border-t border-stone-200 space-y-3">
+                            <div class="flex items-center gap-2">
+                                <!-- 麥克風語音辨識按鈕 (Web Speech API zh-TW) -->
+                                <button type="button" id="btn-mic-speak"
+                                    class="px-4 py-3 rounded-xl bg-cinnabarLight hover:bg-cinnabar text-cinnabar hover:text-white border border-cinnabar/25 font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 cursor-pointer">
+                                    <i id="mic-icon" class="fa-solid fa-microphone"></i>
+                                    <span id="mic-label">🎤 按住/點擊說話</span>
+                                </button>
+
+                                <input type="text" id="speaking-text-input"
+                                    placeholder="直接用中文打字回覆，或點擊左側麥克風開口說台灣華語..."
+                                    class="flex-grow px-4 py-3 rounded-xl border-2 border-stone-200 focus:border-jade focus:outline-none text-xs sm:text-sm bg-paper/40 focus:bg-white transition">
+
+                                <button type="button" id="btn-send-speaking"
+                                    class="px-4 py-3 rounded-xl bg-jade hover:bg-teal-800 text-white font-bold text-xs sm:text-sm shadow-2xs transition shrink-0 cursor-pointer">
+                                    傳送
+                                </button>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <span class="text-[11px] text-inkLight">
+                                    <i class="fa-solid fa-sparkles text-amber-500 mr-1"></i>AI 語伴會在對話中自然示範道地台灣說法（Recast），結束後可生成體檢報告。
+                                </span>
+                                <button type="button" id="btn-finish-speaking"
+                                    class="px-4 py-2 rounded-xl bg-ink hover:bg-slate-800 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                                    <span>📋 結束練習並生成口說體檢報告</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 口說體檢報告區（結束練習後展開） -->
+                        <div id="speaking-report-card" class="hidden border-t-2 border-jade/30 bg-jadeLight/40 p-5 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-jade/20 pb-3">
+                                <div>
+                                    <h4 class="font-bold text-base text-ink flex items-center gap-2">
+                                        <i class="fa-solid fa-file-medical text-jade"></i>
+                                        <span>AI 華語口說體檢報告（已同步至老師備課後台）</span>
+                                    </h4>
+                                    <p id="speaking-report-meta" class="text-xs text-inkLight mt-0.5"></p>
+                                </div>
+                                <div class="px-3.5 py-1.5 rounded-xl bg-white border border-jade/30 text-jade font-black text-lg">
+                                    流暢度 <span id="speaking-fluency-score">88</span> 分
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-xl p-4 border border-stone-200 space-y-2">
+                                <p class="text-xs font-bold text-cinnabar"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>道地台灣說法升級建議 (Native Upgrade)：</p>
+                                <div id="speaking-upgrade-list" class="space-y-2 text-xs"></div>
+                            </div>
+
+                            <p id="speaking-teacher-note" class="text-xs sm:text-sm text-ink bg-white/80 p-3 rounded-xl border border-stone-200/80"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 視角二：👩‍🏫 老師一鍵備課工作台 (Teacher Dashboard)          -->
+        <!-- ========================================================= -->
+        <section id="view-teacher" class="hidden space-y-6">
+
+            <!-- 老師工作台雙子分頁 -->
+            <div class="bg-white rounded-2xl p-2 shadow-2xs border border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-2 no-print">
+                <div class="grid grid-cols-2 gap-2 w-full sm:w-auto flex-grow max-w-2xl">
+                    <button type="button" id="teacher-subtab-cards"
+                        class="py-2.5 px-4 rounded-xl bg-jade text-white font-bold text-xs sm:text-sm shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>🃏 資訊差口說任務卡生成器</span>
+                    </button>
+                    <button type="button" id="teacher-subtab-insights"
+                        class="py-2.5 px-4 rounded-xl bg-paperDark text-inkLight hover:text-ink font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>📊 全班錯字與口說弱點洞察</span>
+                    </button>
+                </div>
+                <span class="text-xs text-inkLight px-3">專為減輕華語老師備課與出題負擔設計</span>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- 老師模組一：🃏 資訊差 (Information Gap) 口說任務卡生成器 -->
+            <!-- ===================================================== -->
+            <div id="teacher-panel-cards" class="space-y-6">
+                <!-- 輸入表單區 -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-2xs border border-stone-200/80 space-y-4 no-print">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2 h-7 bg-jade rounded-full"></span>
+                            <div>
+                                <h2 class="font-bold text-base sm:text-lg text-ink">資訊差 (Information Gap) 課堂分組口說任務卡生成器</h2>
+                                <p class="text-xs text-inkLight">輸入本課主題與目標語法，10 秒自動產出 Student A / Student B 資訊不對稱角色卡與救場句型</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                        <div class="md:col-span-3 space-y-1.5">
+                            <label class="block text-xs font-bold text-ink">目標學習程度</label>
+                            <select id="card-gen-level" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-200 focus:border-jade focus:outline-none text-xs sm:text-sm bg-paper/50">
+                                <option value="A1">🌱 零基礎入門 (Novice / A1)</option>
+                                <option value="B1" selected>🌿 進階實用 (A2 / B1)</option>
+                                <option value="C1">🌳 高階流利 (B2 / C1)</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-4 space-y-1.5">
+                            <label class="block text-xs font-bold text-ink">本課情境主題</label>
+                            <input type="text" id="card-gen-topic" value="在餐廳點餐與飲食禁忌協商"
+                                placeholder="例如：在餐廳點餐、看醫生、租房子..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-200 focus:border-jade focus:outline-none text-xs sm:text-sm bg-paper/50">
+                        </div>
+                        <div class="md:col-span-5 space-y-1.5">
+                            <label class="block text-xs font-bold text-ink">本課必考目標語法 / 生詞</label>
+                            <input type="text" id="card-gen-grammar" value="把、多少錢、不要太辣、雖然⋯⋯但是⋯⋯"
+                                placeholder="例如：把、多少錢、能不能、除了⋯⋯以外..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-stone-200 focus:border-jade focus:outline-none text-xs sm:text-sm bg-paper/50">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                            <span class="text-inkLight">快速套用主題：</span>
+                            <button type="button" class="quick-topic-btn px-2.5 py-1 rounded-lg bg-paperDark hover:bg-stone-200 text-ink font-medium cursor-pointer" data-topic="在餐廳點餐與飲食禁忌協商" data-grammar="把、多少錢、不要太辣、除了⋯⋯以外">🍜 餐廳點餐</button>
+                            <button type="button" class="quick-topic-btn px-2.5 py-1 rounded-lg bg-paperDark hover:bg-stone-200 text-ink font-medium cursor-pointer" data-topic="在台灣診所看醫生說明症狀" data-grammar="從⋯⋯開始、有點兒、應該、一天三次">🏥 看醫生</button>
+                            <button type="button" class="quick-topic-btn px-2.5 py-1 rounded-lg bg-paperDark hover:bg-stone-200 text-ink font-medium cursor-pointer" data-topic="台北捷運站附近看房與房東議價" data-grammar="雖然⋯⋯但是⋯⋯、包水電、交通方便、能不能">🏠 租房子</button>
+                        </div>
+
+                        <button type="button" id="btn-generate-task-cards"
+                            class="px-5 py-3 rounded-xl bg-jade hover:bg-teal-800 text-white text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-2 cursor-pointer">
+                            <span>⚡ 10 秒生成課堂任務卡</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 可列印任務卡展示區 -->
+                <div id="printable-task-cards" class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+                        <h3 class="font-bold text-sm sm:text-base text-ink flex items-center gap-2">
+                            <i class="fa-solid fa-layer-group text-cinnabar"></i>
+                            <span id="generated-cards-header">課堂分組任務卡預覽：在餐廳點餐與飲食禁忌協商</span>
+                        </h3>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-print-cards"
+                                class="px-3.5 py-2 rounded-xl bg-white hover:bg-stone-100 text-ink border border-stone-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                <span>🖨️ 一鍵列印 / 匯出課堂任務卡</span>
+                            </button>
+                            <button type="button" id="btn-copy-cards"
+                                class="px-3.5 py-2 rounded-xl bg-ink hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                <span>📋 複製全套教案文字</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 雙面任務卡並排網格 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- Student A 角色任務卡 -->
+                        <div class="bg-white rounded-2xl border-2 border-cinnabar/40 shadow-2xs overflow-hidden flex flex-col">
+                            <div class="bg-cinnabar text-white px-5 py-3 flex items-center justify-between">
+                                <span class="font-bold text-sm tracking-wide">👤 Student A 角色任務卡</span>
+                                <span id="card-a-role-tag" class="text-xs px-2.5 py-0.5 rounded-full bg-white/20 font-medium">飢餓的外籍留學生</span>
+                            </div>
+                            <div id="card-a-body" class="p-5 space-y-3 text-xs sm:text-sm leading-relaxed flex-grow"></div>
+                        </div>
+
+                        <!-- Student B 角色任務卡 -->
+                        <div class="bg-white rounded-2xl border-2 border-jade/40 shadow-2xs overflow-hidden flex flex-col">
+                            <div class="bg-jade text-white px-5 py-3 flex items-center justify-between">
+                                <span class="font-bold text-sm tracking-wide">👤 Student B 角色任務卡</span>
+                                <span id="card-b-role-tag" class="text-xs px-2.5 py-0.5 rounded-full bg-white/20 font-medium">台灣人氣小吃店老闆</span>
+                            </div>
+                            <div id="card-b-body" class="p-5 space-y-3 text-xs sm:text-sm leading-relaxed flex-grow"></div>
+                        </div>
+                    </div>
+
+                    <!-- 課堂救場句型錦囊 -->
+                    <div class="bg-amber-50/95 rounded-2xl border border-amber-200 p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-xs sm:text-sm text-amber-950 flex items-center gap-2">
+                                <i class="fa-solid fa-life-ring text-amber-600"></i>
+                                <span>課堂救場句型錦囊 (Survival Sentence Bank · 含漢字 / 漢語拼音 / 英文提示)</span>
+                            </h4>
+                            <span class="text-[11px] text-amber-800">可投影於白板輔助弱勢學生開口</span>
+                        </div>
+                        <div id="card-survival-sentences" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- 老師模組二：📊 全班錯字與口說弱點洞察                 -->
+            <!-- ===================================================== -->
+            <div id="teacher-panel-insights" class="hidden space-y-6">
+                <!-- 數據摘要 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+                    <div class="bg-white rounded-2xl p-5 shadow-2xs border border-stone-200/80 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-cinnabarLight text-cinnabar flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-pen-nib"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-inkLight font-medium">今日全班練字與口說人次</p>
+                            <p class="text-2xl sm:text-3xl font-black text-ink mt-0.5"><span id="stat-total-graded">156</span> <span class="text-xs font-normal text-jade">人次</span></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 shadow-2xs border border-stone-200/80 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-jadeLight text-jade flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-chart-line"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-inkLight font-medium">全班綜合平均掌握度</p>
+                            <p class="text-2xl sm:text-3xl font-black text-ink mt-0.5">82.4 <span class="text-xs font-normal text-inkLight">分</span></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 shadow-2xs border border-stone-200/80 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-inkLight font-medium">明日課堂最需重點複習字</p>
+                            <p id="stat-top-errors" class="text-2xl sm:text-3xl font-black text-cinnabar font-serif mt-0.5">謝、學、好</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 雙欄：全班高頻錯字排行榜 + 學生口說語法偏誤雷達 -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 shadow-2xs border border-stone-200/80 space-y-4">
+                        <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                            <div>
+                                <h3 class="font-bold text-base text-ink flex items-center gap-2">
+                                    <i class="fa-solid fa-ranking-star text-cinnabar"></i>
+                                    <span>全班高頻錯字與動態筆順弱點排行</span>
+                                </h3>
+                                <p class="text-xs text-inkLight mt-0.5">學生手寫批改低於 88 分時自動彙整至此</p>
+                            </div>
+                        </div>
+                        <div id="class-error-list" class="space-y-3"></div>
+                    </div>
+
+                    <div class="lg:col-span-6 bg-white rounded-2xl p-5 sm:p-6 shadow-2xs border border-stone-200/80 space-y-4">
+                        <div class="flex items-center justify-between border-b border-stone-100 pb-3">
+                            <div>
+                                <h3 class="font-bold text-base text-ink flex items-center gap-2">
+                                    <i class="fa-solid fa-comments text-jade"></i>
+                                    <span>學生口說語法偏誤雷達</span>
+                                </h3>
+                                <p class="text-xs text-inkLight mt-0.5">自動彙整自學生「AI 任務型口說語伴」對話體檢報告</p>
+                            </div>
+                        </div>
+                        <div id="speaking-error-radar-list" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- 一鍵生成明日課堂 10 分鐘黃金微複習教案 -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-2xs border border-stone-200/80 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">
+                        <div>
+                            <h3 class="font-bold text-base sm:text-lg text-ink flex items-center gap-2">
+                                <i class="fa-solid fa-wand-magic-sparkles text-ochre"></i>
+                                <span>明日課堂 10 分鐘黃金微複習教案</span>
+                            </h3>
+                            <p class="text-xs text-inkLight mt-0.5">綜合全班「漢字筆順錯因」與「口說語法偏誤」，一鍵產出明日暖身教學腳本</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="btn-generate-golden-lesson"
+                                class="px-4 py-2.5 rounded-xl bg-cinnabar hover:bg-red-800 text-white text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer">
+                                <span>✨ 生成明日 10 分鐘黃金微複習教案</span>
+                            </button>
+                            <button type="button" id="btn-copy-golden-lesson"
+                                class="hidden px-3.5 py-2.5 rounded-xl bg-white hover:bg-stone-100 text-ink border border-stone-300 text-xs font-bold transition cursor-pointer">
+                                📋 複製教案
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="golden-lesson-box" class="bg-paper rounded-2xl p-4 sm:p-5 border border-stone-200 text-xs sm:text-sm leading-relaxed text-ink">
+                        點擊右上角「✨ 生成明日 10 分鐘黃金微複習教案」，系統將結合最新全班手寫筆順錯誤與口說語法偏誤，為你自動產出明天的板書對比口訣與暖身互動遊戲！
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="border-t border-stone-200/80 bg-white/70 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-inkLight gap-2">
+            <p>© 2026 墨韻 AI 華語教室 (InkFlow Mandarin Studio) · 台灣繁體華語教學與智慧備課平台</p>
+            <p>支援全程度分級學習（Novice/A1 · A2/B1 · B2/C1）｜動態筆順追蹤｜台灣語境 AI 語伴</p>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- JavaScript 核心邏輯：完整錯誤處理與離線智慧教學引擎備援       -->
+    <!-- ========================================================= -->
+    <script>
+        (function () {
+            'use strict';
+
+            // 1. 全程度繁體華語生字詞庫（涵蓋 A1、B1、C1）
+            const VOCAB_DATABASE = [
+                // 🌱 零基礎入門 (Novice / A1)
+                { level: 'A1', char: '好', pinyin: 'hǎo', pinyinPlain: 'hao', meaning: 'good, well, fine', structure: '左右結構', radical: '女', strokes: 6, tipZh: '「女」字旁在左邊時，最後一筆橫畫要變成「提」，且右邊不要超出中線，給右邊的「子」留空間。', tipEn: "Keep the left radical '女' narrow and turn its horizontal stroke into an upward flick (提).", vocabWord: '你好 (nǐ hǎo) · 好吃 (hǎo chī)', exampleZh: '老師你好，台灣的小吃真好吃！', exampleEn: 'Hello teacher, Taiwanese street food is really delicious!' },
+                { level: 'A1', char: '謝', pinyin: 'xiè', pinyinPlain: 'xie', meaning: 'to thank, thanks', structure: '左中右結構', radical: '言', strokes: 17, tipZh: '左中右三部分要寫得緊湊，像三個人擠在同一張椅子上，「身」字的一撇不要伸到「寸」下方。', tipEn: "Compress all three parts ('言', '身', '寸') horizontally so the character fits neatly inside the 4-grid box.", vocabWord: '謝謝 (xiè xie) · 不客氣 (bú kè qì)', exampleZh: '謝謝你的幫忙，真的太感謝了！', exampleEn: 'Thank you for your help, I really appreciate it!' },
+                { level: 'A1', char: '愛', pinyin: 'ài', pinyinPlain: 'ai', meaning: 'to love, affection', structure: '上中下結構', radical: '心', strokes: 13, tipZh: '繁體「愛」中間有「心」！「心」字要寫得扁平臥倒，托住上面的爪字頭與禿寶蓋。', tipEn: "Traditional '愛' has a 'heart (心)' in the middle! Keep '心' flat and wide to support the top.", vocabWord: '可愛 (kě ài) · 愛好 (ài hào)', exampleZh: '這隻台灣黑熊玩偶非常可愛。', exampleEn: 'This Formosan black bear plushie is super cute.' },
+                { level: 'A1', char: '學', pinyin: 'xué', pinyinPlain: 'xue', meaning: 'to learn, to study', structure: '上下結構', radical: '子', strokes: 16, tipZh: '上半部筆畫緊湊，中間的禿寶蓋（冖）要寫寬一點，像一把雨傘穩穩蓋住下面的「子」字。', tipEn: "Make the middle roof radical (冖) wide enough to cover '子' underneath.", vocabWord: '學習 (xué xí) · 學生 (xué shēng)', exampleZh: '我是外籍學生，我很喜歡學習繁體字。', exampleEn: 'I am an international student and I love learning Traditional Chinese.' },
+                { level: 'A1', char: '水', pinyin: 'shuǐ', pinyinPlain: 'shui', meaning: 'water', structure: '獨體字', radical: '水', strokes: 4, tipZh: '遵守「先中間後兩邊」筆順！先寫中間的豎鉤，再寫左邊橫撇，最後寫右邊的一撇一捺。', tipEn: "Follow 'center first, then sides': draw the middle vertical hook first, then left, then right.", vocabWord: '喝水 (hē shuǐ) · 水果 (shuǐ guǒ)', exampleZh: '台灣的水果又甜又多汁，請多吃一點。', exampleEn: 'Taiwanese fruit is sweet and juicy, please have some more.' },
+
+                // 🌿 進階實用 (A2 / B1)
+                { level: 'B1', char: '茶', pinyin: 'chá', pinyinPlain: 'cha', meaning: 'tea', structure: '上中下結構', radical: '艸', strokes: 10, tipZh: '草字頭（艹）＋ 人 ＋ 木。中間的「人」字撇捺要張開，像屋頂一樣罩住下面的「木」。', tipEn: "Grass radical on top + '人' in the middle + '木' at the bottom. Spread '人' wide over '木'.", vocabWord: '珍珠奶茶 (zhēn zhū nǎi chá) · 烏龍茶 (wū lóng chá)', exampleZh: '請問你要喝熱的烏龍茶，還是冰的珍珠奶茶？', exampleEn: 'Would you like hot oolong tea or iced bubble milk tea?' },
+                { level: 'B1', char: '請', pinyin: 'qǐng', pinyinPlain: 'qing', meaning: 'please, to invite', structure: '左右結構', radical: '言', strokes: 15, tipZh: '左邊「言」字旁要寫得窄長，右邊「青」字上半部兩橫短、第三橫長，下面「月」字要站直。', tipEn: "Keep the left speech radical narrow; on the right '青', make the third horizontal stroke longest.", vocabWord: '請問 (qǐng wèn) · 請客 (qǐng kè)', exampleZh: '不好意思，請問往台北車站的捷運怎麼走？', exampleEn: 'Excuse me, could you tell me how to get to Taipei Main Station MRT?' },
+                { level: 'B1', char: '旅', pinyin: 'lǚ', pinyinPlain: 'lv', meaning: 'to travel, trip', structure: '左右結構', radical: '方', strokes: 10, tipZh: '左邊「方」字筆順先點橫，再寫「橫折鉤」，最後才寫「撇」；右下方注意是撇、豎提、撇、捺。', tipEn: "In the left radical '方', write the hook before the final left-falling stroke (撇).", vocabWord: '旅遊 (lǚ yóu) · 旅行 (lǚ xíng)', exampleZh: '下個月我打算跟朋友一起去花蓮旅遊。', exampleEn: 'Next month I plan to travel to Hualien with my friends.' },
+                { level: 'B1', char: '幫', pinyin: 'bāng', pinyinPlain: 'bang', meaning: 'to help, to assist', structure: '上下結構', radical: '巾', strokes: 17, tipZh: '結構緊湊不拉長！上方「封」與「邦」要並排寫扁，下方「巾」字的懸針豎要對準田字格正中央。', tipEn: "Compress the top two components horizontally so the bottom '巾' centers on the vertical midline.", vocabWord: '幫忙 (bāng máng) · 幫助 (bāng zhù)', exampleZh: '你可以幫我把這份文件寄給老師嗎？', exampleEn: 'Could you help me send this document to the teacher?' },
+                { level: 'B1', char: '慣', pinyin: 'guàn', pinyinPlain: 'guan', meaning: 'habit, accustomed to', structure: '左右結構', radical: '心', strokes: 14, tipZh: '左邊豎心旁（忄）筆順為「左點、右點、豎」；右邊「貫」字中間一豎要貫穿上下方框。', tipEn: "For the heart radical '忄', write the two dots first, then the vertical line.", vocabWord: '習慣 (xí guàn) · 慣例 (guàn lì)', exampleZh: '剛來台灣的時候，我還不太習慣夏天的天氣。', exampleEn: 'When I first arrived in Taiwan, I was not yet used to the summer weather.' },
+
+                // 🌳 高階流利 (B2 / C1)
+                { level: 'C1', char: '響', pinyin: 'xiǎng', pinyinPlain: 'xiang', meaning: 'sound, echo, influence', structure: '上下結構', radical: '音', strokes: 20, tipZh: '筆畫較多（20畫），上半部「鄉」左右要寫得緊密且扁平，留足夠空間給下半部的「音」字。', tipEn: "With 20 strokes, keep the upper '鄉' compact and flat so '音' below has room to breathe.", vocabWord: '影響 (yǐng xiǎng) · 響應 (xiǎng yìng)', exampleZh: '遠距工作模式對現代職場文化產生了深遠的影響。', exampleEn: 'Remote work has had a profound impact on modern workplace culture.' },
+                { level: 'C1', char: '議', pinyin: 'yì', pinyinPlain: 'yi', meaning: 'to discuss, opinion, proposal', structure: '左右結構', radical: '言', strokes: 20, tipZh: '右邊「義」字上面是「羊」字頭（豎畫不出頭），下面「我」字的斜鉤要大氣舒展。', tipEn: "On the right '義', keep the top '羊' vertical stroke contained, and sweep the diagonal hook of '我' gracefully.", vocabWord: '建議 (jiàn yì) · 會議 (huì yì)', exampleZh: '考量到預算限制，我建議我們不妨先進行小規模測試。', exampleEn: 'Considering budget constraints, I suggest we run a small-scale pilot first.' },
+                { level: 'C1', char: '環', pinyin: 'huán', pinyinPlain: 'huan', meaning: 'ring, environment, surround', structure: '左右結構', radical: '玉', strokes: 17, tipZh: '左邊「王」字旁最後一筆橫畫改為「提」；右邊筆畫繁複，橫畫之間間距要均勻不黏在一起。', tipEn: "Turn the bottom stroke of the left '王' radical into an upward flick (提), and space the right strokes evenly.", vocabWord: '環境 (huán jìng) · 環保 (huán bǎo)', exampleZh: '台灣近年來非常重視環境保護與減塑政策。', exampleEn: 'Taiwan has placed great emphasis on environmental protection and plastic reduction in recent years.' },
+                { level: 'C1', char: '境', pinyin: 'jìng', pinyinPlain: 'jing', meaning: 'border, territory, situation', structure: '左右結構', radical: '土', strokes: 14, tipZh: '左邊「土」字旁最後一筆改「提」；右邊「竟」字下方「儿」的豎彎鉤要圓潤有力，托住上方。', tipEn: "Keep the left earth radical '土' narrow with an upward flick, and balance the bottom legs of '竟'.", vocabWord: '環境 (huán jìng) · 處境 (chǔ jìng)', exampleZh: '身處全華語的沉浸式環境中，口說能力進步得特別快。', exampleEn: 'Being immersed in an all-Mandarin environment accelerates speaking progress remarkably.' },
+                { level: 'C1', char: '畢', pinyin: 'bì', pinyinPlain: 'bi', meaning: 'to finish, graduate, complete', structure: '上下結構', radical: '田', strokes: 11, tipZh: '上半部是「田」，中間一橫要寫得特別長以支撐上下，最後一筆「豎」筆直貫穿田字格中線。', tipEn: "Make the middle horizontal bar wide enough to balance the upper '田' and lower cross.", vocabWord: '畢業 (bì yè) · 畢竟 (bì jìng)', exampleZh: '他從研究所畢業以後，決定留在台北創業。', exampleEn: 'After graduating from graduate school, he decided to stay in Taipei to start a business.' }
+            ];
+
+            // 2. 全程度 AI 任務型口說語伴情境庫
+            const SPEAKING_SCENARIOS = {
+                A1: [
+                    {
+                        id: 'a1-711',
+                        title: '《台灣便利商店結帳與加熱》',
+                        partnerName: '台北便利商店店員 · 小林',
+                        avatarChar: '店',
+                        mission: '你買了一個御飯糰和一瓶茶，請禮貌詢問店員價格，並請店員幫你微波加熱，最後道謝。',
+                        targetWords: ['請問', '多少錢', '謝謝'],
+                        greetingZh: '歡迎光臨！請問需要什麼服務嗎？這個御飯糰需要幫你加熱嗎？',
+                        greetingPinyin: 'Huānyíng guānglín! Qǐngwèn xūyào shénme fúwù ma? Zhège yùfàntuán xūyào bāng nǐ jiārè ma?',
+                        greetingEn: 'Welcome! How can I help you? Would you like me to heat up this rice ball for you?'
+                    },
+                    {
+                        id: 'a1-intro',
+                        title: '《初次見面與自我介紹》',
+                        partnerName: '台灣語言交換夥伴 · 佳穎',
+                        avatarChar: '友',
+                        mission: '跟新認識的台灣朋友打招呼，介紹你的國籍或名字，並說出你喜歡學習中文。',
+                        targetWords: ['你好', '喜歡', '學習'],
+                        greetingZh: '嗨！你好，我是佳穎，很高興認識你！請問你叫什麼名字？你從哪裡來？',
+                        greetingPinyin: 'Hāi! Nǐ hǎo, wǒ shì Jiāyǐng, hěn gāoxìng rènshí nǐ! Qǐngwèn nǐ jiào shénme míngzì? Nǐ cóng nǎlǐ lái?',
+                        greetingEn: 'Hi! Hello, I am Jiaying, nice to meet you! What is your name and where are you from?'
+                    }
+                ],
+                B1: [
+                    {
+                        id: 'b1-nightmarket',
+                        title: '《在台北夜市點小吃與調整辣度》',
+                        partnerName: '饒河夜市鹽酥雞老闆 · 阿宏',
+                        avatarChar: '攤',
+                        mission: '在夜市點一份鹽酥雞和甜不辣，向老闆要求「不要太辣」，並確認要外帶。',
+                        targetWords: ['能不能', '不要太辣', '外帶'],
+                        greetingZh: '來喔！現炸鹽酥雞跟甜不辣都很香喔！帥哥/美女請問要點什麼？辣度怎麼調整？內用還是外帶？',
+                        greetingPinyin: 'Lái ō! Xiàn zhà yánsūjī gēn tiánbùlà dōu hěn xiāng ō! Qǐngwèn yào diǎn shénme? Làdù zěnme tiáozhěng? Nèiyòng háishì wàidài?',
+                        greetingEn: 'Come on over! Freshly fried popcorn chicken and tempura! What would you like to order? How spicy, and for here or to go?'
+                    },
+                    {
+                        id: 'b1-mrt',
+                        title: '《台北捷運問路與轉乘》',
+                        partnerName: '台北捷運站務員 · 陳小姐',
+                        avatarChar: '捷',
+                        mission: '你現在在忠孝復興站，想去象山看台北101，請詢問要搭哪一條線、需不需要轉車。',
+                        targetWords: ['請問', '怎麼走', '轉車'],
+                        greetingZh: '你好，這裡是捷運忠孝復興站服務台，請問你要去哪裡？需要幫你指引路線嗎？',
+                        greetingPinyin: 'Nǐ hǎo, zhèlǐ shì Jiéyùn Zhōngxiào Fùxīng zhàn fúwùtái, qǐngwèn nǐ yào qù nǎlǐ? Xūyào bāng nǐ zhǐyǐn lùxiàn ma?',
+                        greetingEn: 'Hello, this is the Zhongxiao Fuxing MRT info desk. Where are you heading? Need directions?'
+                    }
+                ],
+                C1: [
+                    {
+                        id: 'c1-rent',
+                        title: '《租屋看房與房東協商條件》',
+                        partnerName: '台北大安區房東 · 王先生',
+                        avatarChar: '房',
+                        mission: '你很喜歡這間套房的採光與交通，但租金稍微超出預算，請委婉與房東協商租金或請他附網路與水電。',
+                        targetWords: ['考慮到', '既然', '不妨'],
+                        greetingZh: '這間套房離捷運站走路只要三分鐘，採光也很好，一個月兩萬二，不含電費。你看完覺得環境怎麼樣？',
+                        greetingPinyin: 'Zhè jiān tàofáng lí jiéyùn zhàn zǒulù zhǐyào sān fēnzhōng, cǎiguāng yě hěn hǎo, yīgè yuè liǎng wàn èr, bù hán diànfèi. Nǐ kàn wán juédé huánjìng zěnmeyàng?',
+                        greetingEn: 'This studio is a 3-minute walk from the MRT with great natural light, NT$22,000/month excluding electricity. How do you find the place?'
+                    },
+                    {
+                        id: 'c1-meeting',
+                        title: '《台灣職場會議提出建議》',
+                        partnerName: '專案經理 · 雅婷',
+                        avatarChar: '企',
+                        mission: '專案時程非常緊迫，請在會議中提出先推出核心功能再逐步優化的折衷建議，展現專業職場溝通力。',
+                        targetWords: ['畢竟', '針對', '折衷'],
+                        greetingZh: '大家早安，今天開會主要是針對下個月上線的新產品，目前工程進度有點落後，想聽聽看大家的建議。',
+                        greetingPinyin: 'Dàjiā zǎoān, jīntiān kāihuì zhǔyào shì zhēnduì xià gè yuè shàngxiàn de xīn chǎnpǐn, mùqián gōngchéng jìndù yǒudiǎn luòhòu, xiǎng tīngtīng kàn dàjiā de jiànyì.',
+                        greetingEn: 'Good morning everyone. Today we are discussing next month’s product launch. Engineering is slightly behind schedule—I’d love to hear your suggestions.'
+                    }
+                ]
+            };
+
+            // 3. 老師備課洞察資料
+            let classErrorStats = [
+                { char: '謝', pinyin: 'xiè (謝謝)', rate: 68, count: 12, reason: '左中右結構太散，寫成三個分開的字並超出四格田字格' },
+                { char: '學', pinyin: 'xué (學習)', rate: 45, count: 8, reason: '漏寫中間交叉筆畫，或禿寶蓋太窄蓋不住下方「子」' },
+                { char: '好', pinyin: 'hǎo (你好)', rate: 36, count: 7, reason: '筆順誤先寫右邊「子」，或「女」旁最後一筆寫成平橫未上提' }
+            ];
+
+            let speakingRadarStats = [
+                { pattern: '地點狀語語序誤置', wrongEx: '❌ 我昨天買了一本書在書店。', rightEx: '✅ 我昨天在書店買了一本書。', count: 9 },
+                { pattern: '「是」與形容詞直接連用', wrongEx: '❌ 台灣的珍珠奶茶是很好喝。', rightEx: '✅ 台灣的珍珠奶茶很好喝。', count: 7 },
+                { pattern: '「一點兒 / 一點點」位置誤用', wrongEx: '❌ 我會說中文一點點。', rightEx: '✅ 我會說一點點中文。', count: 5 }
+            ];
+
+            // 4. 全域應用狀態
+            let currentLevel = 'A1';
+            let currentPracticeList = VOCAB_DATABASE.filter(x => x.level === 'A1');
+            let currentCharIndex = 0;
+            let hanziWriterInstance = null;
+            let currentStandardCharData = null;
+
+            // 手寫畫布與筆順追蹤狀態
+            let isDrawing = false;
+            let brushWidth = 14;
+            let strokesHistory = [];
+            let currentStrokePoints = [];
+            let canvasEl = null;
+            let canvasCtx = null;
+            let showStrokeNumbers = true;
+
+            // 上傳圖片狀態
+            let currentImageBase64 = null;
+            let currentImageMime = 'image/png';
+            let mistakeBook = new Set();
+            let totalGradedCount = 156;
+
+            // 口說語伴狀態
+            let currentScenario = SPEAKING_SCENARIOS.A1[0];
+            let completedTargetWords = new Set();
+            let chatMessages = [];
+            let showChatPinyin = true;
+            let speechRecognition = null;
+            let isRecording = false;
+
+            // 5. 通用工具函式：Toast 與 Gemini API 指數退避呼叫
+            function showToast(msg, type) {
+                const box = document.getElementById('toast-box');
+                const msgEl = document.getElementById('toast-msg');
+                const iconEl = document.getElementById('toast-icon');
+                if (!box || !msgEl) return;
+
+                msgEl.textContent = msg;
+                if (type === 'error') {
+                    iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400';
+                } else if (type === 'success') {
+                    iconEl.className = 'fa-solid fa-circle-check text-emerald-400';
+                } else {
+                    iconEl.className = 'fa-solid fa-circle-info text-amber-400';
+                }
+
+                box.classList.remove('hidden');
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+            }
+
+            async function fetchGeminiWithBackoff(url, payload, maxRetries = 2) {
+                const delays = [1000, 2000];
+                for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                    try {
+                        const res = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        return await res.json();
+                    } catch (err) {
+                        if (attempt === maxRetries) throw err;
+                        await new Promise(r => setTimeout(r, delays[attempt]));
+                    }
+                }
+            }
+
+            function speakChineseText(text) {
+                if (!('speechSynthesis' in window)) {
+                    showToast('此瀏覽器不支援語音朗讀', 'error');
+                    return;
+                }
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                const voices = window.speechSynthesis.getVoices();
+                const preferredVoice =
+                    voices.find(v => v.lang === 'zh-TW' && !v.name.includes('Google')) ||
+                    voices.find(v => v.lang === 'zh-TW') ||
+                    voices.find(v => v.lang.startsWith('zh-Hant')) ||
+                    voices.find(v => v.lang.startsWith('zh'));
+                if (preferredVoice) {
+                    utter.voice = preferredVoice;
+                    utter.lang = preferredVoice.lang;
+                } else {
+                    utter.lang = 'zh-TW';
+                }
+                utter.rate = 0.88;
+                window.speechSynthesis.speak(utter);
+            }
+
+            // 6. 頂部學習程度分級切換器 (A1 / B1 / C1)
+            function setLearningLevel(level) {
+                currentLevel = level;
+                const levelNames = {
+                    A1: '🌱 零基礎入門 (Novice / A1)',
+                    B1: '🌿 進階實用 (A2 / B1)',
+                    C1: '🌳 高階流利 (B2 / C1)'
+                };
+
+                document.querySelectorAll('.level-switch-btn').forEach(btn => {
+                    if (btn.dataset.level === level) {
+                        btn.className = 'level-switch-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-jade shadow-2xs whitespace-nowrap cursor-pointer';
+                    } else {
+                        btn.className = 'level-switch-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-inkLight hover:text-ink transition-all whitespace-nowrap cursor-pointer';
+                    }
+                });
+
+                document.getElementById('current-level-badge').textContent = `目前程度：${levelNames[level]}`;
+                document.getElementById('level-vocab-label').textContent = `${levelNames[level]} 推薦練習生字（點擊字卡切換）：`;
+
+                // 同步老師任務卡預設程度
+                const cardSelect = document.getElementById('card-gen-level');
+                if (cardSelect) cardSelect.value = level;
+
+                // 更新生字清單並選取第一個字
+                currentPracticeList = VOCAB_DATABASE.filter(x => x.level === level);
+                if (currentPracticeList.length === 0) currentPracticeList = VOCAB_DATABASE.slice(0, 5);
+                selectCharacter(0);
+
+                // 更新口說語伴情境
+                renderSpeakingScenarios();
+                selectSpeakingScenario(SPEAKING_SCENARIOS[level][0]);
+
+                showToast(`已切換至「${levelNames[level]}」學習內容`, 'success');
+            }
+
+            // 7. 角色與子分頁切換
+            function switchMainRole(role) {
+                const viewStudent = document.getElementById('view-student');
+                const viewTeacher = document.getElementById('view-teacher');
+                const tabStudent = document.getElementById('role-tab-student');
+                const tabTeacher = document.getElementById('role-tab-teacher');
+
+                if (role === 'student') {
+                    viewStudent.classList.remove('hidden');
+                    viewTeacher.classList.add('hidden');
+                    tabStudent.className = 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-cinnabar shadow-2xs cursor-pointer';
+                    tabTeacher.className = 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-inkLight hover:text-ink transition-all cursor-pointer';
+                } else {
+                    viewStudent.classList.add('hidden');
+                    viewTeacher.classList.remove('hidden');
+                    tabTeacher.className = 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white text-cinnabar shadow-2xs cursor-pointer';
+                    tabStudent.className = 'flex-1 sm:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-inkLight hover:text-ink transition-all cursor-pointer';
+                    renderTeacherInsights();
+                }
+            }
+
+            function switchStudentSubtab(subtab) {
+                const panelHanzi = document.getElementById('student-panel-hanzi');
+                const panelSpeaking = document.getElementById('student-panel-speaking');
+                const btnHanzi = document.getElementById('student-subtab-hanzi');
+                const btnSpeaking = document.getElementById('student-subtab-speaking');
+
+                if (subtab === 'hanzi') {
+                    panelHanzi.classList.remove('hidden');
+                    panelSpeaking.classList.add('hidden');
+                    btnHanzi.className = 'py-2.5 px-4 rounded-xl bg-cinnabar text-white font-bold text-xs sm:text-sm shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer';
+                    btnSpeaking.className = 'py-2.5 px-4 rounded-xl bg-paperDark text-inkLight hover:text-ink font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer';
+                } else {
+                    panelHanzi.classList.add('hidden');
+                    panelSpeaking.classList.remove('hidden');
+                    btnSpeaking.className = 'py-2.5 px-4 rounded-xl bg-jade text-white font-bold text-xs sm:text-sm shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer';
+                    btnHanzi.className = 'py-2.5 px-4 rounded-xl bg-paperDark text-inkLight hover:text-ink font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer';
+                }
+            }
+
+            function switchTeacherSubtab(subtab) {
+                const panelCards = document.getElementById('teacher-panel-cards');
+                const panelInsights = document.getElementById('teacher-panel-insights');
+                const btnCards = document.getElementById('teacher-subtab-cards');
+                const btnInsights = document.getElementById('teacher-subtab-insights');
+
+                if (subtab === 'cards') {
+                    panelCards.classList.remove('hidden');
+                    panelInsights.classList.add('hidden');
+                    btnCards.className = 'py-2.5 px-4 rounded-xl bg-jade text-white font-bold text-xs sm:text-sm shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer';
+                    btnInsights.className = 'py-2.5 px-4 rounded-xl bg-paperDark text-inkLight hover:text-ink font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer';
+                } else {
+                    panelCards.classList.add('hidden');
+                    panelInsights.classList.remove('hidden');
+                    btnInsights.className = 'py-2.5 px-4 rounded-xl bg-cinnabar text-white font-bold text-xs sm:text-sm shadow-2xs transition flex items-center justify-center gap-2 cursor-pointer';
+                    btnCards.className = 'py-2.5 px-4 rounded-xl bg-paperDark text-inkLight hover:text-ink font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer';
+                    renderTeacherInsights();
+                }
+            }
+
+            // 8. 模組一：漢字生字檢索、筆順動畫與雙重批改
+            function renderCharSelector() {
+                const grid = document.getElementById('char-selector-grid');
+                if (!grid) return;
+                grid.innerHTML = '';
+
+                currentPracticeList.forEach((item, idx) => {
+                    const isSelected = idx === currentCharIndex;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = isSelected
+                        ? 'p-2.5 rounded-xl border-2 border-cinnabar bg-cinnabarLight/60 text-center transition shadow-2xs cursor-pointer'
+                        : 'p-2.5 rounded-xl border border-stone-200 bg-paper/60 hover:bg-white hover:border-stone-300 text-center transition cursor-pointer';
+                    btn.innerHTML = `
+                        <div class="font-serif font-bold text-xl sm:text-2xl ${isSelected ? 'text-cinnabar' : 'text-ink'}">${item.char}</div>
+                        <div class="text-[11px] font-medium text-inkLight mt-0.5">${item.pinyin}</div>
+                    `;
+                    btn.addEventListener('click', () => selectCharacter(idx));
+                    grid.appendChild(btn);
+                });
+            }
+
+            function selectCharacter(index) {
+                currentCharIndex = index;
+                const data = currentPracticeList[index];
+                if (!data) return;
+
+                renderCharSelector();
+
+                document.getElementById('char-display-big').textContent = data.char;
+                document.getElementById('char-pinyin').textContent = data.pinyin;
+                document.getElementById('char-meaning').textContent = data.meaning;
+                document.getElementById('char-structure').textContent = data.structure;
+                document.getElementById('char-radical').textContent = data.radical;
+                document.getElementById('char-strokes').textContent = data.strokes;
+                document.getElementById('char-tip-zh').textContent = data.tipZh;
+                document.getElementById('char-tip-en').textContent = data.tipEn;
+                document.getElementById('char-vocab-word').textContent = `詞彙：${data.vocabWord}`;
+                document.getElementById('char-example-zh').textContent = `例句：${data.exampleZh}`;
+                document.getElementById('char-example-en').textContent = data.exampleEn;
+                document.getElementById('canvas-prompt-char').textContent = data.char;
+
+                // 微課與影片更新
+                document.getElementById('micro-char-preview').textContent = data.char;
+                document.getElementById('micro-title').textContent = `「${data.char} (${data.pinyin})」結構比例與筆順要訣`;
+                document.getElementById('micro-desc').textContent = data.tipZh;
+                document.getElementById('youtube-external-link').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(data.char + ' 筆順 漢字教學')}`;
+
+                // 載入標準筆順資料
+                currentStandardCharData = null;
+                if (typeof HanziWriter !== 'undefined' && typeof HanziWriter.loadCharacterData === 'function') {
+                    HanziWriter.loadCharacterData(data.char).then(charData => {
+                        currentStandardCharData = charData;
+                        if (charData && Array.isArray(charData.strokes)) {
+                            data.strokes = charData.strokes.length;
+                            document.getElementById('char-strokes').textContent = data.strokes;
+                            updateLiveStrokeCounter();
+                        }
+                    }).catch(() => {});
+                }
+
+                initHanziWriter(data.char);
+                clearScreenCanvas();
+                resetUpload();
+                document.getElementById('grading-result-card').classList.add('hidden');
+            }
+
+            function handlePinyinSearch(rawVal) {
+                const query = rawVal.trim().toLowerCase();
+                const clearBtn = document.getElementById('btn-clear-search');
+                const candBox = document.getElementById('pinyin-candidates-box');
+                const candGrid = document.getElementById('pinyin-candidates-grid');
+
+                if (query.length > 0) {
+                    clearBtn.classList.remove('hidden');
+                } else {
+                    clearBtn.classList.add('hidden');
+                    candBox.classList.add('hidden');
+                    return;
+                }
+
+                const matches = VOCAB_DATABASE.filter(item =>
+                    item.char === query ||
+                    item.pinyinPlain.startsWith(query) ||
+                    item.pinyin.toLowerCase().startsWith(query)
+                );
+
+                if (matches.length > 0) {
+                    candBox.classList.remove('hidden');
+                    candGrid.innerHTML = '';
+                    matches.forEach(item => {
+                        const card = document.createElement('button');
+                        card.type = 'button';
+                        card.className = 'p-2 rounded-xl bg-white border border-stone-200 hover:border-cinnabar flex items-center justify-between px-3 transition cursor-pointer';
+                        card.innerHTML = `
+                            <span class="font-serif font-bold text-xl text-ink">${item.char}</span>
+                            <span class="text-xs font-bold text-cinnabar">${item.pinyin}</span>
+                        `;
+                        card.addEventListener('click', () => {
+                            addOrSelectChar(item);
+                            candBox.classList.add('hidden');
+                        });
+                        candGrid.appendChild(card);
+                    });
+                } else {
+                    candBox.classList.add('hidden');
+                }
+            }
+
+            function addOrSelectChar(charObj) {
+                let idx = currentPracticeList.findIndex(x => x.char === charObj.char);
+                if (idx === -1) {
+                    currentPracticeList.unshift(charObj);
+                    if (currentPracticeList.length > 5) currentPracticeList.pop();
+                    idx = 0;
+                }
+                selectCharacter(idx);
+                showToast(`已切換至「${charObj.char} (${charObj.pinyin})」`, 'success');
+            }
+
+            async function aiLoadCustomChar() {
+                const inputEl = document.getElementById('pinyin-search-input');
+                const query = inputEl.value.trim();
+                if (!query) {
+                    showToast('請先輸入漢語拼音或繁體漢字', 'error');
+                    return;
+                }
+
+                const localMatch = VOCAB_DATABASE.find(x => x.char === query || x.pinyinPlain === query.toLowerCase());
+                if (localMatch) {
+                    addOrSelectChar(localMatch);
+                    document.getElementById('pinyin-candidates-box').classList.add('hidden');
+                    return;
+                }
+
+                const btn = document.getElementById('btn-ai-lookup');
+                const origHTML = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>AI 載入中...</span>';
+
+                try {
+                    const apiKey = (window.getSavedGeminiApiKey ? window.getSavedGeminiApiKey() : "");
+                    if (!apiKey) throw new Error("NO_API_KEY");
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+                    const payload = {
+                        contents: [{
+                            parts: [{
+                                text: `請針對輸入「${query}」，提供一個適合台灣華語學習者的繁體漢字完整教學資料（若輸入為漢語拼音，請選該拼音最常用的繁體字；若輸入為繁體字，請直接解析該字）。`
+                            }]
+                        }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    char: { type: "STRING" },
+                                    pinyin: { type: "STRING" },
+                                    pinyinPlain: { type: "STRING" },
+                                    meaning: { type: "STRING" },
+                                    structure: { type: "STRING" },
+                                    radical: { type: "STRING" },
+                                    strokes: { type: "INTEGER" },
+                                    tipZh: { type: "STRING" },
+                                    tipEn: { type: "STRING" },
+                                    vocabWord: { type: "STRING" },
+                                    exampleZh: { type: "STRING" },
+                                    exampleEn: { type: "STRING" }
+                                },
+                                required: ["char", "pinyin", "pinyinPlain", "meaning", "structure", "radical", "strokes", "tipZh", "tipEn", "vocabWord", "exampleZh", "exampleEn"]
+                            }
+                        }
+                    };
+
+                    const result = await fetchGeminiWithBackoff(apiUrl, payload);
+                    const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error('Empty AI result');
+
+                    const parsed = JSON.parse(rawText);
+                    parsed.level = currentLevel;
+                    if (!VOCAB_DATABASE.some(x => x.char === parsed.char)) {
+                        VOCAB_DATABASE.unshift(parsed);
+                    }
+                    addOrSelectChar(parsed);
+                    document.getElementById('pinyin-candidates-box').classList.add('hidden');
+                } catch (err) {
+                    if (/[\u4e00-\u9fa5]/.test(query[0])) {
+                        const c = query[0];
+                        addOrSelectChar({
+                            level: currentLevel,
+                            char: c,
+                            pinyin: 'hàn zì',
+                            pinyinPlain: 'hanzi',
+                            meaning: 'Traditional Chinese character',
+                            structure: '標準結構',
+                            radical: c,
+                            strokes: 8,
+                            tipZh: '請觀察左側動態筆順示範，遵守「從左到右、從上到下」規則，讓字體居中於四格田字格。',
+                            tipEn: 'Follow the stroke animation on the left and balance the character inside the 4-grid square.',
+                            vocabWord: `${c}字`,
+                            exampleZh: `這個「${c}」字寫起來很有美感。`,
+                            exampleEn: `This character '${c}' looks very balanced when written properly.`
+                        });
+                    } else {
+                        showToast('無法辨識該拼音，請輸入常見拼音（如 hao, shui, cha, xiang）或直接輸入繁體字', 'error');
+                    }
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = origHTML;
+                }
+            }
+
+            function initHanziWriter(char) {
+                const targetEl = document.getElementById('hanzi-writer-target');
+                const hintEl = document.getElementById('stroke-status-hint');
+                if (!targetEl) return;
+                targetEl.innerHTML = '';
+
+                if (typeof HanziWriter === 'undefined') {
+                    targetEl.innerHTML = `<span class="font-serif font-bold text-8xl text-ink">${char}</span>`;
+                    return;
+                }
+
+                try {
+                    hanziWriterInstance = HanziWriter.create('hanzi-writer-target', char, {
+                        width: 220,
+                        height: 220,
+                        padding: 12,
+                        strokeAnimationSpeed: 1.1,
+                        delayBetweenStrokes: 210,
+                        strokeColor: '#1E2022',
+                        radicalColor: '#B83B2A',
+                        outlineColor: '#E5DFD5',
+                        drawingColor: '#2E6F5E',
+                        drawingWidth: 15,
+                        showOutline: true,
+                        onLoadCharDataSuccess: function () {
+                            const rad = currentPracticeList[currentCharIndex]?.radical || '';
+                            hintEl.innerHTML = `紅色筆畫為部首「<strong>${rad}</strong>」，看完筆順後請到右側空白田字格動手寫！`;
+                            hanziWriterInstance.animateCharacter();
+                        },
+                        onLoadCharDataError: function () {
+                            currentStandardCharData = null;
+                            hanziWriterInstance = null;
+                            targetEl.innerHTML = `
+                                <div class="w-full h-full flex flex-col items-center justify-center relative select-none">
+                                    <span class="font-serif font-black text-[132px] leading-none text-ink/85">${char}</span>
+                                    <span class="absolute bottom-2 px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
+                                        楷書字模模式（可直接於右側練寫與批改）
+                                    </span>
+                                </div>`;
+                            if (hintEl) {
+                                hintEl.innerHTML = `部首「<strong>${rad}</strong>」· 請觀察左側字形比例，直接於右側空白田字格動手寫！`;
+                            }
+                        }
+                    });
+                } catch (e) {
+                    targetEl.innerHTML = `<span class="font-serif font-bold text-8xl text-ink">${char}</span>`;
+                }
+            }
+
+            // 9. 右側動態筆順軌跡分析引擎
+            function getQuadrantName(normX, normY) {
+                const isLeft = normX < 0.5;
+                const isTop = normY < 0.5;
+                if (isLeft && isTop) return '左上';
+                if (!isLeft && isTop) return '右上';
+                if (isLeft && !isTop) return '左下';
+                return '右下';
+            }
+
+            function analyzeSingleStroke(points, canvasSize) {
+                const start = points[0];
+                const end = points[points.length - 1];
+                const normStart = { x: +(start.x / canvasSize).toFixed(3), y: +(start.y / canvasSize).toFixed(3) };
+                const normEnd = { x: +(end.x / canvasSize).toFixed(3), y: +(end.y / canvasSize).toFixed(3) };
+
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                let totalPathLen = 0;
+
+                for (let i = 0; i < points.length; i++) {
+                    const p = points[i];
+                    if (p.x < minX) minX = p.x;
+                    if (p.x > maxX) maxX = p.x;
+                    if (p.y < minY) minY = p.y;
+                    if (p.y > maxY) maxY = p.y;
+                    if (i > 0) {
+                        totalPathLen += Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y);
+                    }
+                }
+
+                const dx = end.x - start.x;
+                const dy = end.y - start.y;
+                const straightDist = Math.hypot(dx, dy);
+                const angleDeg = +(Math.atan2(dy, dx) * (180 / Math.PI)).toFixed(1);
+                const tortuosity = straightDist > 5 ? totalPathLen / straightDist : 1;
+
+                const centerNorm = {
+                    x: +(((minX + maxX) / 2) / canvasSize).toFixed(3),
+                    y: +(((minY + maxY) / 2) / canvasSize).toFixed(3)
+                };
+                const startQuadrant = getQuadrantName(normStart.x, normStart.y);
+
+                let strokeType = '橫 (左→右)';
+                let isReverse = false;
+                let reverseWarning = '';
+
+                if (straightDist < 14 && totalPathLen < 22) {
+                    strokeType = '點 (Dot)';
+                } else {
+                    // 計算軌跡中偏離起終點直線的最大轉折頂點（解決橫折、橫撇、豎折、撇折被誤判為逆筆或斜筆）
+                    let maxPerpDist = 0;
+                    let turnPt = null;
+                    if (points.length >= 5 && straightDist >= 16) {
+                        for (let i = 1; i < points.length - 1; i++) {
+                            const p = points[i];
+                            const d = Math.abs(dy * p.x - dx * p.y + end.x * start.y - end.y * start.x) / straightDist;
+                            if (d > maxPerpDist) {
+                                maxPerpDist = d;
+                                turnPt = p;
+                            }
+                        }
+                    }
+                    const hasSharpCorner = (tortuosity > 1.24 || (straightDist >= 16 && maxPerpDist / straightDist >= 0.22));
+
+                    if (hasSharpCorner && straightDist > 16) {
+                        let turnLabel = '折 / 鉤 (Compound Turn/Hook)';
+                        if (turnPt) {
+                            const dx1 = turnPt.x - start.x;
+                            const dy1 = turnPt.y - start.y;
+                            const dx2 = end.x - turnPt.x;
+                            const dy2 = end.y - turnPt.y;
+                            if (Math.abs(dx1) > Math.abs(dy1) && dx1 > 0 && dy2 > 0) {
+                                turnLabel = dx2 < -5 ? '橫撇 / 橫折鉤' : '橫折';
+                            } else if (dy1 > Math.abs(dx1) && dx2 > 0) {
+                                turnLabel = '豎折 / 豎彎鉤';
+                            } else if (dx1 < 0 && dy1 > 0 && dx2 > 0) {
+                                turnLabel = '撇折';
+                            }
+                        }
+                        strokeType = turnLabel;
+                        if (dx < -25 && dy < -20 && maxPerpDist / straightDist < 0.25) {
+                            isReverse = true;
+                            reverseWarning = '折筆方向異常（疑似由右下往左上逆筆倒畫）';
+                        }
+                    } else if (angleDeg >= -25 && angleDeg <= 22) {
+                        strokeType = '橫 (左→右)';
+                    } else if (angleDeg > 22 && angleDeg <= 68) {
+                        strokeType = straightDist > 35 ? '捺 (左上→右下)' : '點 (左上→右下)';
+                    } else if (angleDeg > 68 && angleDeg <= 112) {
+                        strokeType = '豎 (上→下)';
+                    } else if (angleDeg > 112 && angleDeg <= 162) {
+                        strokeType = '撇 (右上→左下)';
+                    } else if (angleDeg < -25 && angleDeg >= -72) {
+                        strokeType = '提 (左下→右上)';
+                    } else if (angleDeg > 162 || angleDeg < -155) {
+                        strokeType = '逆筆橫 (右→左)';
+                        isReverse = true;
+                        reverseWarning = '偵測到由右往左「逆筆橫」，標準橫畫應由左至右書寫';
+                    } else if (angleDeg >= -120 && angleDeg <= -72) {
+                        strokeType = '倒插豎 (下→上)';
+                        isReverse = true;
+                        reverseWarning = '偵測到由下往上「倒插豎」，標準豎畫應由上至下書寫';
+                    } else {
+                        strokeType = '逆向斜筆';
+                        isReverse = true;
+                        reverseWarning = '筆畫走向與標準運筆方向相反';
+                    }
+                }
+
+                return {
+                    normStart,
+                    normEnd,
+                    centerNorm,
+                    bboxNorm: {
+                        minX: +(minX / canvasSize).toFixed(3),
+                        maxX: +(maxX / canvasSize).toFixed(3),
+                        minY: +(minY / canvasSize).toFixed(3),
+                        maxY: +(maxY / canvasSize).toFixed(3)
+                    },
+                    angleDeg,
+                    strokeType,
+                    startQuadrant,
+                    isReverse,
+                    reverseWarning
+                };
+            }
+
+            function auditDynamicStrokeOrder(strokes, charData) {
+                const expectedCount = charData.strokes;
+                const actualCount = strokes.length;
+                const auditItems = [];
+                let penalty = 0;
+
+                const hwMedians = (currentStandardCharData && Array.isArray(currentStandardCharData.medians))
+                    ? currentStandardCharData.medians
+                    : null;
+
+                function hwPointToNorm(pt) {
+                    return {
+                        x: Math.max(0, Math.min(1, pt[0] / 1024)),
+                        y: Math.max(0, Math.min(1, (900 - pt[1]) / 1024))
+                    };
+                }
+
+                let globalOrderError = '';
+                if (strokes.length >= 2) {
+                    if (charData.structure.includes('左右')) {
+                        if (strokes[0].meta.centerNorm.x > 0.55 && strokes[strokes.length - 1].meta.centerNorm.x < 0.45) {
+                            globalOrderError = `部件順序錯誤：此字為「${charData.structure}」，應先寫左半部再寫右半部，但你先寫了右邊！`;
+                            penalty += 22;
+                        }
+                    } else if (charData.structure.includes('上下')) {
+                        if (strokes[0].meta.centerNorm.y > 0.56 && strokes[strokes.length - 1].meta.centerNorm.y < 0.42) {
+                            globalOrderError = `部件順序錯誤：此字為「${charData.structure}」，應「從上到下」書寫，但你先寫了下半部！`;
+                            penalty += 22;
+                        }
+                    }
+                }
+
+                strokes.forEach((s, idx) => {
+                    const m = s.meta;
+                    const stepNum = idx + 1;
+                    let status = 'ok';
+                    let message = `起筆於【${m.startQuadrant}】象限，運筆為「${m.strokeType}」，筆順流暢正確。`;
+
+                    if (m.isReverse) {
+                        status = 'warn';
+                        message = `⚠️ 第 ${stepNum} 筆${m.reverseWarning}（起筆於${m.startQuadrant}）。`;
+                        penalty += 14;
+                    } else if (hwMedians && hwMedians[idx] && hwMedians[idx].length >= 2) {
+                        const stdPts = hwMedians[idx];
+                        const stdStart = hwPointToNorm(stdPts[0]);
+                        const stdEnd = hwPointToNorm(stdPts[stdPts.length - 1]);
+                        const stdDx = stdEnd.x - stdStart.x;
+                        const stdDy = stdEnd.y - stdStart.y;
+                        const stdLen = Math.hypot(stdDx, stdDy);
+
+                        const stuDx = m.normEnd.x - m.normStart.x;
+                        const stuDy = m.normEnd.y - m.normStart.y;
+                        const stuLen = Math.hypot(stuDx, stuDy);
+
+                        if (stdLen > 0.08 && stuLen > 0.06) {
+                            const dot = (stdDx * stuDx + stdDy * stuDy) / (stdLen * stuLen);
+                            if (dot < -0.35) {
+                                status = 'warn';
+                                message = `⚠️ 第 ${stepNum} 筆運筆方向與標準筆順相反（偵測為「${m.strokeType}」）。`;
+                                penalty += 14;
+                            }
+                        }
+
+                        if (status === 'ok') {
+                            const stdCenterX = (stdStart.x + stdEnd.x) / 2;
+                            const stdCenterY = (stdStart.y + stdEnd.y) / 2;
+                            const distFromStd = Math.hypot(m.centerNorm.x - stdCenterX, m.centerNorm.y - stdCenterY);
+                            if (distFromStd > 0.44) {
+                                status = 'warn';
+                                const expectedQuad = getQuadrantName(stdCenterX, stdCenterY);
+                                message = `⚠️ 第 ${stepNum} 筆位置疑似跳筆：落在【${m.startQuadrant}】，標準第 ${stepNum} 筆應在【${expectedQuad}】。`;
+                                penalty += 12;
+                            }
+                        }
+                    }
+
+                    auditItems.push({
+                        step: stepNum,
+                        status,
+                        message
+                    });
+                });
+
+                let countNotice = '';
+                if (actualCount !== expectedCount) {
+                    const diff = actualCount - expectedCount;
+                    countNotice = diff > 0
+                        ? `多寫了 ${diff} 筆（實寫 ${actualCount} 筆，標準 ${expectedCount} 筆）。`
+                        : `少了 ${Math.abs(diff)} 筆（實寫 ${actualCount} 筆，標準 ${expectedCount} 筆）。`;
+                    penalty += Math.min(25, Math.abs(diff) * 8);
+                }
+
+                const strokeOrderScore = Math.max(40, Math.min(100, 100 - penalty));
+                const warnCount = auditItems.filter(x => x.status === 'warn').length;
+
+                return {
+                    expectedCount,
+                    actualCount,
+                    strokeOrderScore,
+                    globalOrderError,
+                    countNotice,
+                    warnCount,
+                    items: auditItems,
+                    summaryText: `實寫 ${actualCount} 筆 / 標準 ${expectedCount} 筆 · ${warnCount === 0 && !globalOrderError && !countNotice ? '筆順完全正確' : `發現 ${warnCount + (globalOrderError ? 1 : 0) + (countNotice ? 1 : 0)} 項筆順提醒`}`
+                };
+            }
+
+            function renderStrokeOrderNumbersOverlay(auditResult) {
+                const svgOverlay = document.getElementById('stroke-order-overlay');
+                if (!svgOverlay) return;
+                svgOverlay.innerHTML = '';
+
+                strokesHistory.forEach((s, idx) => {
+                    const startPt = s.points[0];
+                    const itemAudit = auditResult?.items?.[idx];
+                    const isWarn = itemAudit && itemAudit.status === 'warn';
+                    const badgeColor = isWarn ? '#B83B2A' : '#2E6F5E';
+
+                    const cx = Math.max(14, Math.min(286, startPt.x));
+                    const cy = Math.max(14, Math.min(286, startPt.y));
+
+                    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', cx);
+                    circle.setAttribute('cy', cy);
+                    circle.setAttribute('r', '11');
+                    circle.setAttribute('fill', badgeColor);
+                    circle.setAttribute('stroke', '#FFFFFF');
+                    circle.setAttribute('stroke-width', '2');
+
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', cx);
+                    text.setAttribute('y', cy + 4);
+                    text.setAttribute('text-anchor', 'middle');
+                    text.setAttribute('fill', '#FFFFFF');
+                    text.setAttribute('font-size', '11');
+                    text.setAttribute('font-weight', 'bold');
+                    text.setAttribute('font-family', 'Inter, sans-serif');
+                    text.textContent = String(idx + 1);
+
+                    g.appendChild(circle);
+                    g.appendChild(text);
+                    svgOverlay.appendChild(g);
+                });
+            }
+
+            function toggleStrokeNumbersOverlay(forceState) {
+                const svgOverlay = document.getElementById('stroke-order-overlay');
+                const labelEl = document.getElementById('toggle-stroke-num-label');
+                if (!svgOverlay || !labelEl) return;
+
+                showStrokeNumbers = typeof forceState === 'boolean' ? forceState : !showStrokeNumbers;
+                if (showStrokeNumbers) {
+                    svgOverlay.classList.remove('hidden');
+                    labelEl.textContent = '隱藏筆順編號標記 (1, 2, 3...)';
+                } else {
+                    svgOverlay.classList.add('hidden');
+                    labelEl.textContent = '顯示筆順編號標記 (1, 2, 3...)';
+                }
+            }
+
+            function updateLiveStrokeCounter() {
+                const badge = document.getElementById('live-stroke-counter');
+                if (!badge) return;
+                const stdCount = currentPracticeList[currentCharIndex]?.strokes || 6;
+                const curCount = strokesHistory.length;
+                badge.textContent = `已寫 ${curCount} 筆 / 標準 ${stdCount} 筆`;
+                if (curCount > stdCount) {
+                    badge.className = 'px-2.5 py-1 rounded-lg bg-cinnabarLight text-cinnabar border border-cinnabar/25 text-xs font-bold';
+                } else if (curCount === stdCount && curCount > 0) {
+                    badge.className = 'px-2.5 py-1 rounded-lg bg-jade text-white text-xs font-bold';
+                } else {
+                    badge.className = 'px-2.5 py-1 rounded-lg bg-jadeLight text-jade border border-jade/25 text-xs font-bold';
+                }
+            }
+
+            function initScreenCanvas() {
+                canvasEl = document.getElementById('screen-write-canvas');
+                if (!canvasEl) return;
+                canvasCtx = canvasEl.getContext('2d');
+
+                function getCanvasCoords(e) {
+                    const rect = canvasEl.getBoundingClientRect();
+                    return {
+                        x: (e.clientX - rect.left) * (canvasEl.width / rect.width),
+                        y: (e.clientY - rect.top) * (canvasEl.height / rect.height)
+                    };
+                }
+
+                canvasEl.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    canvasEl.setPointerCapture(e.pointerId);
+                    isDrawing = true;
+                    if (showStrokeNumbers) toggleStrokeNumbersOverlay(false);
+                    const pt = getCanvasCoords(e);
+                    currentStrokePoints = [{ x: pt.x, y: pt.y, width: brushWidth }];
+                    redrawAllStrokes();
+                });
+
+                canvasEl.addEventListener('pointermove', (e) => {
+                    if (!isDrawing) return;
+                    e.preventDefault();
+                    const pt = getCanvasCoords(e);
+                    currentStrokePoints.push({ x: pt.x, y: pt.y, width: brushWidth });
+                    redrawAllStrokes();
+                });
+
+                function endStroke() {
+                    if (!isDrawing) return;
+                    isDrawing = false;
+                    if (currentStrokePoints.length > 0) {
+                        const meta = analyzeSingleStroke(currentStrokePoints, canvasEl.width);
+                        strokesHistory.push({ points: currentStrokePoints, meta });
+                        currentStrokePoints = [];
+                        updateLiveStrokeCounter();
+                    }
+                    redrawAllStrokes();
+                }
+
+                canvasEl.addEventListener('pointerup', endStroke);
+                canvasEl.addEventListener('pointercancel', endStroke);
+            }
+
+            function redrawAllStrokes() {
+                if (!canvasCtx || !canvasEl) return;
+                canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+                canvasCtx.lineCap = 'round';
+                canvasCtx.lineJoin = 'round';
+                canvasCtx.strokeStyle = '#1E2022';
+                canvasCtx.fillStyle = '#1E2022';
+
+                const all = currentStrokePoints.length > 0
+                    ? [...strokesHistory.map(s => s.points), currentStrokePoints]
+                    : strokesHistory.map(s => s.points);
+
+                all.forEach(points => {
+                    if (points.length === 0) return;
+                    if (points.length === 1) {
+                        canvasCtx.beginPath();
+                        canvasCtx.arc(points[0].x, points[0].y, points[0].width / 2, 0, Math.PI * 2);
+                        canvasCtx.fill();
+                        return;
+                    }
+                    canvasCtx.beginPath();
+                    canvasCtx.lineWidth = points[0].width;
+                    canvasCtx.moveTo(points[0].x, points[0].y);
+                    for (let i = 1; i < points.length; i++) {
+                        canvasCtx.lineTo(points[i].x, points[i].y);
+                    }
+                    canvasCtx.stroke();
+                });
+            }
+
+            function clearScreenCanvas() {
+                strokesHistory = [];
+                currentStrokePoints = [];
+                toggleStrokeNumbersOverlay(false);
+                const wrap = document.getElementById('stroke-overlay-toggle-wrap');
+                if (wrap) wrap.classList.add('hidden');
+                updateLiveStrokeCounter();
+                if (canvasCtx && canvasEl) canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+            }
+
+            async function submitScreenDrawing() {
+                if (strokesHistory.length === 0) {
+                    showToast('請先在純空白四格田字格內寫出漢字，再點擊送出批改！', 'error');
+                    return;
+                }
+
+                const targetData = currentPracticeList[currentCharIndex];
+                const dynamicAudit = auditDynamicStrokeOrder(strokesHistory, targetData);
+
+                renderStrokeOrderNumbersOverlay(dynamicAudit);
+                document.getElementById('stroke-overlay-toggle-wrap').classList.remove('hidden');
+                toggleStrokeNumbersOverlay(true);
+
+                // 合成標準四格田字格圖片送交視覺分析
+                const exportCanvas = document.createElement('canvas');
+                exportCanvas.width = 300;
+                exportCanvas.height = 300;
+                const ctx = exportCanvas.getContext('2d');
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, 300, 300);
+                ctx.strokeStyle = '#B83B2A';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(4, 4, 292, 292);
+                ctx.setLineDash([7, 5]);
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(150, 4); ctx.lineTo(150, 296);
+                ctx.moveTo(4, 150); ctx.lineTo(296, 150);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.drawImage(canvasEl, 0, 0);
+
+                const dataUrl = exportCanvas.toDataURL('image/png');
+                currentImageMime = 'image/png';
+                currentImageBase64 = dataUrl.split(',')[1];
+
+                await runAIVisionGrading('canvas', dynamicAudit);
+            }
+
+            function handleFileSelect(file) {
+                if (!file || !file.type.startsWith('image/')) {
+                    showToast('請上傳有效的圖片檔案 (JPG / PNG)', 'error');
+                    return;
+                }
+                currentImageMime = file.type;
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    currentImageBase64 = ev.target.result.split(',')[1];
+                    document.getElementById('uploaded-preview-img').src = ev.target.result;
+                    document.getElementById('image-source-label').innerHTML = '<i class="fa-solid fa-image text-jade"></i><span>已載入作業照片，請點擊右側按鈕批改</span>';
+                    document.getElementById('upload-dropzone').classList.add('hidden');
+                    document.getElementById('preview-container').classList.remove('hidden');
+                    document.getElementById('grading-result-card').classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function resetUpload() {
+                currentImageBase64 = null;
+                const input = document.getElementById('image-upload-input');
+                if (input) input.value = '';
+                document.getElementById('upload-dropzone').classList.remove('hidden');
+                document.getElementById('preview-container').classList.add('hidden');
+            }
+
+            function loadMockHandwritingDemo() {
+                const data = currentPracticeList[currentCharIndex];
+                const mockCanvas = document.createElement('canvas');
+                mockCanvas.width = 360;
+                mockCanvas.height = 360;
+                const ctx = mockCanvas.getContext('2d');
+
+                ctx.fillStyle = '#FCFBF7';
+                ctx.fillRect(0, 0, 360, 360);
+                ctx.strokeStyle = '#B83B2A';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(30, 30, 300, 300);
+                ctx.setLineDash([7, 5]);
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(180, 30); ctx.lineTo(180, 330);
+                ctx.moveTo(30, 180); ctx.lineTo(330, 180);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = '#1E2022';
+                ctx.textBaseline = 'middle';
+                ctx.textAlign = 'center';
+
+                let desc = `模擬學生手寫「${data.char}」字作業圖`;
+                if (data.char === '好') {
+                    ctx.font = '600 165px "Noto Serif TC", serif';
+                    ctx.fillText('女', 100, 185);
+                    ctx.fillText('子', 260, 188);
+                    desc = '模擬錯誤：「好」左右分太開（像「女」和「子」兩個獨立的字）';
+                } else {
+                    ctx.font = '600 175px "Noto Serif TC", serif';
+                    ctx.fillText(data.char, 198, 195);
+                    desc = `模擬錯誤：「${data.char}」字重心偏右下，未對齊四格田字格十字中心`;
+                }
+
+                const dataUrl = mockCanvas.toDataURL('image/png');
+                currentImageMime = 'image/png';
+                currentImageBase64 = dataUrl.split(',')[1];
+
+                document.getElementById('uploaded-preview-img').src = dataUrl;
+                document.getElementById('image-source-label').innerHTML = `<i class="fa-solid fa-flask text-amber-600"></i><span>${desc}</span>`;
+                document.getElementById('upload-dropzone').classList.add('hidden');
+                document.getElementById('preview-container').classList.remove('hidden');
+                document.getElementById('grading-result-card').classList.add('hidden');
+                showToast('已載入模擬手寫錯誤圖，請點擊「開始 AI 老師批改」', 'info');
+            }
+
+            async function runAIVisionGrading(sourceMode, dynamicAudit = null) {
+                if (!currentImageBase64) {
+                    showToast('請先書寫或上傳圖片', 'error');
+                    return;
+                }
+
+                const targetData = currentPracticeList[currentCharIndex];
+                const overlay = sourceMode === 'canvas'
+                    ? document.getElementById('canvas-scanner-overlay')
+                    : document.getElementById('ai-scanner-overlay');
+                const actionBtn = sourceMode === 'canvas'
+                    ? document.getElementById('btn-grade-canvas')
+                    : document.getElementById('btn-submit-grade');
+
+                overlay.classList.remove('hidden');
+                actionBtn.disabled = true;
+
+                // 本地幾何結構分析
+                let localStructureScore = 88;
+                let localStructureHint = `「${targetData.char}」字在四格田字格中的重心穩定。`;
+                if (sourceMode === 'canvas' && strokesHistory.length > 0) {
+                    let minX = 1, maxX = 0, minY = 1, maxY = 0;
+                    strokesHistory.forEach(s => {
+                        minX = Math.min(minX, s.meta.bboxNorm.minX);
+                        maxX = Math.max(maxX, s.meta.bboxNorm.maxX);
+                        minY = Math.min(minY, s.meta.bboxNorm.minY);
+                        maxY = Math.max(maxY, s.meta.bboxNorm.maxY);
+                    });
+                    const offsetDist = Math.hypot((minX + maxX) / 2 - 0.5, (minY + maxY) / 2 - 0.5);
+                    if (offsetDist > 0.16) {
+                        localStructureScore -= 14;
+                        localStructureHint = `字體整體重心偏離紅虛線十字中心（偏移 ${(offsetDist * 100).toFixed(0)}%），建議讓字體居中對齊。`;
+                    } else if ((maxX - minX) < 0.32 || (maxY - minY) < 0.32) {
+                        localStructureScore -= 10;
+                        localStructureHint = `字體寫得偏小，可以再舒展大方一點，佔滿田字格約 70% 的空間。`;
+                    }
+                }
+
+                try {
+                    const apiKey = (window.getSavedGeminiApiKey ? window.getSavedGeminiApiKey() : "");
+                    if (!apiKey) throw new Error("NO_API_KEY");
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+                    let dynamicReportText = '（此為紙本拍照上傳，請依視覺結構批改）';
+                    if (dynamicAudit) {
+                        const strokeLines = dynamicAudit.items.map(it => `第${it.step}筆: ${it.message}`).join('\n');
+                        dynamicReportText = `【螢幕手寫動態筆順追蹤數據】
+- 實寫筆數：${dynamicAudit.actualCount} 筆（標準筆數：${dynamicAudit.expectedCount} 筆）
+- 系統初算動態筆順分：${dynamicAudit.strokeOrderScore} 分
+- 部件順序異常：${dynamicAudit.globalOrderError || '無'}
+- 逐筆運筆明細：\n${strokeLines}`;
+                    }
+
+                    const promptText = `你是一位專業且溫暖的台灣華語老師。請批改這張學生在四格田字格中手寫的繁體漢字「${targetData.char}」（拼音：${targetData.pinyin}，結構：${targetData.structure}，標準筆畫：${targetData.strokes}畫）。
+${dynamicReportText}
+請同時評估「字形結構分數 (structureScore)」與「動態筆順分數 (strokeOrderScore)」，回傳 JSON 雙語評語。`;
+
+                    const payload = {
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: promptText },
+                                { inlineData: { mimeType: currentImageMime, data: currentImageBase64 } }
+                            ]
+                        }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    score: { type: "INTEGER" },
+                                    structureScore: { type: "INTEGER" },
+                                    strokeOrderScore: { type: "INTEGER" },
+                                    stamp: { type: "STRING" },
+                                    tags: { type: "ARRAY", items: { type: "STRING" } },
+                                    strength: { type: "STRING" },
+                                    improvement: { type: "STRING" },
+                                    commentZh: { type: "STRING" },
+                                    commentEn: { type: "STRING" }
+                                },
+                                required: ["score", "structureScore", "strokeOrderScore", "stamp", "tags", "strength", "improvement", "commentZh", "commentEn"]
+                            }
+                        }
+                    };
+
+                    const result = await fetchGeminiWithBackoff(apiUrl, payload);
+                    const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error('Empty AI result');
+
+                    const report = JSON.parse(rawText);
+                    if (dynamicAudit && dynamicAudit.strokeOrderScore < 85 && report.strokeOrderScore > 90) {
+                        report.strokeOrderScore = dynamicAudit.strokeOrderScore;
+                        report.score = Math.round(report.structureScore * 0.55 + report.strokeOrderScore * 0.45);
+                    }
+                    renderGradingResult(report, targetData, dynamicAudit);
+                } catch (err) {
+                    const strokeScore = dynamicAudit ? dynamicAudit.strokeOrderScore : 82;
+                    const structScore = sourceMode === 'canvas' ? localStructureScore : 78;
+                    const totalScore = Math.round(structScore * 0.55 + strokeScore * 0.45);
+                    const firstWarn = dynamicAudit?.items?.find(x => x.status === 'warn');
+
+                    let improveMsg = localStructureHint;
+                    const tags = ['四格田字格練習'];
+                    if (dynamicAudit) {
+                        if (dynamicAudit.globalOrderError) {
+                            improveMsg = dynamicAudit.globalOrderError + ' ' + localStructureHint;
+                            tags.push('部件順序有誤');
+                        } else if (firstWarn) {
+                            improveMsg = firstWarn.message.replace('⚠️ ', '') + ' ' + localStructureHint;
+                            tags.push('筆畫方向需修正');
+                        } else if (dynamicAudit.countNotice) {
+                            improveMsg = dynamicAudit.countNotice + ' ' + localStructureHint;
+                            tags.push('筆畫數需留意');
+                        } else {
+                            tags.push('動態筆順全對');
+                        }
+                    } else {
+                        improveMsg = `「${targetData.char}」字在四格田字格中的左右/上下部件間距可以再緊湊一些，對齊十字虛線中心。`;
+                        tags.push('紙本結構批改');
+                    }
+
+                    renderGradingResult({
+                        score: totalScore,
+                        structureScore: structScore,
+                        strokeOrderScore: strokeScore,
+                        stamp: totalScore >= 90 ? '甲上' : totalScore >= 78 ? '再接再厲' : '筆順加油',
+                        tags,
+                        strength: dynamicAudit && dynamicAudit.warnCount === 0 && !dynamicAudit.globalOrderError
+                            ? `太棒了！你寫「${targetData.char}」的每一筆運筆方向與順序都完全正確，筆順基本功很紮實！`
+                            : `「${targetData.char}」字的整體字形輪廓清晰辨識度高，繼續保持練習手感！`,
+                        improvement: improveMsg,
+                        commentZh: totalScore >= 88
+                            ? `非常優秀！你的「${targetData.char}」字兼顧了正確筆順與田字格平衡，可以挑戰下一個生字囉！`
+                            : `寫得很認真！請對照畫布上的 1、2、3 筆順編號標記（紅色代表異常），調整後再寫一次會更漂亮！`,
+                        commentEn: totalScore >= 88
+                            ? `Excellent! Both your stroke order and quadrant balance for '${targetData.char}' are spot-on!`
+                            : `Good effort! Check the numbered stroke markers on the grid (red indicates reversed or out-of-order strokes) and try again.`
+                    }, targetData, dynamicAudit);
+                } finally {
+                    overlay.classList.add('hidden');
+                    actionBtn.disabled = false;
+                }
+            }
+
+            function renderGradingResult(report, targetData, dynamicAudit) {
+                const score = Math.max(0, Math.min(100, Number(report.score) || 85));
+                const structScore = Math.max(0, Math.min(100, Number(report.structureScore) || score));
+                const strokeScore = Math.max(0, Math.min(100, Number(report.strokeOrderScore) || score));
+
+                document.getElementById('grade-score').textContent = score;
+                document.getElementById('subscore-structure').textContent = structScore;
+                document.getElementById('subscore-stroke').textContent = strokeScore;
+
+                const strokePill = document.getElementById('subscore-stroke-pill');
+                strokePill.className = strokeScore >= 85
+                    ? 'px-2 py-0.5 rounded bg-white border border-stone-200 text-jade'
+                    : 'px-2 py-0.5 rounded bg-cinnabarLight border border-cinnabar/30 text-cinnabar';
+
+                document.getElementById('grade-stamp-text').textContent = report.stamp || '甲上';
+
+                const starsCount = score >= 90 ? 5 : score >= 80 ? 4 : score >= 65 ? 3 : 2;
+                let starsHTML = '';
+                for (let i = 0; i < 5; i++) {
+                    starsHTML += i < starsCount ? '<i class="fa-solid fa-star"></i>' : '<i class="fa-regular fa-star text-stone-300"></i>';
+                }
+                document.getElementById('grade-stars').innerHTML = starsHTML;
+
+                const tagsBox = document.getElementById('grade-tags');
+                tagsBox.innerHTML = '';
+                (report.tags || []).forEach(tag => {
+                    const span = document.createElement('span');
+                    span.className = 'px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-xs font-medium text-ink';
+                    span.textContent = '#' + tag;
+                    tagsBox.appendChild(span);
+                });
+
+                const auditPanel = document.getElementById('stroke-audit-panel');
+                const auditList = document.getElementById('stroke-audit-list');
+                const auditSummaryBadge = document.getElementById('stroke-audit-summary-badge');
+
+                if (dynamicAudit && dynamicAudit.items && dynamicAudit.items.length > 0) {
+                    auditPanel.classList.remove('hidden');
+                    auditSummaryBadge.textContent = dynamicAudit.summaryText;
+                    let listHTML = '';
+                    if (dynamicAudit.globalOrderError) {
+                        listHTML += `<div class="p-2.5 rounded-lg bg-cinnabarLight border border-cinnabar/30 text-cinnabar font-bold flex items-start gap-2"><i class="fa-solid fa-triangle-exclamation mt-0.5"></i><span>${dynamicAudit.globalOrderError}</span></div>`;
+                    }
+                    if (dynamicAudit.countNotice) {
+                        listHTML += `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 font-bold flex items-start gap-2"><i class="fa-solid fa-hashtag mt-0.5"></i><span>筆畫數提醒：${dynamicAudit.countNotice}</span></div>`;
+                    }
+                    listHTML += dynamicAudit.items.map(it => {
+                        if (it.status === 'warn') {
+                            return `<div class="p-2 rounded-lg bg-cinnabarLight/70 border border-cinnabar/20 text-cinnabar flex items-start gap-2"><span class="w-5 h-5 rounded-full bg-cinnabar text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${it.step}</span><span class="font-medium">${it.message}</span></div>`;
+                        }
+                        return `<div class="p-2 rounded-lg bg-paper border border-stone-200/70 text-ink flex items-start gap-2"><span class="w-5 h-5 rounded-full bg-jade text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${it.step}</span><span class="text-inkLight"><strong class="text-jade">✓ 第 ${it.step} 筆：</strong>${it.message}</span></div>`;
+                    }).join('');
+                    auditList.innerHTML = listHTML;
+                } else {
+                    auditPanel.classList.add('hidden');
+                }
+
+                document.getElementById('grade-strength').textContent = report.strength;
+                document.getElementById('grade-improvement').textContent = report.improvement;
+                document.getElementById('grade-comment-zh').textContent = report.commentZh;
+                document.getElementById('grade-comment-en').textContent = report.commentEn;
+
+                const resultCard = document.getElementById('grading-result-card');
+                resultCard.classList.remove('hidden');
+                resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                totalGradedCount += 1;
+                document.getElementById('stat-total-graded').textContent = totalGradedCount;
+
+                // 若低於 88 分，自動同步至老師後台的錯字排行榜
+                if (score < 88 || strokeScore < 85) {
+                    const existing = classErrorStats.find(item => item.char === targetData.char);
+                    if (existing) {
+                        existing.count += 1;
+                        existing.rate = Math.min(96, existing.rate + 4);
+                        existing.reason = report.improvement;
+                    } else {
+                        classErrorStats.unshift({
+                            char: targetData.char,
+                            pinyin: `${targetData.pinyin} (${targetData.meaning.split(',')[0]})`,
+                            rate: 44,
+                            count: 5,
+                            reason: report.improvement
+                        });
+                    }
+                    classErrorStats.sort((a, b) => b.rate - a.rate);
+                    document.getElementById('stat-top-errors').textContent = classErrorStats.slice(0, 3).map(x => x.char).join('、');
+                }
+
+                showToast(`批改完成！總分 ${score} 分（結構 ${structScore} · 筆順 ${strokeScore}）`, 'success');
+            }
+
+            // 10. 模組二：🗣️ AI 任務型口說語伴（全程度情境 + 任務闖關 + Recast 對話）
+            function renderSpeakingScenarios() {
+                const listEl = document.getElementById('speaking-scenario-list');
+                if (!listEl) return;
+                const scenarios = SPEAKING_SCENARIOS[currentLevel] || SPEAKING_SCENARIOS.A1;
+                listEl.innerHTML = '';
+
+                scenarios.forEach(sc => {
+                    const isActive = currentScenario && currentScenario.id === sc.id;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = isActive
+                        ? 'w-full text-left p-3.5 rounded-xl border-2 border-jade bg-jadeLight/60 transition shadow-2xs cursor-pointer'
+                        : 'w-full text-left p-3.5 rounded-xl border border-stone-200 bg-paper/50 hover:bg-white transition cursor-pointer';
+                    btn.innerHTML = `
+                        <div class="font-bold text-xs sm:text-sm ${isActive ? 'text-jade' : 'text-ink'}">${sc.title}</div>
+                        <div class="text-[11px] text-inkLight mt-1">對話對象：${sc.partnerName}</div>
+                    `;
+                    btn.addEventListener('click', () => selectSpeakingScenario(sc));
+                    listEl.appendChild(btn);
+                });
+            }
+
+            function selectSpeakingScenario(scenario) {
+                currentScenario = scenario;
+                completedTargetWords.clear();
+                chatMessages = [{
+                    sender: 'ai',
+                    zh: scenario.greetingZh,
+                    pinyin: scenario.greetingPinyin,
+                    en: scenario.greetingEn,
+                    recast: ''
+                }];
+
+                renderSpeakingScenarios();
+                document.getElementById('ai-partner-avatar').textContent = scenario.avatarChar;
+                document.getElementById('ai-partner-name').textContent = scenario.partnerName;
+                document.getElementById('speaking-role-mission').textContent = scenario.mission;
+                document.getElementById('speaking-report-card').classList.add('hidden');
+
+                renderTargetWordBadges();
+                renderChatMessages();
+            }
+
+            function renderTargetWordBadges() {
+                const box = document.getElementById('target-words-badges');
+                const prog = document.getElementById('target-words-progress');
+                if (!box || !prog || !currentScenario) return;
+
+                box.innerHTML = '';
+                currentScenario.targetWords.forEach(word => {
+                    const done = completedTargetWords.has(word);
+                    const badge = document.createElement('span');
+                    badge.className = done
+                        ? 'px-3 py-1.5 rounded-xl bg-jade text-white text-xs font-bold shadow-2xs flex items-center gap-1.5 transition-all'
+                        : 'px-3 py-1.5 rounded-xl bg-white text-ink border border-stone-300 text-xs font-bold flex items-center gap-1.5 transition-all';
+                    badge.innerHTML = done
+                        ? `<i class="fa-solid fa-circle-check"></i><span>${word}</span>`
+                        : `<i class="fa-regular fa-circle text-stone-400"></i><span>${word}</span>`;
+                    box.appendChild(badge);
+                });
+
+                prog.textContent = `${completedTargetWords.size} / ${currentScenario.targetWords.length} 完成`;
+            }
+
+            function renderChatMessages() {
+                const container = document.getElementById('speaking-chat-messages');
+                if (!container) return;
+                container.innerHTML = '';
+
+                chatMessages.forEach(msg => {
+                    const row = document.createElement('div');
+                    if (msg.sender === 'ai') {
+                        row.className = 'flex items-start gap-2.5 max-w-[88%]';
+                        row.innerHTML = `
+                            <div class="w-8 h-8 rounded-full bg-jade text-white flex items-center justify-center font-bold text-xs shrink-0 mt-1">${currentScenario.avatarChar}</div>
+                            <div class="bg-white rounded-2xl rounded-tl-sm p-3.5 border border-stone-200 shadow-2xs space-y-1.5">
+                                ${msg.recast ? `<div class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-medium"><i class="fa-solid fa-wand-magic-sparkles text-amber-500 mr-1"></i>${msg.recast}</div>` : ''}
+                                <p class="text-xs sm:text-sm font-medium text-ink leading-relaxed">${msg.zh}</p>
+                                ${showChatPinyin && msg.pinyin ? `<p class="text-[11px] text-cinnabar font-medium">${msg.pinyin}</p>` : ''}
+                                ${msg.en ? `<p class="text-[11px] text-inkLight italic">${msg.en}</p>` : ''}
+                                <button type="button" class="speak-bubble-btn text-[11px] text-jade hover:underline font-bold flex items-center gap-1 pt-0.5 cursor-pointer" data-text="${msg.zh}">
+                                    <i class="fa-solid fa-volume-high"></i><span>朗讀語音</span>
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        row.className = 'flex items-start justify-end gap-2.5 ml-auto max-w-[85%]';
+                        row.innerHTML = `
+                            <div class="bg-ink text-white rounded-2xl rounded-tr-sm p-3.5 shadow-2xs">
+                                <p class="text-xs sm:text-sm leading-relaxed">${msg.zh}</p>
+                            </div>
+                        `;
+                    }
+                    container.appendChild(row);
+                });
+
+                container.querySelectorAll('.speak-bubble-btn').forEach(btn => {
+                    btn.addEventListener('click', () => speakChineseText(btn.dataset.text));
+                });
+
+                container.scrollTop = container.scrollHeight;
+            }
+
+            async function sendSpeakingTurn() {
+                const inputEl = document.getElementById('speaking-text-input');
+                const userText = inputEl.value.trim();
+                if (!userText) return;
+
+                inputEl.value = '';
+                chatMessages.push({ sender: 'user', zh: userText });
+
+                // 檢查是否達成目標詞彙（支援近似關鍵字判定）
+                currentScenario.targetWords.forEach(tw => {
+                    const cleanTw = tw.replace(/⋯⋯/g, '');
+                    if (userText.includes(cleanTw) || (tw === '雖然⋯⋯但是⋯⋯' && userText.includes('雖然') && userText.includes('但是'))) {
+                        if (!completedTargetWords.has(tw)) {
+                            completedTargetWords.add(tw);
+                            showToast(`太棒了！成功使用目標詞「${tw}」🎉`, 'success');
+                        }
+                    }
+                });
+                renderTargetWordBadges();
+                renderChatMessages();
+
+                // 呼叫 Gemini 生成自然道地的台灣華語語伴回應與 Recast 引導
+                try {
+                    const apiKey = (window.getSavedGeminiApiKey ? window.getSavedGeminiApiKey() : "");
+                    if (!apiKey) throw new Error("NO_API_KEY");
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+                    const remainingWords = currentScenario.targetWords.filter(w => !completedTargetWords.has(w));
+                    const historyText = chatMessages.slice(-6).map(m => `${m.sender === 'ai' ? 'AI角色' : '學生'}: ${m.zh}`).join('\n');
+
+                    const payload = {
+                        contents: [{
+                            parts: [{
+                                text: `你正在扮演「${currentScenario.partnerName}」，情境為「${currentScenario.title}」，學生程度為「${currentLevel}」。
+目前對話紀錄：\n${historyText}
+學生尚未使用的目標詞彙：${remainingWords.join('、') || '已全部達成'}。
+
+請用自然親切的台灣繁體華語接話，並在對話中自然引導學生使用尚未達成的目標詞彙。若學生的句子有語法或用詞不夠道地的地方，請在 recast 欄位給一句溫柔的台灣道地說法示範（若學生說得很棒則留空字串）。`
+                            }]
+                        }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    replyZh: { type: "STRING" },
+                                    replyPinyin: { type: "STRING" },
+                                    replyEn: { type: "STRING" },
+                                    recastTip: { type: "STRING" }
+                                },
+                                required: ["replyZh", "replyPinyin", "replyEn", "recastTip"]
+                            }
+                        }
+                    };
+
+                    const res = await fetchGeminiWithBackoff(apiUrl, payload);
+                    const rawText = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error('Empty speaking reply');
+
+                    const parsed = JSON.parse(rawText);
+                    chatMessages.push({
+                        sender: 'ai',
+                        zh: parsed.replyZh,
+                        pinyin: parsed.replyPinyin,
+                        en: parsed.replyEn,
+                        recast: parsed.recastTip
+                    });
+                    renderChatMessages();
+                } catch (err) {
+                    // 離線智慧情境語伴備援
+                    const remaining = currentScenario.targetWords.filter(w => !completedTargetWords.has(w));
+                    let recastTip = '';
+                    if (userText.includes('在') && userText.indexOf('在') > 3) {
+                        recastTip = '道地台灣說法小提示：在中文裡通常把「在＋地點」放在動詞前面喔！';
+                    }
+                    const nextHintWord = remaining.length > 0 ? remaining[0] : '';
+                    let fallbackReply = {
+                        zh: nextHintWord
+                            ? `好的沒問題！對了，你可以試著用「${nextHintWord}」再跟我多說一點你的需求嗎？`
+                            : '太棒了！你已經把這次任務的三個目標詞都自然地用出來了，溝通非常流暢！還要需要什麼嗎？',
+                        pinyin: nextHintWord
+                            ? `Hǎo de méi wèntí! Duì le, nǐ kěyǐ shìzhe yòng "${nextHintWord}" zài gēn wǒ duō shuō yīdiǎn nǐ de xūqiú ma?`
+                            : 'Tài bàng le! Nǐ yǐjīng bǎ zhè cì rènwù de sān gè mùbiāo cí dōu zìrán de yòng chūlái le!',
+                        en: nextHintWord
+                            ? `Sure, no problem! By the way, could you try using "${nextHintWord}" to tell me more?`
+                            : 'Awesome! You have naturally used all 3 target words for this mission!',
+                        recast: recastTip
+                    };
+                    chatMessages.push({ sender: 'ai', ...fallbackReply });
+                    renderChatMessages();
+                }
+            }
+
+            function toggleMicSpeechRecognition() {
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRec) {
+                    showToast('此瀏覽器不支援麥克風語音辨識，請直接使用文字輸入對話！', 'info');
+                    return;
+                }
+
+                const micBtn = document.getElementById('btn-mic-speak');
+                const micLabel = document.getElementById('mic-label');
+
+                if (isRecording && speechRecognition) {
+                    speechRecognition.stop();
+                    return;
+                }
+
+                speechRecognition = new SpeechRec();
+                speechRecognition.lang = 'zh-TW';
+                speechRecognition.interimResults = false;
+                speechRecognition.maxAlternatives = 1;
+
+                speechRecognition.onstart = function () {
+                    isRecording = true;
+                    micBtn.className = 'px-4 py-3 rounded-xl bg-cinnabar text-white font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 animate-pulse cursor-pointer';
+                    micLabel.textContent = '🔴 聆聽中...點擊結束';
+                };
+
+                speechRecognition.onresult = function (event) {
+                    const transcript = event.results[0][0].transcript;
+                    document.getElementById('speaking-text-input').value = transcript;
+                    sendSpeakingTurn();
+                };
+
+                speechRecognition.onerror = function () {
+                    showToast('未偵測到語音或麥克風權限未開啟，可直接打字輸入測試', 'info');
+                };
+
+                speechRecognition.onend = function () {
+                    isRecording = false;
+                    micBtn.className = 'px-4 py-3 rounded-xl bg-cinnabarLight hover:bg-cinnabar text-cinnabar hover:text-white border border-cinnabar/25 font-bold text-xs sm:text-sm transition flex items-center gap-2 shrink-0 cursor-pointer';
+                    micLabel.textContent = '🎤 按住/點擊說話';
+                };
+
+                speechRecognition.start();
+            }
+
+            function finishSpeakingAndGenerateReport() {
+                const userTurns = chatMessages.filter(m => m.sender === 'user');
+                if (userTurns.length === 0) {
+                    showToast('請先與 AI 語伴進行至少一輪對話，再生成口說體檢報告喔！', 'error');
+                    return;
+                }
+
+                const achievedCount = completedTargetWords.size;
+                const totalTargets = currentScenario.targetWords.length;
+                const fluencyScore = Math.min(98, 72 + achievedCount * 7 + Math.min(10, userTurns.length * 2));
+
+                document.getElementById('speaking-fluency-score').textContent = fluencyScore;
+                document.getElementById('speaking-report-meta').textContent = `情境：${currentScenario.title} ｜ 目標詞達成率：${achievedCount} / ${totalTargets} ｜ 對話輪數：${userTurns.length} 輪`;
+
+                const sampleUserSentence = userTurns[userTurns.length - 1].zh;
+                const upgradeList = document.getElementById('speaking-upgrade-list');
+                upgradeList.innerHTML = `
+                    <div class="p-3 rounded-lg bg-paper border border-stone-200/80 space-y-1">
+                        <p class="text-inkLight">你的原句：<span class="text-ink font-medium">「${sampleUserSentence}」</span></p>
+                        <p class="text-jade font-bold">道地台灣語氣升級：<span class="text-ink font-medium">「不好意思，${sampleUserSentence}，麻煩你了，謝謝！」</span></p>
+                        <p class="text-[11px] text-inkLight">華師解析：台灣日常服務情境中，句首加上「不好意思」、句尾加上「麻煩你了」，語氣會更自然親切。</p>
+                    </div>
+                `;
+
+                document.getElementById('speaking-teacher-note').textContent = achievedCount === totalTargets
+                    ? '🌟 華師總評：太棒了！你不僅完整達成所有目標詞任務，語意表達也非常清楚自然，這份紀錄已同步給你的華語老師！'
+                    : `💡 華師總評：整體溝通表現不錯！建議下次練習時試著把尚未點亮的目標詞（${currentScenario.targetWords.filter(w => !completedTargetWords.has(w)).join('、')}）也自然融入句子中。`;
+
+                const reportCard = document.getElementById('speaking-report-card');
+                reportCard.classList.remove('hidden');
+                reportCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                totalGradedCount += 1;
+                document.getElementById('stat-total-graded').textContent = totalGradedCount;
+                showToast('口說體檢報告已生成並同步至老師備課後台！', 'success');
+            }
+
+            // 11. 老師工作台：資訊差 (Information Gap) 口說任務卡生成器
+            function renderTaskCardsData(cardsData, topic) {
+                document.getElementById('generated-cards-header').textContent = `課堂分組任務卡預覽：${topic}`;
+                document.getElementById('card-a-role-tag').textContent = cardsData.studentA.roleTitle;
+                document.getElementById('card-b-role-tag').textContent = cardsData.studentB.roleTitle;
+
+                document.getElementById('card-a-body').innerHTML = `
+                    <div>
+                        <p class="text-xs font-bold text-cinnabar mb-1">🎯 角色背景與情境目標：</p>
+                        <p class="text-ink">${cardsData.studentA.background}</p>
+                    </div>
+                    <div class="bg-cinnabarLight/50 p-3 rounded-xl border border-cinnabar/15">
+                        <p class="text-xs font-bold text-ink mb-1">🔒 你的條件限制與隱藏任務（不可直接給 B 看）：</p>
+                        <ul class="list-disc list-inside space-y-1 text-xs text-ink">
+                            ${cardsData.studentA.constraints.map(c => `<li>${c}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+
+                document.getElementById('card-b-body').innerHTML = `
+                    <div>
+                        <p class="text-xs font-bold text-jade mb-1">🏪 角色背景與掌握資訊：</p>
+                        <p class="text-ink">${cardsData.studentB.background}</p>
+                    </div>
+                    <div class="bg-jadeLight/60 p-3 rounded-xl border border-jade/15">
+                        <p class="text-xs font-bold text-ink mb-1">📋 你的價目 / 規則與回應條件（等待 A 詢問）：</p>
+                        <ul class="list-disc list-inside space-y-1 text-xs text-ink">
+                            ${cardsData.studentB.infoList.map(c => `<li>${c}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+
+                const survBox = document.getElementById('card-survival-sentences');
+                survBox.innerHTML = cardsData.survivalSentences.map(s => `
+                    <div class="bg-white p-3 rounded-xl border border-amber-200/80 space-y-1">
+                        <p class="font-bold text-ink text-xs sm:text-sm">${s.zh}</p>
+                        <p class="text-[11px] text-cinnabar font-medium">${s.pinyin}</p>
+                        <p class="text-[11px] text-inkLight italic">${s.en}</p>
+                    </div>
+                `).join('');
+            }
+
+            async function generateInformationGapCards() {
+                const level = document.getElementById('card-gen-level').value;
+                const topic = document.getElementById('card-gen-topic').value.trim() || '在餐廳點餐與飲食禁忌協商';
+                const grammar = document.getElementById('card-gen-grammar').value.trim() || '把、多少錢、不要太辣';
+
+                const btn = document.getElementById('btn-generate-task-cards');
+                const origHTML = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>正在生成雙面任務卡...</span>';
+
+                try {
+                    const apiKey = (window.getSavedGeminiApiKey ? window.getSavedGeminiApiKey() : "");
+                    if (!apiKey) throw new Error("NO_API_KEY");
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+                    const payload = {
+                        contents: [{
+                            parts: [{
+                                text: `你是一位資深台灣華語教學顧問。請為程度「${level}」、主題「${topic}」、目標語法/生詞「${grammar}」，設計一套「資訊差 (Information Gap) 課堂分組口說任務卡」，包含 Student A 角色卡、Student B 角色卡，以及 3 句課堂救場句型（含繁體漢字、漢語拼音、英文提示）。`
+                            }]
+                        }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    studentA: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            roleTitle: { type: "STRING" },
+                                            background: { type: "STRING" },
+                                            constraints: { type: "ARRAY", items: { type: "STRING" } }
+                                        },
+                                        required: ["roleTitle", "background", "constraints"]
+                                    },
+                                    studentB: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            roleTitle: { type: "STRING" },
+                                            background: { type: "STRING" },
+                                            infoList: { type: "ARRAY", items: { type: "STRING" } }
+                                        },
+                                        required: ["roleTitle", "background", "infoList"]
+                                    },
+                                    survivalSentences: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                zh: { type: "STRING" },
+                                                pinyin: { type: "STRING" },
+                                                en: { type: "STRING" }
+                                            },
+                                            required: ["zh", "pinyin", "en"]
+                                        }
+                                    }
+                                },
+                                required: ["studentA", "studentB", "survivalSentences"]
+                            }
+                        }
+                    };
+
+                    const res = await fetchGeminiWithBackoff(apiUrl, payload);
+                    const rawText = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error('Empty cards');
+
+                    const parsed = JSON.parse(rawText);
+                    renderTaskCardsData(parsed, topic);
+                    showToast('課堂分組口說任務卡已生成！可直接列印或複製', 'success');
+                } catch (err) {
+                    const fallbackCards = {
+                        studentA: {
+                            roleTitle: '顧客 / 詢問者 (Student A)',
+                            background: `你正在進行「${topic}」，請主動向夥伴詢問資訊並完成協商，務必使用目標語法：${grammar}。`,
+                            constraints: [
+                                '預算限制：身上只有新台幣 300 元，必須先問清楚「多少錢」。',
+                                '個人需求：有特殊飲食或條件限制（例如：不要太辣 / 需要安靜環境）。',
+                                '隱藏任務：禮貌請求對方「把」其中一項條件做調整或提供優惠。'
+                            ]
+                        },
+                        studentB: {
+                            roleTitle: '店員 / 服務方 (Student B)',
+                            background: `你負責接待 Student A，請根據以下資訊回應對方的詢問，引導對方練習：${grammar}。`,
+                            infoList: [
+                                '基本方案價格為 280 元，若加購升級方案則為 350 元。',
+                                '特殊規則：雖然原價不打折，但是今天學生證或外帶可折價 30 元。',
+                                '必須確認對方對「辣度 / 時間 / 細節」的具體需求後才能成交。'
+                            ]
+                        },
+                        survivalSentences: [
+                            { zh: '不好意思，請問這個多少錢？能不能便宜一點？', pinyin: 'Bù hǎoyìsi, qǐngwèn zhège duōshǎo qián? Néng bù néng piányí yīdiǎn?', en: 'Excuse me, how much is this? Could it be a little cheaper?' },
+                            { zh: '請幫我把這份餐點做成不要太辣，謝謝！', pinyin: 'Qǐng bāng wǒ bǎ zhè fèn cāndiǎn zuò chéng búyào tài là, xièxie!', en: 'Please make this meal not too spicy for me, thank you!' },
+                            { zh: '雖然這間房子有點小，但是離捷運站很近。', pinyin: 'Suīrán zhè jiān fángzi yǒudiǎn xiǎo, dànshì lí jiéyùn zhàn hěn jìn.', en: 'Although this apartment is a bit small, it is very close to the MRT station.' }
+                        ]
+                    };
+                    renderTaskCardsData(fallbackCards, topic);
+                    showToast('課堂分組口說任務卡已生成！', 'success');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = origHTML;
+                }
+            }
+
+            // 12. 老師工作台：班級洞察與明日 10 分鐘黃金微複習教案
+            function renderTeacherInsights() {
+                const errListEl = document.getElementById('class-error-list');
+                if (errListEl) {
+                    errListEl.innerHTML = classErrorStats.map((item, idx) => {
+                        const barColor = item.rate >= 60 ? 'bg-cinnabar' : item.rate >= 40 ? 'bg-amber-500' : 'bg-jade';
+                        return `
+                            <div class="p-3.5 rounded-xl bg-paper border border-stone-200/80 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-6 h-6 rounded-lg bg-ink text-white text-xs font-bold flex items-center justify-center">${idx + 1}</span>
+                                        <span class="font-serif font-black text-2xl text-ink">${item.char}</span>
+                                        <span class="text-xs font-medium text-inkLight">${item.pinyin}</span>
+                                    </div>
+                                    <span class="text-xs font-bold text-cinnabar">錯誤率 ${item.rate}% (${item.count} 人)</span>
+                                </div>
+                                <p class="text-xs text-inkLight"><strong class="text-ink">主要錯因：</strong>${item.reason}</p>
+                                <div class="w-full bg-stone-200 h-2 rounded-full overflow-hidden">
+                                    <div class="${barColor} h-full rounded-full" style="width: ${item.rate}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                const radarEl = document.getElementById('speaking-error-radar-list');
+                if (radarEl) {
+                    radarEl.innerHTML = speakingRadarStats.map((r, i) => `
+                        <div class="p-3.5 rounded-xl bg-paper border border-stone-200/80 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-ink">${i + 1}. ${r.pattern}</span>
+                                <span class="text-[11px] px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">出現 ${r.count} 次</span>
+                            </div>
+                            <p class="text-xs text-cinnabar">${r.wrongEx}</p>
+                            <p class="text-xs text-jade font-medium">${r.rightEx}</p>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            async function generateGoldenLessonPlan() {
+                const btn = document.getElementById('btn-generate-golden-lesson');
+                const box = document.getElementById('golden-lesson-box');
+                const copyBtn = document.getElementById('btn-copy-golden-lesson');
+                const origHTML = btn.innerHTML;
+
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>正在生成黃金教案...</span>';
+
+                const topChars = classErrorStats.slice(0, 3).map(e => `「${e.char}」(${e.reason})`).join('；');
+                const topSpeaking = speakingRadarStats.slice(0, 2).map(s => `${s.pattern}（如 ${s.rightEx}）`).join('；');
+
+                try {
+                    const apiKey = (window.getSavedGeminiApiKey ? window.getSavedGeminiApiKey() : "");
+                    if (!apiKey) throw new Error("NO_API_KEY");
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+                    const payload = {
+                        contents: [{
+                            parts: [{
+                                text: `你是一位資深台灣華語教學顧問。請根據全班最新錯字統計：${topChars}，以及口說偏誤統計：${topSpeaking}，撰寫一份「明日課堂 10 分鐘黃金微複習教案」，包含：
+一、漢字板書對比與筆順口訣（3 分鐘）
+二、口說語序快閃糾錯互動遊戲（5 分鐘）
+三、課堂鼓勵與下課前檢核小任務（2 分鐘）
+請條列清晰輸出繁體中文，不要使用 Markdown 程式碼符號。`
+                            }]
+                        }]
+                    };
+
+                    const res = await fetchGeminiWithBackoff(apiUrl, payload);
+                    const text = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error('Empty golden plan');
+
+                    box.innerHTML = `<div class="whitespace-pre-line leading-relaxed">${text}</div>`;
+                    copyBtn.classList.remove('hidden');
+                    showToast('明日 10 分鐘黃金微複習教案已生成！', 'success');
+                } catch (err) {
+                    const fallbackText = `【明日課堂 10 分鐘黃金微複習教案】
+
+一、漢字板書對比與筆順口訣（3 分鐘）
+• 今日重點搶救字：${classErrorStats.slice(0, 3).map(x => `「${x.char}」`).join('、')}
+• 教學步驟：在白板畫出標準四格田字格十字虛線，示範「左右緊湊不超線、橫平豎直不逆筆」，帶領全班空中書空（Air-writing）兩遍。
+
+二、口說語序快閃糾錯遊戲：台灣語氣大改造（5 分鐘）
+• 針對全班常犯的「地點狀語後置（如：我買了一本書在書店）」與「是＋形容詞」偏誤，老師念出外國人腔病句，學生舉牌搶答改造成道地台灣華語（如：我在書店買了一本書）。
+
+三、下課前 2 分鐘檢核小任務（2 分鐘）
+• 請每位同學兩兩一組，用今天複習的生字與正確語序互相造一個生活短句，過關即可下課！`;
+                    box.innerHTML = `<div class="whitespace-pre-line leading-relaxed">${fallbackText}</div>`;
+                    copyBtn.classList.remove('hidden');
+                    showToast('明日 10 分鐘黃金微複習教案已生成！', 'success');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = origHTML;
+                }
+            }
+
+            function copyTextToClipboard(text, successMsg) {
+                const tempArea = document.createElement('textarea');
+                tempArea.value = text;
+                document.body.appendChild(tempArea);
+                tempArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(successMsg, 'success');
+                } catch (e) {
+                    showToast('複製失敗，請手動選取文字', 'error');
+                }
+                document.body.removeChild(tempArea);
+            }
+
+            // 13. DOMContentLoaded 初始化所有事件監聽器
+            document.addEventListener('DOMContentLoaded', function () {
+                // 學習程度切換按鈕
+                document.querySelectorAll('.level-switch-btn').forEach(btn => {
+                    btn.addEventListener('click', () => setLearningLevel(btn.dataset.level));
+                });
+
+                // 頂部角色切換
+                document.getElementById('role-tab-student').addEventListener('click', () => switchMainRole('student'));
+                document.getElementById('role-tab-teacher').addEventListener('click', () => switchMainRole('teacher'));
+
+                // 學生端與老師端雙子分頁切換
+                document.getElementById('student-subtab-hanzi').addEventListener('click', () => switchStudentSubtab('hanzi'));
+                document.getElementById('student-subtab-speaking').addEventListener('click', () => switchStudentSubtab('speaking'));
+                document.getElementById('teacher-subtab-cards').addEventListener('click', () => switchTeacherSubtab('cards'));
+                document.getElementById('teacher-subtab-insights').addEventListener('click', () => switchTeacherSubtab('insights'));
+
+                // 漢字檢索
+                const searchInput = document.getElementById('pinyin-search-input');
+                searchInput.addEventListener('input', (e) => handlePinyinSearch(e.target.value));
+                searchInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') aiLoadCustomChar();
+                });
+                document.getElementById('btn-clear-search').addEventListener('click', () => {
+                    searchInput.value = '';
+                    handlePinyinSearch('');
+                });
+                document.getElementById('btn-ai-lookup').addEventListener('click', aiLoadCustomChar);
+
+                // 左側筆順動畫、測驗、語音與微課
+                document.getElementById('btn-speak-char').addEventListener('click', () => speakChineseText(currentPracticeList[currentCharIndex].char));
+                document.getElementById('btn-speak-sentence').addEventListener('click', () => speakChineseText(currentPracticeList[currentCharIndex].exampleZh));
+
+                document.getElementById('left-tab-stroke').addEventListener('click', () => {
+                    document.getElementById('left-panel-stroke').classList.remove('hidden');
+                    document.getElementById('left-panel-video').classList.add('hidden');
+                    document.getElementById('left-tab-stroke').className = 'py-2 px-3 rounded-lg bg-white text-cinnabar font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer';
+                    document.getElementById('left-tab-video').className = 'py-2 px-3 rounded-lg text-inkLight hover:text-ink font-medium transition flex items-center justify-center gap-1.5 cursor-pointer';
+                });
+                document.getElementById('left-tab-video').addEventListener('click', () => {
+                    document.getElementById('left-panel-stroke').classList.add('hidden');
+                    document.getElementById('left-panel-video').classList.remove('hidden');
+                    document.getElementById('left-tab-video').className = 'py-2 px-3 rounded-lg bg-white text-cinnabar font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer';
+                    document.getElementById('left-tab-stroke').className = 'py-2 px-3 rounded-lg text-inkLight hover:text-ink font-medium transition flex items-center justify-center gap-1.5 cursor-pointer';
+                });
+
+                document.getElementById('vid-tab-micro').addEventListener('click', () => {
+                    const data = currentPracticeList[currentCharIndex];
+                    document.getElementById('vid-tab-micro').className = 'px-3 py-1.5 rounded-lg bg-cinnabarLight text-cinnabar font-bold border border-cinnabar/20 cursor-pointer';
+                    document.getElementById('vid-tab-culture').className = 'px-3 py-1.5 rounded-lg bg-paperDark text-inkLight hover:text-ink font-medium cursor-pointer';
+                    document.getElementById('micro-badge').textContent = '台灣華師微課重點';
+                    document.getElementById('micro-title').textContent = `「${data.char} (${data.pinyin})」結構比例與筆順要訣`;
+                    document.getElementById('micro-desc').textContent = data.tipZh;
+                });
+                document.getElementById('vid-tab-culture').addEventListener('click', () => {
+                    const data = currentPracticeList[currentCharIndex];
+                    document.getElementById('vid-tab-culture').className = 'px-3 py-1.5 rounded-lg bg-cinnabarLight text-cinnabar font-bold border border-cinnabar/20 cursor-pointer';
+                    document.getElementById('vid-tab-micro').className = 'px-3 py-1.5 rounded-lg bg-paperDark text-inkLight hover:text-ink font-medium cursor-pointer';
+                    document.getElementById('micro-badge').textContent = '漢字文化演變';
+                    document.getElementById('micro-title').textContent = `從造字結構認識「${data.char}」的文化意涵`;
+                    document.getElementById('micro-desc').textContent = `「${data.char}」為${data.structure}，部首「${data.radical}」（共 ${data.strokes} 畫），掌握部首意涵能讓記字事半功倍！`;
+                });
+                document.getElementById('btn-micro-replay').addEventListener('click', () => {
+                    document.getElementById('left-tab-stroke').click();
+                    if (hanziWriterInstance) hanziWriterInstance.animateCharacter();
+                });
+
+                document.getElementById('btn-stroke-play').addEventListener('click', () => {
+                    if (!hanziWriterInstance) return;
+                    hanziWriterInstance.cancelQuiz();
+                    hanziWriterInstance._options.strokeAnimationSpeed = 1.2;
+                    hanziWriterInstance.animateCharacter();
+                });
+                document.getElementById('btn-stroke-slow').addEventListener('click', () => {
+                    if (!hanziWriterInstance) return;
+                    hanziWriterInstance.cancelQuiz();
+                    hanziWriterInstance._options.strokeAnimationSpeed = 0.45;
+                    hanziWriterInstance.animateCharacter();
+                });
+                document.getElementById('btn-stroke-quiz').addEventListener('click', () => {
+                    if (!hanziWriterInstance) return;
+                    const hintEl = document.getElementById('stroke-status-hint');
+                    hintEl.innerHTML = '<span class="text-jade font-bold">🎯 筆順測驗開始！請依序在左側田字格內畫出每一筆</span>';
+                    hanziWriterInstance.quiz({
+                        onMistake: () => {
+                            hintEl.innerHTML = '<span class="text-cinnabar font-bold">這筆順序或方向不對喔，系統已提示正確筆畫，再試一次！</span>';
+                        },
+                        onComplete: (summary) => {
+                            hintEl.innerHTML = `<span class="text-jade font-bold">太棒了！筆順完全正確（錯誤 ${summary.totalMistakes} 次），請到右側空白田字格盲寫吧！</span>`;
+                        }
+                    });
+                });
+
+                // 右側雙模式切換（螢幕直接手寫 vs 紙本拍照上傳）
+                document.getElementById('submit-tab-draw').addEventListener('click', () => {
+                    document.getElementById('submit-panel-draw').classList.remove('hidden');
+                    document.getElementById('submit-panel-photo').classList.add('hidden');
+                    document.getElementById('submit-tab-draw').className = 'py-3 px-3 sm:px-4 rounded-xl bg-white text-cinnabar font-bold text-xs sm:text-sm shadow-sm border border-cinnabar/20 transition-all flex items-center justify-center gap-2 cursor-pointer';
+                    document.getElementById('submit-tab-photo').className = 'py-3 px-3 sm:px-4 rounded-xl text-inkLight hover:text-ink hover:bg-white/60 font-medium text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer';
+                    document.getElementById('grading-result-card').classList.add('hidden');
+                });
+                document.getElementById('submit-tab-photo').addEventListener('click', () => {
+                    document.getElementById('submit-panel-draw').classList.add('hidden');
+                    document.getElementById('submit-panel-photo').classList.remove('hidden');
+                    document.getElementById('submit-tab-photo').className = 'py-3 px-3 sm:px-4 rounded-xl bg-white text-cinnabar font-bold text-xs sm:text-sm shadow-sm border border-cinnabar/20 transition-all flex items-center justify-center gap-2 cursor-pointer';
+                    document.getElementById('submit-tab-draw').className = 'py-3 px-3 sm:px-4 rounded-xl text-inkLight hover:text-ink hover:bg-white/60 font-medium text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer';
+                    document.getElementById('grading-result-card').classList.add('hidden');
+                });
+
+                // 手寫工具按鈕
+                document.getElementById('btn-brush-pen').addEventListener('click', () => {
+                    brushWidth = 8;
+                    document.getElementById('btn-brush-pen').className = 'px-2.5 py-1 rounded-md bg-ink text-white font-bold transition cursor-pointer';
+                    document.getElementById('btn-brush-calligraphy').className = 'px-2.5 py-1 rounded-md text-inkLight hover:text-ink transition cursor-pointer';
+                });
+                document.getElementById('btn-brush-calligraphy').addEventListener('click', () => {
+                    brushWidth = 14;
+                    document.getElementById('btn-brush-calligraphy').className = 'px-2.5 py-1 rounded-md bg-ink text-white font-bold transition cursor-pointer';
+                    document.getElementById('btn-brush-pen').className = 'px-2.5 py-1 rounded-md text-inkLight hover:text-ink transition cursor-pointer';
+                });
+                document.getElementById('btn-undo-stroke').addEventListener('click', () => {
+                    if (strokesHistory.length === 0) return;
+                    strokesHistory.pop();
+                    toggleStrokeNumbersOverlay(false);
+                    document.getElementById('stroke-overlay-toggle-wrap').classList.add('hidden');
+                    updateLiveStrokeCounter();
+                    redrawAllStrokes();
+                });
+                document.getElementById('btn-clear-canvas').addEventListener('click', clearScreenCanvas);
+                document.getElementById('btn-toggle-stroke-numbers').addEventListener('click', () => toggleStrokeNumbersOverlay());
+                document.getElementById('btn-grade-canvas').addEventListener('click', submitScreenDrawing);
+
+                // 紙本拍照上傳與 Demo
+                const dropzone = document.getElementById('upload-dropzone');
+                const fileInput = document.getElementById('image-upload-input');
+                dropzone.addEventListener('click', () => fileInput.click());
+                dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('border-cinnabar'); });
+                dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-cinnabar'));
+                dropzone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropzone.classList.remove('border-cinnabar');
+                    if (e.dataTransfer.files?.[0]) handleFileSelect(e.dataTransfer.files[0]);
+                });
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files?.[0]) handleFileSelect(e.target.files[0]);
+                });
+                document.getElementById('btn-load-demo').addEventListener('click', loadMockHandwritingDemo);
+                document.getElementById('btn-reset-upload').addEventListener('click', resetUpload);
+                document.getElementById('btn-submit-grade').addEventListener('click', () => runAIVisionGrading('photo', null));
+
+                // 批改報告操作
+                document.getElementById('btn-add-mistake').addEventListener('click', () => {
+                    const char = currentPracticeList[currentCharIndex].char;
+                    mistakeBook.add(char);
+                    document.getElementById('mistake-count').textContent = mistakeBook.size;
+                    showToast(`已將「${char}」加入個人錯題本！`, 'success');
+                });
+                document.getElementById('btn-retry-write').addEventListener('click', () => {
+                    clearScreenCanvas();
+                    document.getElementById('grading-result-card').classList.add('hidden');
+                    showToast('已清空田字格，請再挑戰寫一次！', 'info');
+                });
+
+                // 模組二：口說語伴控制
+                document.getElementById('btn-toggle-chat-pinyin').addEventListener('click', () => {
+                    showChatPinyin = !showChatPinyin;
+                    document.getElementById('btn-toggle-chat-pinyin').textContent = showChatPinyin ? '拼 顯示拼音：開' : '拼 顯示拼音：關';
+                    renderChatMessages();
+                });
+                document.getElementById('btn-reset-speaking').addEventListener('click', () => selectSpeakingScenario(currentScenario));
+                document.getElementById('btn-mic-speak').addEventListener('click', toggleMicSpeechRecognition);
+                document.getElementById('btn-send-speaking').addEventListener('click', sendSpeakingTurn);
+                document.getElementById('speaking-text-input').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') sendSpeakingTurn();
+                });
+                document.getElementById('btn-finish-speaking').addEventListener('click', finishSpeakingAndGenerateReport);
+
+                // 模組三：老師任務卡生成器與班級洞察
+                document.querySelectorAll('.quick-topic-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.getElementById('card-gen-topic').value = btn.dataset.topic;
+                        document.getElementById('card-gen-grammar').value = btn.dataset.grammar;
+                        generateInformationGapCards();
+                    });
+                });
+                document.getElementById('btn-generate-task-cards').addEventListener('click', generateInformationGapCards);
+                document.getElementById('btn-print-cards').addEventListener('click', () => window.print());
+                document.getElementById('btn-copy-cards').addEventListener('click', () => {
+                    const text = document.getElementById('printable-task-cards').innerText;
+                    copyTextToClipboard(text, '已複製全套資訊差任務卡與救場句型！');
+                });
+
+                document.getElementById('btn-generate-golden-lesson').addEventListener('click', generateGoldenLessonPlan);
+                document.getElementById('btn-copy-golden-lesson').addEventListener('click', () => {
+                    const text = document.getElementById('golden-lesson-box').innerText;
+                    copyTextToClipboard(text, '已複製明日 10 分鐘黃金微複習教案！');
+                });
+
+                // 啟動初始化
+                initScreenCanvas();
+                selectCharacter(0);
+                renderSpeakingScenarios();
+                selectSpeakingScenario(SPEAKING_SCENARIOS.A1[0]);
+                generateInformationGapCards();
+                renderTeacherInsights();
+            });
+        })();
+    </script>
+
+    <!-- Gemini API Key 設定視窗 -->
+    <div id="api-key-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-stone-200">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-serif font-bold text-lg text-ink">⚙️ Gemini API 金鑰設定</h3>
+                <button type="button" id="btn-close-api-modal" class="text-inkLight hover:text-ink text-xl leading-none cursor-pointer">&times;</button>
+            </div>
+            <p class="text-xs text-inkLight leading-relaxed mb-4">
+                輸入您的 Google Gemini API Key，即可啟用真實 AI 對話重鑄（Recast）、筆跡視覺評量與即時教案生成；留空則自動使用內建台灣華語離線引擎。金鑰僅儲存在您的瀏覽器本機端。
+            </p>
+            <input type="password" id="input-gemini-api-key" placeholder="貼上 AIzaSy... 開頭的 API Key"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-ink mb-4">
+            <div class="flex justify-end gap-2">
+                <button type="button" id="btn-clear-api-key" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-700 hover:bg-rose-50 cursor-pointer">清除金鑰</button>
+                <button type="button" id="btn-save-api-key" class="px-4 py-2 rounded-xl text-xs font-bold bg-ink text-white hover:opacity-90 cursor-pointer">儲存並套用</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        window.getSavedGeminiApiKey = function () {
+            return (localStorage.getItem('TCSOL_GEMINI_API_KEY') || '').trim();
+        };
+        (function initApiKeyModalUI() {
+            const modal = document.getElementById('api-key-modal');
+            const openBtn = document.getElementById('btn-open-api-modal');
+            const closeBtn = document.getElementById('btn-close-api-modal');
+            const saveBtn = document.getElementById('btn-save-api-key');
+            const clearBtn = document.getElementById('btn-clear-api-key');
+            const inputEl = document.getElementById('input-gemini-api-key');
+            const statusLabel = document.getElementById('api-status-label');
+
+            function refreshStatus() {
+                const k = window.getSavedGeminiApiKey();
+                if (statusLabel) {
+                    statusLabel.textContent = k ? 'AI 已連線 (Gemini)' : 'API 設定（離線模擬中）';
+                }
+            }
+            refreshStatus();
+
+            if (openBtn) {
+                openBtn.addEventListener('click', () => {
+                    inputEl.value = window.getSavedGeminiApiKey();
+                    modal.classList.remove('hidden');
+                });
+            }
+            if (closeBtn) closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) modal.classList.add('hidden');
+                });
+            }
+            if (saveBtn) {
+                saveBtn.addEventListener('click', () => {
+                    const val = (inputEl.value || '').trim();
+                    if (val) {
+                        localStorage.setItem('TCSOL_GEMINI_API_KEY', val);
+                    } else {
+                        localStorage.removeItem('TCSOL_GEMINI_API_KEY');
+                    }
+                    refreshStatus();
+                    modal.classList.add('hidden');
+                });
+            }
+            if (clearBtn) {
+                clearBtn.addEventListener('click', () => {
+                    localStorage.removeItem('TCSOL_GEMINI_API_KEY');
+                    inputEl.value = '';
+                    refreshStatus();
+                    modal.classList.add('hidden');
+                });
+            }
+        })();
+    </script>
+
+</body>
+</html>

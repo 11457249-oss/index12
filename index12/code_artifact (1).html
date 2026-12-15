@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>詞境工坊｜華語生詞示意圖片與教學影片生成器</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: {
+              50: '#FCFBF8',
+              100: '#F6F3EC',
+              200: '#ECE6D8',
+              300: '#DDD4C0',
+            },
+            slateink: {
+              900: '#1D232A',
+              800: '#2E3640',
+              600: '#576270',
+              400: '#8A95A5',
+            },
+            cinnabar: {
+              500: '#C94A38',
+              600: '#A93828',
+              100: '#FCECE9',
+            },
+            jade: {
+              600: '#256D5B',
+              500: '#328A74',
+              100: '#E6F4F0',
+            },
+            amber: {
+              500: '#C28B32',
+              100: '#FBF3E4',
+            }
+          },
+          fontFamily: {
+            serifTC: ['"Noto Serif TC"', '"Noto Serif SC"', 'serif'],
+            sansTC: ['"Noto Sans TC"', '"Noto Sans SC"', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FCFBF8;
+      color: #1D232A;
+      font-family: "Noto Sans TC", "Noto Sans SC", Inter, sans-serif;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F6F3EC; }
+    ::-webkit-scrollbar-thumb { background: #CFC4AE; border-radius: 9999px; }
+
+    /* Custom range slider for video timeline scrubbing */
+    input[type="range"].video-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].video-scrubber::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+    input[type="range"].video-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #C94A38;
+      border: 2px solid #FFFFFF;
+      margin-top: -4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cinnabar-100 selection:text-cinnabar-600">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 bg-paper-50/95 backdrop-blur-md border-b border-paper-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-cinnabar-500 text-white flex items-center justify-center shadow-sm font-serifTC text-lg font-bold select-none">
+          詞境
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold font-serifTC text-slateink-900 tracking-wide">
+              詞境工坊｜華語生詞圖片與教學影片生成器
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-jade-100 text-jade-600">
+              生詞專屬 · 圖片＋影片雙引擎
+            </span>
+          </div>
+          <p class="text-xs text-slateink-600">
+            專為華語教師打造：輸入任意具體或抽象生詞，一鍵生成高清示意圖卡與可下載教學影片
+          </p>
+        </div>
+      </div>
+
+      <!-- Global Script & Phonetic Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Traditional / Simplified Toggle -->
+        <div class="inline-flex rounded-xl bg-paper-200 p-1 border border-paper-300" role="group" aria-label="繁簡切換">
+          <button id="btn-script-trad" onclick="setScript('trad')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-slateink-900 text-white cursor-pointer">
+            繁體中文
+          </button>
+          <button id="btn-script-simp" onclick="setScript('simp')" class="px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slateink-600 hover:text-slateink-900 cursor-pointer">
+            简体中文
+          </button>
+        </div>
+
+        <!-- Phonetic Toggle -->
+        <div class="inline-flex rounded-xl bg-paper-200 p-1 border border-paper-300" role="group" aria-label="拼音注音切換">
+          <button id="btn-phon-both" onclick="setPhonetic('both')" class="px-2 py-1 rounded-lg text-xs font-bold transition-all bg-jade-600 text-white cursor-pointer">
+            雙拼
+          </button>
+          <button id="btn-phon-pinyin" onclick="setPhonetic('pinyin')" class="px-2 py-1 rounded-lg text-xs font-bold transition-all text-slateink-600 hover:text-slateink-900 cursor-pointer">
+            拼音
+          </button>
+          <button id="btn-phon-zhuyin" onclick="setPhonetic('zhuyin')" class="px-2 py-1 rounded-lg text-xs font-bold transition-all text-slateink-600 hover:text-slateink-900 cursor-pointer">
+            注音
+          </button>
+          <button id="btn-phon-none" onclick="setPhonetic('none')" class="px-2 py-1 rounded-lg text-xs font-bold transition-all text-slateink-600 hover:text-slateink-900 cursor-pointer" title="高階學生去鷹架模式">
+            隱藏注音
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO VOCABULARY INPUT & LEVEL-BASED SUGGESTIONS -->
+  <section class="bg-paper-100 border-b border-paper-300 py-4 px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto">
+      <div class="bg-white rounded-2xl border border-paper-300 p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-end gap-3">
+          <div class="flex-1">
+            <label for="vocab-input" class="block text-xs font-bold text-cinnabar-600 mb-1.5 flex items-center gap-1.5">
+              <i class="fa-solid fa-book-open"></i>
+              <span>輸入任意華語生詞（具體名詞、動作動詞、情感形容詞、四字成語皆可）</span>
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                id="vocab-input"
+                type="text"
+                value="傘"
+                placeholder="例如：傘、游泳、害羞、咖啡、搬家、羨慕、打包、畫蛇添足..."
+                class="flex-1 px-4 py-3 rounded-xl bg-paper-50 border border-paper-300 text-slateink-900 font-bold text-lg focus:outline-none focus:ring-2 focus:ring-cinnabar-500/30 focus:border-cinnabar-500 transition-all"
+                onkeydown="if(event.key==='Enter') generateVocabMedia()"
+              />
+              <button
+                id="btn-generate"
+                onclick="generateVocabMedia()"
+                class="px-6 py-3 rounded-xl bg-cinnabar-500 hover:bg-cinnabar-600 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              >
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>生成生詞圖片與影片</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level-Tagged Vocabulary Suggestion Pills (Strictly Real Vocabulary, Zero Grammar Points) -->
+        <div class="mt-3.5 pt-3 border-t border-paper-200 flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-bold text-slateink-600 mr-1 flex items-center gap-1">
+            <i class="fa-solid fa-layer-group text-amber-500"></i>
+            <span>分級生詞範例：</span>
+          </span>
+          <button onclick="quickSelectVocab('傘', 'novice')" class="px-2.5 py-1 rounded-lg bg-paper-100 hover:bg-jade-100 text-slateink-800 hover:text-jade-600 border border-paper-300 transition-all cursor-pointer">
+            <span class="text-[10px] font-bold text-jade-600 mr-1">入門</span>傘
+          </button>
+          <button onclick="quickSelectVocab('咖啡', 'novice')" class="px-2.5 py-1 rounded-lg bg-paper-100 hover:bg-jade-100 text-slateink-800 hover:text-jade-600 border border-paper-300 transition-all cursor-pointer">
+            <span class="text-[10px] font-bold text-jade-600 mr-1">入門</span>咖啡
+          </button>
+          <button onclick="quickSelectVocab('游泳', 'elementary')" class="px-2.5 py-1 rounded-lg bg-paper-100 hover:bg-jade-100 text-slateink-800 hover:text-jade-600 border border-paper-300 transition-all cursor-pointer">
+            <span class="text-[10px] font-bold text-amber-500 mr-1">初級</span>游泳
+          </button>
+          <button onclick="quickSelectVocab('打包', 'elementary')" class="px-2.5 py-1 rounded-lg bg-paper-100 hover:bg-jade-100 text-slateink-800 hover:text-jade-600 border border-paper-300 transition-all cursor-pointer">
+            <span class="text-[10px] font-bold text-amber-500 mr-1">初級</span>打包
+          </button>
+          <button onclick="quickSelectVocab('害羞', 'intermediate')" class="px-2.5 py-1 rounded-lg bg-paper-100 hover:bg-jade-100 text-slateink-800 hover:text-jade-600 border border-paper-300 transition-all cursor-pointer">
+            <span class="text-[10px] font-bold text-cinnabar-500 mr-1">中級</span>害羞
+          </button>
+          <button onclick="quickSelectVocab('羨慕', 'intermediate')" class="px-2.5 py-1 rounded-lg bg-paper-100 hover:bg-jade-100 text-slateink-800 hover:text-jade-600 border border-paper-300 transition-all cursor-pointer">
+            <span class="text-[10px] font-bold text-cinnabar-500 mr-1">中級</span>羨慕
+          </button>
+          <button onclick="quickSelectVocab('搬家', 'intermediate')" class="px-2.5 py-1 rounded-lg bg-paper-100 hover:bg-jade-100 text-slateink-800 hover:text-jade-600 border border-paper-300 transition-all cursor-pointer">
+            <span class="text-[10px] font-bold text-cinnabar-500 mr-1">中級</span>搬家
+          </button>
+          <button onclick="quickSelectVocab('畫蛇添足', 'advanced')" class="px-2.5 py-1 rounded-lg bg-paper-100 hover:bg-jade-100 text-slateink-800 hover:text-jade-600 border border-paper-300 transition-all cursor-pointer">
+            <span class="text-[10px] font-bold text-slateink-900 mr-1">高級</span>畫蛇添足
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE GRID: LEFT MEDIA STUDIO (7 COLS) + RIGHT TCSOL VOCABULARY CARD (5 COLS) -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEFT COLUMN: MEDIA STUDIO (IMAGE GENERATOR + VIDEO PLAYER & RECORDER) -->
+    <div class="lg:col-span-7 flex flex-col gap-5">
+
+      <!-- Media Studio Card -->
+      <section class="bg-white rounded-2xl border border-paper-300 shadow-xs overflow-hidden flex flex-col">
+
+        <!-- Word Identity Banner -->
+        <div class="p-4 sm:p-5 bg-paper-100/80 border-b border-paper-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3.5">
+            <span id="word-pos-badge" class="px-2.5 py-1 rounded-lg bg-cinnabar-100 text-cinnabar-600 border border-cinnabar-500/30 text-xs font-bold shrink-0">
+              名詞 (N.)
+            </span>
+            <div>
+              <div class="flex flex-wrap items-baseline gap-2.5">
+                <h2 id="display-word" class="text-2xl sm:text-3xl font-bold font-serifTC text-slateink-900 tracking-wider">
+                  傘
+                </h2>
+                <div id="display-phonetics" class="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+              <p id="display-en-gloss" class="text-xs text-slateink-600 mt-0.5 font-medium">
+                umbrella
+              </p>
+            </div>
+          </div>
+
+          <!-- Native Mandarin TTS Pronunciation Buttons -->
+          <div class="flex items-center gap-2">
+            <button onclick="speakVocab(1.0)" class="px-3 py-2 rounded-xl bg-jade-600 hover:bg-jade-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer">
+              <i class="fa-solid fa-volume-high"></i>
+              <span>標準發音</span>
+            </button>
+            <button onclick="speakVocab(0.6)" class="px-2.5 py-2 rounded-xl bg-white hover:bg-paper-100 border border-paper-300 text-slateink-800 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer">
+              <i class="fa-solid fa-ear-listen text-cinnabar-500"></i>
+              <span>慢速</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mode Switcher Tabs: [1. 生詞示意圖片] vs [2. 生詞教學影片] -->
+        <div class="px-4 sm:px-5 pt-3 bg-paper-50 border-b border-paper-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex gap-2" role="tablist">
+            <button onclick="switchMediaTab('image')" id="tab-media-image" class="px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-t-2 border-x transition-all flex items-center gap-2 cursor-pointer">
+              <i class="fa-regular fa-image"></i>
+              <span>1. 生詞示意圖片</span>
+            </button>
+            <button onclick="switchMediaTab('video')" id="tab-media-video" class="px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-t-2 border-x transition-all flex items-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-film"></i>
+              <span>2. 生詞教學影片 (可下載)</span>
+            </button>
+          </div>
+
+          <span id="media-engine-status" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-paper-200 text-slateink-600 mb-1.5">
+            AI 繪圖＋動態影片就緒
+          </span>
+        </div>
+
+        <!-- STAGE DISPLAY AREA -->
+        <div class="relative bg-slateink-900 flex flex-col">
+
+          <!-- Loading Overlay -->
+          <div id="media-loading-overlay" class="hidden absolute inset-0 z-20 bg-slateink-900/90 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white">
+            <div class="w-12 h-12 rounded-full border-4 border-white/20 border-t-cinnabar-500 animate-spin mb-3"></div>
+            <p id="loading-title" class="text-sm sm:text-base font-bold font-serifTC">正在為生詞繪製高清情境示意圖與 4 幕教學影片...</p>
+            <p class="text-xs text-slateink-400 mt-1">同步生成生詞卡片資訊、分級釋義與情境例句</p>
+          </div>
+
+          <!-- TAB 1: VOCABULARY ILLUSTRATION IMAGE STAGE -->
+          <div id="panel-image-stage" class="flex flex-col">
+            <!-- Image Container (16:9) -->
+            <div class="relative w-full aspect-[16/9] bg-paper-100 overflow-hidden flex items-center justify-center">
+              <!-- AI Generated Image (Shown if available) -->
+              <img id="vocab-ai-image" alt="生詞示意圖片" class="hidden w-full h-full object-cover" />
+              <!-- High-Detail Canvas Studio Illustrator (Fallback / Primary Render) -->
+              <canvas id="vocab-image-canvas" width="1280" height="720" class="w-full h-full object-contain"></canvas>
+
+              <!-- Toggleable Flashcard Overlay on Image -->
+              <div id="image-card-overlay" class="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-sm bg-white/95 backdrop-blur-md rounded-2xl p-3.5 shadow-lg border border-paper-300 transition-all">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span id="overlay-word" class="text-2xl font-bold font-serifTC text-slateink-900">傘</span>
+                  <span id="overlay-pos" class="text-[11px] font-bold px-2 py-0.5 rounded bg-cinnabar-100 text-cinnabar-600">名詞</span>
+                </div>
+                <div id="overlay-phon" class="text-xs font-bold text-jade-600 mb-1">sǎn ｜ ㄙㄢˇ</div>
+                <div id="overlay-meaning" class="text-xs text-slateink-800 font-medium leading-snug">下雨或太陽很大時，用來遮雨、遮陽的工具。</div>
+              </div>
+            </div>
+
+            <!-- Image Toolbar & Download Controls -->
+            <div class="bg-paper-50 p-3.5 sm:p-4 border-t border-paper-200 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-paper-300 text-xs font-bold text-slateink-800 cursor-pointer select-none">
+                  <input type="checkbox" id="toggle-overlay-checkbox" checked onchange="toggleImageOverlay()" class="accent-cinnabar-500">
+                  <span>顯示生詞字卡浮水印</span>
+                </label>
+                <button onclick="regenerateAIImageOnly()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-paper-100 border border-paper-300 text-xs font-bold text-slateink-800 flex items-center gap-1.5 transition-all cursor-pointer">
+                  <i class="fa-solid fa-arrows-rotate text-jade-600"></i>
+                  <span>重新繪製 AI 圖片</span>
+                </button>
+              </div>
+
+              <button onclick="downloadVocabPNG()" class="px-4 py-2 rounded-xl bg-cinnabar-500 hover:bg-cinnabar-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer">
+                <i class="fa-solid fa-download"></i>
+                <span>下載生詞示意圖片 (PNG)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 2: VOCABULARY TEACHING VIDEO PLAYER & RECORDER STAGE -->
+          <div id="panel-video-stage" class="hidden flex flex-col">
+            <!-- Video Canvas (16:9 HD 1280x720) -->
+            <div class="relative w-full aspect-[16/9] bg-slateink-900 overflow-hidden flex items-center justify-center">
+              <canvas id="vocab-video-canvas" width="1280" height="720" class="w-full h-full object-contain"></canvas>
+
+              <!-- Recording Badge Indicator -->
+              <div id="recording-indicator" class="hidden absolute top-4 right-4 bg-cinnabar-600 text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 shadow-lg animate-pulse">
+                <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+                <span id="recording-progress-text">正在錄製高清教學影片... 0%</span>
+              </div>
+            </div>
+
+            <!-- Video Player Controls & Export Bar -->
+            <div class="bg-slateink-900 text-white p-3.5 sm:p-4 border-t border-white/10 space-y-3">
+              <!-- Timeline Scrubber -->
+              <div class="flex items-center gap-3">
+                <span id="video-time-current" class="text-[11px] font-mono text-slateink-400 w-9 text-right">00:00</span>
+                <input
+                  type="range"
+                  id="video-timeline-slider"
+                  min="0"
+                  max="1000"
+                  value="0"
+                  oninput="scrubVideo(this.value)"
+                  class="video-scrubber flex-1"
+                />
+                <span id="video-time-total" class="text-[11px] font-mono text-slateink-400 w-9">00:12</span>
+              </div>
+
+              <!-- Scene Chapter Quick Jump Buttons -->
+              <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+                <button onclick="jumpVideoScene(0)" id="scene-btn-0" class="py-1.5 px-2 rounded-lg bg-white/15 text-white font-bold truncate transition-all cursor-pointer">
+                  1. 生詞與讀音
+                </button>
+                <button onclick="jumpVideoScene(1)" id="scene-btn-1" class="py-1.5 px-2 rounded-lg bg-white/5 text-slateink-400 hover:text-white font-semibold truncate transition-all cursor-pointer">
+                  2. 情境畫面演示
+                </button>
+                <button onclick="jumpVideoScene(2)" id="scene-btn-2" class="py-1.5 px-2 rounded-lg bg-white/5 text-slateink-400 hover:text-white font-semibold truncate transition-all cursor-pointer">
+                  3. 詞義與記憶法
+                </button>
+                <button onclick="jumpVideoScene(3)" id="scene-btn-3" class="py-1.5 px-2 rounded-lg bg-white/5 text-slateink-400 hover:text-white font-semibold truncate transition-all cursor-pointer">
+                  4. 實境例句跟讀
+                </button>
+              </div>
+
+              <!-- Transport Controls & Video File Export -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-2">
+                  <button onclick="toggleVideoPlay()" id="btn-video-play" class="px-3.5 py-2 rounded-xl bg-white text-slateink-900 hover:bg-paper-100 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer">
+                    <i id="icon-video-play" class="fa-solid fa-pause"></i>
+                    <span id="label-video-play">暫停</span>
+                  </button>
+                  <button onclick="restartVideo()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs transition-all cursor-pointer" title="重播影片">
+                    <i class="fa-solid fa-rotate-left"></i>
+                  </button>
+                  <button onclick="toggleVideoVoiceover()" id="btn-video-voice" class="px-2.5 py-2 rounded-xl bg-jade-600 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer" title="開啟/關閉隨片語音朗讀">
+                    <i id="icon-video-voice" class="fa-solid fa-volume-high"></i>
+                    <span class="hidden sm:inline">隨片朗讀</span>
+                  </button>
+                  <select id="video-speed-select" onchange="setVideoSpeed(this.value)" class="px-2 py-2 rounded-xl bg-white/10 text-white text-xs font-bold border border-white/15 focus:outline-none cursor-pointer">
+                    <option value="0.75" class="text-slateink-900">0.75x 慢速</option>
+                    <option value="1" selected class="text-slateink-900">1.0x 標準</option>
+                    <option value="1.25" class="text-slateink-900">1.25x 快速</option>
+                  </select>
+                </div>
+
+                <!-- Real Downloadable Video Export Button -->
+                <button onclick="exportVideoFile()" id="btn-export-video" class="px-4 py-2 rounded-xl bg-cinnabar-500 hover:bg-cinnabar-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer">
+                  <i class="fa-solid fa-file-video"></i>
+                  <span>匯出教學影片 (.webm)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Session Vocabulary History Strip -->
+      <section class="bg-white rounded-2xl border border-paper-300 p-4 shadow-xs">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-bold text-slateink-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-clock-rotate-left text-jade-600"></i>
+            <span>本堂課已生成生詞庫（點擊快速切換）</span>
+          </span>
+          <span class="text-[11px] text-slateink-400">支援任意新詞輸入</span>
+        </div>
+        <div id="vocab-history-pills" class="flex flex-wrap gap-2">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT COLUMN: TCSOL ALL-LEVEL VOCABULARY PEDAGOGY PANEL (5 COLS) -->
+    <div class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- 1. Proficiency Level Switcher (Adapts Definition, Examples & Collocations) -->
+      <section class="bg-white rounded-2xl border border-paper-300 p-5 shadow-xs">
+        <h3 class="text-sm font-bold font-serifTC text-slateink-900 flex items-center gap-2 mb-3">
+          <i class="fa-solid fa-graduation-cap text-cinnabar-500"></i>
+          <span>學生程度適配（即時調整詞義深度與例句）</span>
+        </h3>
+        <div class="grid grid-cols-2 gap-2" id="level-buttons-grid">
+          <button onclick="setLevel('novice')" data-level="novice" class="level-btn text-left p-2.5 rounded-xl border transition-all cursor-pointer">
+            <div class="text-xs font-bold">入門 Novice (A1)</div>
+            <div class="text-[10px] opacity-80">直觀詞義＋基礎短句</div>
+          </button>
+          <button onclick="setLevel('elementary')" data-level="elementary" class="level-btn text-left p-2.5 rounded-xl border transition-all cursor-pointer">
+            <div class="text-xs font-bold">初級 Elementary (A2)</div>
+            <div class="text-[10px] opacity-80">生活情境＋常用搭配</div>
+          </button>
+          <button onclick="setLevel('intermediate')" data-level="intermediate" class="level-btn text-left p-2.5 rounded-xl border transition-all cursor-pointer">
+            <div class="text-xs font-bold">中級 Intermediate (B1-B2)</div>
+            <div class="text-[10px] opacity-80">引申義＋近反義詞辨析</div>
+          </button>
+          <button onclick="setLevel('advanced')" data-level="advanced" class="level-btn text-left p-2.5 rounded-xl border transition-all cursor-pointer">
+            <div class="text-xs font-bold">高級 Advanced (C1-C2)</div>
+            <div class="text-[10px] opacity-80">文化內涵＋語體色彩</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Lexical Meaning, Mnemonic & Examples Card -->
+      <section class="bg-white rounded-2xl border border-paper-300 p-5 shadow-xs space-y-4">
+        <div class="flex items-center justify-between border-b border-paper-200 pb-3">
+          <h3 class="text-base font-bold font-serifTC text-slateink-900 flex items-center gap-2">
+            <i class="fa-solid fa-spell-check text-jade-600"></i>
+            <span>生詞教學解析卡</span>
+          </h3>
+          <span id="current-level-tag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-jade-100 text-jade-600">
+            初級 Elementary
+          </span>
+        </div>
+
+        <!-- Graded Definition -->
+        <div class="bg-paper-50 rounded-xl p-3.5 border border-paper-200">
+          <div class="text-xs font-bold text-cinnabar-600 mb-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-book"></i>
+            <span>適性詞義解釋</span>
+          </div>
+          <p id="vocab-definition-text" class="text-sm text-slateink-900 font-medium leading-relaxed"></p>
+        </div>
+
+        <!-- Lexical Mnemonic / Etymology / Radical Cues -->
+        <div class="bg-amber-100/60 rounded-xl p-3.5 border border-amber-500/20">
+          <div class="text-xs font-bold text-amber-500 mb-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-lightbulb"></i>
+            <span>字形記憶理據與意象聯想</span>
+          </div>
+          <p id="vocab-mnemonic-text" class="text-xs sm:text-sm text-slateink-800 leading-relaxed"></p>
+        </div>
+
+        <!-- Collocations & Synonyms/Antonyms Network -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-paper-50 rounded-xl p-3 border border-paper-200">
+            <div class="text-[11px] font-bold text-jade-600 mb-1.5">常見搭配詞 (Collocations)</div>
+            <div id="vocab-collocations" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="bg-paper-50 rounded-xl p-3 border border-paper-200">
+            <div class="text-[11px] font-bold text-slateink-600 mb-1.5">近義詞 / 反義詞</div>
+            <div id="vocab-synonyms" class="text-xs text-slateink-800 space-y-1"></div>
+          </div>
+        </div>
+
+        <!-- Level-Graded Contextual Examples -->
+        <div>
+          <div class="text-xs font-bold text-slateink-800 mb-2 flex items-center gap-1.5">
+            <i class="fa-solid fa-quote-left text-cinnabar-500"></i>
+            <span>情境例句（點擊喇叭可聆聽示範朗讀）</span>
+          </div>
+          <div id="vocab-examples-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- 3. Vocabulary CCQ (Concept Checking Question) -->
+      <section class="bg-white rounded-2xl border border-paper-300 p-5 shadow-xs">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-sm font-bold font-serifTC text-slateink-900 flex items-center gap-2">
+            <i class="fa-solid fa-circle-question text-cinnabar-500"></i>
+            <span>課堂生詞理解檢核 (CCQ)</span>
+          </h3>
+          <span class="text-[11px] text-slateink-400">確認學生是否真正理解詞義</span>
+        </div>
+        <p id="ccq-question-text" class="text-xs sm:text-sm font-bold text-slateink-900 bg-paper-50 p-3 rounded-xl border border-paper-200 mb-2.5"></p>
+        <div id="ccq-options-list" class="space-y-2"></div>
+        <div id="ccq-feedback-box" class="hidden mt-2.5 p-3 rounded-xl text-xs font-medium border"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slateink-900 text-white px-4 py-3 rounded-xl shadow-xl border border-white/15 flex items-center gap-2.5 text-xs font-medium">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-jade-500 text-base"></i>
+    <span id="toast-message">操作完成</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL APPLICATION STATE
+    // =========================================================================
+    const state = {
+      script: 'trad',         // 'trad' | 'simp'
+      phonetic: 'both',       // 'both' | 'pinyin' | 'zhuyin' | 'none'
+      level: 'elementary',    // 'novice' | 'elementary' | 'intermediate' | 'advanced'
+      mediaTab: 'image',      // 'image' | 'video'
+      showImageOverlay: true,
+      currentVocab: null,
+      aiImageObj: null,       // HTMLImageElement when AI image is loaded
+      aiImageDataUrl: null,
+      history: [],
+
+      // Video Player & MediaRecorder State
+      videoPlaying: true,
+      videoProgress: 0,       // 0.0 to 1.0
+      videoDurationSec: 12,   // 12-second 4-scene teaching video
+      videoSpeed: 1.0,
+      videoVoiceEnabled: true,
+      lastSpokenScene: -1,
+      lastFrameTimestamp: null,
+      animFrameId: null,
+      isRecording: false
+    };
+
+    // =========================================================================
+    // 2. CURATED VOCABULARY BANK (STRICTLY VOCABULARY WORDS — ZERO GRAMMAR)
+    // =========================================================================
+    const VOCAB_BANK = {
+      '傘': {
+        trad: '傘',
+        simp: '伞',
+        pinyin: 'sǎn',
+        zhuyin: 'ㄙㄢˇ',
+        posTrad: '名詞 (N.)',
+        posSimp: '名词 (N.)',
+        en: 'umbrella; parasol',
+        visualTheme: 'umbrella',
+        mnemonicTrad: '象形字：「人」字形的傘頂蓋，下面有傘骨支架與中間的傘柄，就像一把撐開的雨傘！量詞用「把」（一把傘）。',
+        mnemonicSimp: '象形字：「人」字形的伞顶盖，下面有伞骨支架与中间的伞柄，就像一把撑开的雨伞！量词用「把」（一把伞）。',
+        collocationsTrad: ['一把傘', '雨傘', '陽傘', '撐傘', '收傘', '忘記帶傘'],
+        collocationsSimp: ['一把伞', '雨伞', '阳伞', '撑伞', '收伞', '忘记带伞'],
+        synonymsTrad: '近義：雨具 ｜ 相關：雨衣、遮陽帽',
+        synonymsSimp: '近义：雨具 ｜ 相关：雨衣、遮阳帽',
+        levels: {
+          novice: {
+            defTrad: '下雨或出大太陽時，拿在手上遮雨、擋太陽的東西。',
+            defSimp: '下雨或出大太阳时，拿在手上遮雨、挡太阳的东西。',
+            example: { trad: '外面下雨了，快拿一把傘！', simp: '外面下雨了，快拿一把伞！', pinyin: 'Wàimiàn xiàyǔ le, kuài ná yì bǎ sǎn!', zhuyin: 'ㄨㄞˋ ㄇㄧㄢˋ ㄒㄧㄚˋ ㄩˇ ㄌㄜ˙，ㄎㄨㄞˋ ㄋㄚˊ ㄧˋ ㄅㄚˇ ㄙㄢˇ！', en: 'It is raining outside, hurry and grab an umbrella!' }
+          },
+          elementary: {
+            defTrad: '用來遮蔽雨水或強烈陽光的日常用品，搭配量詞「把」。',
+            defSimp: '用来遮蔽雨水或强烈阳光的日常用品，搭配量词「把」。',
+            example: { trad: '今天天氣預報說會下雨，出門別忘了帶雨傘。', simp: '今天天气预报说会下雨，出门别忘了带雨伞。', pinyin: 'Jīntiān tiānqì yùbào shuō huì xiàyǔ, chūmén bié wàng le dài yǔsǎn.', zhuyin: 'ㄐㄧㄣ ㄊㄧㄢ ㄊㄧㄢ ㄑㄧˋ ㄩˋ ㄅㄠˋ ㄕㄨㄛ ㄏㄨㄟˋ ㄒㄧㄚˋ ㄩˇ，ㄔㄨ ㄇㄣˊ ㄅㄧㄝˊ ㄨㄤˋ ㄌㄜ˙ ㄉㄞˋ ㄩˇ ㄙㄢˇ。', en: 'Today’s forecast says it will rain; don’t forget to bring an umbrella.' }
+          },
+          intermediate: {
+            defTrad: '除了日常防雨遮陽的「雨傘、摺疊傘」，也常引申為提供保護的力量（如「保護傘」）。',
+            defSimp: '除了日常防雨遮阳的「雨伞、折叠伞」，也常引申为提供保护的力量（如「保护伞」）。',
+            example: { trad: '這把摺疊傘既輕巧又防風，放在背包裡非常方便。', simp: '这把折叠伞既轻巧又防风，放在背包里非常方便。', pinyin: 'Zhè bǎ zhédiésǎn jì qīngqiǎo yòu fángfēng, fàng zài bēibāo lǐ fēicháng fāngbiàn.', zhuyin: 'ㄓㄜˋ ㄅㄚˇ ㄓㄜˊ ㄉㄧㄝˊ ㄙㄢˇ ㄐㄧˋ ㄑㄧㄥ ㄑㄧㄠˇ ㄧㄡˋ ㄈㄤˊ ㄈㄥ，ㄈㄤˋ ㄗㄞˋ ㄅㄟ ㄅㄠ ㄌㄧˇ ㄈㄟ ㄔㄤˊ ㄈㄤ ㄅㄧㄢˋ。', en: 'This folding umbrella is lightweight and windproof, very convenient to keep in a backpack.' }
+          },
+          advanced: {
+            defTrad: '在華人文化中，送禮時通常忌諱送「傘」（因與「散」諧音）；在社會議題中亦比喻庇護勢力（如「保護傘」）。',
+            defSimp: '在华人文化中，送礼时通常忌讳送「伞」（因与「散」谐音）；在社会议题中亦比喻庇护势力（如「保护伞」）。',
+            example: { trad: '傳統習俗中，親友之間很少贈送雨傘，以免觸及「分離散去」的諧音忌諱。', simp: '传统习俗中，亲友之间很少赠送雨伞，以免触及「分离散去」的谐音忌讳。', pinyin: 'Chuántǒng xísú zhōng, qīnyǒu zhījiān hěn shǎo zèngsòng yǔsǎn, yǐmiǎn chùjí "fēnlí sànqù" de xiéyīn jìhuì.', zhuyin: 'ㄔㄨㄢˊ ㄊㄨㄥˇ ㄒㄧˊ ㄙㄨˊ ㄓㄨㄥ，ㄑㄧㄣ ㄧㄡˇ ㄓ ㄐㄧㄢ ㄏㄣˇ ㄕㄠˇ ㄗㄥˋ ㄙㄨㄥˋ ㄩˇ ㄙㄢˇ。', en: 'In traditional customs, friends rarely gift umbrellas to avoid the homophone taboo of "parting" (sàn).' }
+          }
+        },
+        scenes: [
+          { labelTrad: '第 1 幕：生詞與標準發音', labelSimp: '第 1 幕：生词与标准发音', captionTrad: '傘 (sǎn) — 一把傘', captionSimp: '伞 (sǎn) — 一把伞' },
+          { labelTrad: '第 2 幕：情境畫面演示', labelSimp: '第 2 幕：情境画面演示', captionTrad: '下雨了，撐開傘遮擋雨水', captionSimp: '下雨了，撑开伞遮挡雨水' },
+          { labelTrad: '第 3 幕：象形字源記憶', labelSimp: '第 3 幕：象形字源记忆', captionTrad: '傘頂＋傘骨＋傘柄＝象形「傘」字', captionSimp: '伞顶＋伞骨＋伞柄＝象形「伞」字' },
+          { labelTrad: '第 4 幕：實境例句跟讀', labelSimp: '第 4 幕：实境例句跟读', captionTrad: '外面下雨了，快拿一把傘！', captionSimp: '外面下雨了，快拿一把伞！' }
+        ],
+        ccq: {
+          qTrad: '老師提問：下列哪一個情境最適合用「傘」這個生詞？',
+          qSimp: '老师提问：下列哪一个情境最适合用「伞」这个生词？',
+          options: [
+            { textTrad: 'A. 天空突然下起大雨，你從包包裡拿出來撐在頭頂上', textSimp: 'A. 天空突然下起大雨，你从包包里拿出来撑在头顶上', correct: true },
+            { textTrad: 'B. 肚子很餓的時候，拿來盛熱湯喝的碗', textSimp: 'B. 肚子很饿的时候，拿来盛热汤喝的碗', correct: false }
+          ],
+          explainTrad: '答對了！「傘」是用來遮雨或遮陽的工具，量詞是「一把傘」。',
+          explainSimp: '答对了！「伞」是用来遮雨或遮阳的工具，量词是「一把伞」。'
+        }
+      },
+
+      '游泳': {
+        trad: '游泳',
+        simp: '游泳',
+        pinyin: 'yóu yǒng',
+        zhuyin: 'ㄧㄡˊ ㄩㄥˇ',
+        posTrad: '動詞 (V.)',
+        posSimp: '动词 (V.)',
+        en: 'to swim; swimming',
+        visualTheme: 'swim',
+        mnemonicTrad: '兩個字都有「氵（三點水）」部首！表示這項運動一定要在水裡（游泳池、大海）進行。注意它是離合詞：「游了一個小時的泳」。',
+        mnemonicSimp: '两个字都有「氵（三点水）」部首！表示这项运动一定要在水里（游泳池、大海）进行。注意它是离合词：「游了一个小时的泳」。',
+        collocationsTrad: ['去游泳', '游泳池', '學游泳', '自由式', '游了一個小時的泳'],
+        collocationsSimp: ['去游泳', '游泳池', '学游泳', '自由泳', '游了一个小时的泳'],
+        synonymsTrad: '近義：戲水、泅水（書面）',
+        synonymsSimp: '近义：戏水、泅水（书面）',
+        levels: {
+          novice: {
+            defTrad: '人在水裡用手和腳划水前進的運動。',
+            defSimp: '人在水里用手和脚划水前进的运动。',
+            example: { trad: '夏天很熱，我喜歡去游泳。', simp: '夏天很热，我喜欢去游泳。', pinyin: 'Xiàtiān hěn rè, wǒ xǐhuān qù yóuyǒng.', zhuyin: 'ㄒㄧㄚˋ ㄊㄧㄢ ㄏㄣˇ ㄖㄜˋ，ㄨㄛˇ ㄒㄧˇ ㄏㄨㄢ ㄑㄩˋ ㄧㄡˊ ㄩㄥˇ。', en: 'Summer is hot; I like to go swimming.' }
+          },
+          elementary: {
+            defTrad: '在游泳池、河裡或海裡靠肢體划動浮行的一項全身運動。',
+            defSimp: '在游泳池、河里或海里靠肢体划动浮行的一项全身运动。',
+            example: { trad: '他每個週末都會去運動中心游泳，身體很健康。', simp: '他每个周末都会去运动中心游泳，身体很健康。', pinyin: 'Tā měi gè zhōumò dōu huì qù yùndòng zhōngxīn yóuyǒng, shēntǐ hěn jiànkāng.', zhuyin: 'ㄊㄚ ㄇㄟˇ ㄍㄜˋ ㄓㄡ ㄇㄛˋ ㄉㄡ ㄏㄨㄟˋ ㄑㄩˋ ㄩㄣˋ ㄉㄨㄥˋ ㄓㄨㄥ ㄒㄧㄣ ㄧㄡˊ ㄩㄥˇ。', en: 'He goes swimming at the sports center every weekend and is very healthy.' }
+          },
+          intermediate: {
+            defTrad: '常見的「離合詞」（游＋泳）：表示時間長度時要拆開說「游了半小時泳」，不能說「游泳了半小時」。',
+            defSimp: '常见的「离合词」（游＋泳）：表示时间长度时要拆开说「游了半小时泳」，不能说「游泳了半小时」。',
+            example: { trad: '醫生建議她多游泳來改善背痛，所以她昨天游了四十分鐘的泳。', simp: '医生建议她多游泳来改善背痛，所以她昨天游了四十分钟的泳。', pinyin: 'Yīshēng jiànyì tā duō yóuyǒng lái gǎishàn bèitòng, suǒyǐ tā zuótiān yóu le sìshí fēnzhōng de yǒng.', zhuyin: 'ㄧ ㄕㄥ ㄐㄧㄢˋ ㄧˋ ㄊㄚ ㄉㄨㄛ ㄧㄡˊ ㄩㄥˇ ㄌㄞˊ ㄍㄞˇ ㄕㄢˋ ㄅㄟˋ ㄊㄨㄥˋ。', en: 'The doctor advised her to swim more for back pain, so she swam for 40 minutes yesterday.' }
+          },
+          advanced: {
+            defTrad: '既指水上體育競技（如自由式、蛙式、蝶式），在商業語境中也引申為暢遊市場或游刃有餘。',
+            defSimp: '既指水上体育竞技（如自由泳、蛙泳、蝶泳），在商业语境中也引申为畅游市场或游刃有余。',
+            example: { trad: '定期進行長距離游泳不僅能鍛鍊心肺耐力，還能有效紓解高壓工作帶來的焦慮。', simp: '定期进行长距离游泳不仅能锻炼心肺耐力，还能有效纾解高压工作带来的焦虑。', pinyin: 'Dìngqī jìnxíng chángjùlí yóuyǒng bùjǐn néng duànliàn xīnfèi nàilì, hái néng yǒuxiào shūjiě jiāolǜ.', zhuyin: 'ㄉㄧㄥˋ ㄑㄧˊ ㄐㄧㄣˋ ㄒㄧㄥˊ ㄔㄤˊ ㄐㄩˋ ㄌㄧˊ ㄧㄡˊ ㄩㄥˇ。', en: 'Regular long-distance swimming builds cardiopulmonary endurance and relieves workplace anxiety.' }
+          }
+        },
+        scenes: [
+          { labelTrad: '第 1 幕：生詞與標準發音', labelSimp: '第 1 幕：生词与标准发音', captionTrad: '游泳 (yóuyǒng) — 動詞', captionSimp: '游泳 (yóuyǒng) — 动词' },
+          { labelTrad: '第 2 幕：水上動作演示', labelSimp: '第 2 幕：水上动作演示', captionTrad: '在碧藍泳池裡雙臂划水前進', captionSimp: '在碧蓝泳池里双臂划水前进' },
+          { labelTrad: '第 3 幕：雙三點水部首', labelSimp: '第 3 幕：双三点水部首', captionTrad: '「游」＋「泳」都有「氵」＝水裡運動', captionSimp: '「游」＋「泳」都有「氵」＝水里运动' },
+          { labelTrad: '第 4 幕：實境例句跟讀', labelSimp: '第 4 幕：实境例句跟读', captionTrad: '夏天很熱，我喜歡去游泳。', captionSimp: '夏天很热，我喜欢去游泳。' }
+        ],
+        ccq: {
+          qTrad: '老師提問：觀察「游泳」這兩個字的左邊部首，我們可以知道這項運動在哪裡進行？',
+          qSimp: '老师提问：观察「游泳」这两个字的左边部首，我们可以知道这项运动在哪里进行？',
+          options: [
+            { textTrad: 'A. 在水裡（因為兩個字都有「氵」三點水部首）', textSimp: 'A. 在水里（因为两个字都有「氵」三点水部首）', correct: true },
+            { textTrad: 'B. 在高山的樹林裡', textSimp: 'B. 在高山的树林里', correct: false }
+          ],
+          explainTrad: '太棒了！「氵」代表水，「游泳」就是在水裡游動的運動。',
+          explainSimp: '太棒了！「氵」代表水，「游泳」就是在水里游动的运动。'
+        }
+      },
+
+      '害羞': {
+        trad: '害羞',
+        simp: '害羞',
+        pinyin: 'hài xiū',
+        zhuyin: 'ㄏㄞˋ ㄒㄧㄡ',
+        posTrad: '形容詞 (Adj.)',
+        posSimp: '形容词 (Adj.)',
+        en: 'shy; bashful; timid',
+        visualTheme: 'shy',
+        mnemonicTrad: '畫面聯想：被人稱讚或跟陌生人說話時，臉頰突然泛起兩朵紅暈、低頭微笑不敢直視對方的樣子，就是「害羞」！',
+        mnemonicSimp: '画面联想：被人称赞或跟陌生人说话时，脸颊突然泛起两朵红晕、低头微笑不敢直视对方的样子，就是「害羞」！',
+        collocationsTrad: ['有點害羞', '害羞地笑', '容易害羞', '別害羞', '害羞臉紅'],
+        collocationsSimp: ['有点害羞', '害羞地笑', '容易害羞', '别害羞', '害羞脸红'],
+        synonymsTrad: '近義：腼腆、不好意思 ｜ 反義：大方、外向',
+        synonymsSimp: '近义：腼腆、不好意思 ｜ 反义：大方、外向',
+        levels: {
+          novice: {
+            defTrad: '看到不認識的人或被稱讚時，覺得不好意思、臉紅的樣子。',
+            defSimp: '看到不认识的人或被称赞时，觉得不好意思、脸红的样子。',
+            example: { trad: '小妹妹很害羞，躲在媽媽後面。', simp: '小妹妹很害羞，躲在妈妈后面。', pinyin: 'Xiǎo mèimei hěn hàixiū, duǒ zài māma hòumiàn.', zhuyin: 'ㄒㄧㄠˇ ㄇㄟˋ ㄇㄟ˙ ㄏㄣˇ ㄏㄞˋ ㄒㄧㄡ，ㄉㄨㄛˇ ㄗㄞˋ ㄇㄚ ㄇㄚ˙ ㄏㄡˋ ㄇㄧㄢˋ。', en: 'The little girl is very shy and hides behind her mom.' }
+          },
+          elementary: {
+            defTrad: '因膽怯、怕生或受到讚美而感到不自然、臉紅怕難為情。',
+            defSimp: '因胆怯、怕生或受到赞美而感到不自然、脸红怕难为情。',
+            example: { trad: '大家都在看他表演，他突然害羞得說不出話來。', simp: '大家都在看他表演，他突然害羞得说不出话来。', pinyin: 'Dàjiā dōu zài kàn tā biǎoyǎn, tā tūrán hàixiū de shuō bù chū huà lái.', zhuyin: 'ㄉㄚˋ ㄐㄧㄚ ㄉㄡ ㄗㄞˋ ㄎㄢˋ ㄊㄚ ㄅㄧㄠˇ ㄧㄢˇ，ㄊㄚ ㄊㄨˊ ㄖㄢˊ ㄏㄞˋ ㄒㄧㄡ ㄉㄜ˙。', en: 'Everyone was watching him perform, and he suddenly became too shy to speak.' }
+          },
+          intermediate: {
+            defTrad: '形容個性內向腼腆，或特定情境下的羞澀反應。常與「腼腆」（偏重性格文靜）搭配比較。',
+            defSimp: '形容个性内向腼腆，或特定情境下的羞涩反应。常与「腼腆」（偏重性格文静）搭配比较。',
+            example: { trad: '學外語時千萬別害羞，多開口練習才會進步得快！', simp: '学外语时千万别害羞，多开口练习才会进步得快！', pinyin: 'Xué wàiyǔ shí qiānwàn bié hàixiū, duō kāikǒu liànxí cái huì jìnbù de kuài!', zhuyin: 'ㄒㄩㄝˊ ㄨㄞˋ ㄩˇ ㄕˊ ㄑㄧㄢ ㄨㄢˋ ㄅㄧㄝˊ ㄏㄞˋ ㄒㄧㄡ！', en: 'Never be shy when learning a foreign language; speaking up more leads to faster progress!' }
+          },
+          advanced: {
+            defTrad: '描寫人際互動中細膩的羞怯神態（含蓄、羞澀），在文學描寫中常透過「雙頰緋紅、低垂眼簾」等神態烘托。',
+            defSimp: '描写人际互动中细腻的羞怯神态（含蓄、羞涩），在文学描写中常通过「双颊绯红、低垂眼帘」等神态烘托。',
+            example: { trad: '面對眾人熱烈的掌聲，這位年輕畫家露出了既謙遜又略帶害羞的笑容。', simp: '面对众人热烈的掌声，这位年轻画家露出了既谦逊又略带害羞的笑容。', pinyin: 'Miànduì zhòngrén rèliè de zhǎngshēng, zhè wèi niánqīng huàjiā lùchū le jì qiānxùn yòu lüèdài hàixiū de xiàoróng.', zhuyin: 'ㄇㄧㄢˋ ㄉㄨㄟˋ ㄓㄨㄥˋ ㄖㄣˊ ㄖㄜˋ ㄌㄧㄝˋ ㄉㄜ˙ ㄓㄤˇ ㄕㄥ。', en: 'Facing warm applause, the young painter gave a humble and slightly shy smile.' }
+          }
+        },
+        scenes: [
+          { labelTrad: '第 1 幕：生詞與標準發音', labelSimp: '第 1 幕：生词与标准发音', captionTrad: '害羞 (hàixiū) — 形容詞', captionSimp: '害羞 (hàixiū) — 形容词' },
+          { labelTrad: '第 2 幕：臉紅神態演示', labelSimp: '第 2 幕：脸红神态演示', captionTrad: '被稱讚時臉頰泛紅、低頭微笑', captionSimp: '被称赞时脸颊泛红、低头微笑' },
+          { labelTrad: '第 3 幕：反義詞對比記憶', labelSimp: '第 3 幕：反义词对比记忆', captionTrad: '害羞（臉紅怕生） ↔ 大方（自信開朗）', captionSimp: '害羞（脸红怕生） ↔ 大方（自信开朗）' },
+          { labelTrad: '第 4 幕：實境例句跟讀', labelSimp: '第 4 幕：实境例句跟读', captionTrad: '學華語別害羞，勇敢開口說！', captionSimp: '学汉语别害羞，勇敢开口说！' }
+        ],
+        ccq: {
+          qTrad: '老師提問：一個人「害羞」的時候，通常會有什麼表現？',
+          qSimp: '老师提问：一个人「害羞」的时候，通常会有什么表现？',
+          options: [
+            { textTrad: 'A. 臉紅、不好意思直視別人、說話聲音變小', textSimp: 'A. 脸红、不好意思直视别人、说话声音变小', correct: true },
+            { textTrad: 'B. 非常生氣地大喊大叫', textSimp: 'B. 非常生气地大喊大叫', correct: false }
+          ],
+          explainTrad: '正確！「害羞」是因為怕生或不好意思而臉紅、靦腆的樣子。',
+          explainSimp: '正确！「害羞」是因为怕生或不好意思而脸红、腼腆的样子。'
+        }
+      },
+
+      '畫蛇添足': {
+        trad: '畫蛇添足',
+        simp: '画蛇添足',
+        pinyin: 'huà shé tiān zú',
+        zhuyin: 'ㄏㄨㄚˋ ㄕㄜˊ ㄊㄧㄢ ㄗㄨˊ',
+        posTrad: '四字成語',
+        posSimp: '四字成语',
+        en: 'to gild the lily; to ruin something by adding superfluous details',
+        visualTheme: 'snake',
+        mnemonicTrad: '字面故事：古代楚國有個人比賽畫蛇，明明第一個畫完了，卻多此一舉幫蛇畫上四隻腳（足），結果蛇不像蛇，反而輸掉了比賽！',
+        mnemonicSimp: '字面故事：古代楚国有个人比赛画蛇，明明第一个画完了，却多此一举帮蛇画上四只脚（足），结果蛇不像蛇，反而输掉了比赛！',
+        collocationsTrad: ['簡直是畫蛇添足', '不必畫蛇添足', '純屬畫蛇添足'],
+        collocationsSimp: ['简直是画蛇添足', '不必画蛇添足', '纯属画蛇添足'],
+        synonymsTrad: '近義：多此一舉、弄巧成拙 ｜ 反義：畫龍點睛、恰到好處',
+        synonymsSimp: '近义：多此一举、弄巧成拙 ｜ 反义：画龙点睛、恰到好处',
+        levels: {
+          novice: {
+            defTrad: '蛇本來沒有腳，多畫了腳反而變奇怪。比喻「做了多餘的事，結果變不好」。',
+            defSimp: '蛇本来没有脚，多画了脚反而变奇怪。比喻「做了多余的事，结果变不好」。',
+            example: { trad: '這張畫已經很美了，不要再畫蛇添足了。', simp: '这张画已经很美了，不要再画蛇添足了。', pinyin: 'Zhè zhāng huà yǐjīng hěn měi le, búyào zài huàshétiānzú le.', zhuyin: 'ㄓㄜˋ ㄓㄤ ㄏㄨㄚˋ ㄧˇ ㄐㄧㄥ ㄏㄣˇ ㄇㄟˇ ㄌㄜ˙，ㄅㄨˊ ㄧㄠˋ ㄗㄞˋ ㄏㄨㄚˋ ㄕㄜˊ ㄊㄧㄢ ㄗㄨˊ ㄌㄜ˙。', en: 'This painting is already beautiful; don’t ruin it by adding extra things.' }
+          },
+          elementary: {
+            defTrad: '比喻做了多餘不必要的事，不但沒有好處，反而把事情弄糟。',
+            defSimp: '比喻做了多余不必要的事，不但没有好处，反而把事情弄糟。',
+            example: { trad: '報告寫得很清楚了，後面那些重複的解釋簡直是畫蛇添足。', simp: '报告写得很清楚了，后面那些重复的解释简直是画蛇添足。', pinyin: 'Bàogào xiě de hěn qīngchu le, hòumiàn nàxiē chóngfù de jiěshì jiǎnzhí shì huàshétiānzú.', zhuyin: 'ㄅㄠˋ ㄍㄠˋ ㄒㄧㄝˇ ㄉㄜ˙ ㄏㄣˇ ㄑㄧㄥ ㄔㄨˇ ㄌㄜ˙。', en: 'The report is already clear; those repetitive explanations at the end are totally superfluous.' }
+          },
+          intermediate: {
+            defTrad: '貶義成語。源自《戰國策·齊策二》，常與褒義成語「畫龍點睛」（關鍵一筆使整體更生動）形成鮮明對比。',
+            defSimp: '贬义成语。源自《战国策·齐策二》，常与褒义成语「画龙点睛」（关键一笔使整体更生动）形成鲜明对比。',
+            example: { trad: '這部電影的結局原本很有餘韻，導演卻硬加了一段旁白，實在有點畫蛇添足。', simp: '这部电影的结局原本很有余韵，导演却硬加了一段旁白，实在有点画蛇添足。', pinyin: 'Zhè bù diànyǐng de jiéjú yuánběn hěn yǒu yúyùn, dǎoyǎn què yìng jiā le yí duàn pángbái, shízài yǒudiǎn huàshétiānzú.', zhuyin: 'ㄓㄜˋ ㄅㄨˋ ㄉㄧㄢˋ ㄧㄥˇ ㄉㄜ˙ ㄐㄧㄝˊ ㄐㄩˊ ㄩㄢˊ ㄅㄣˇ ㄏㄣˇ ㄧㄡˇ ㄩˊ ㄩㄣˋ。', en: 'The movie’s ending was originally lingering and poetic, so the director’s added narration felt superfluous.' }
+          },
+          advanced: {
+            defTrad: '在設計美學、公文寫作與商業簡報中，常用以警示「過度修飾導致反效果」，強調簡潔精準的重要性。',
+            defSimp: '在设计美学、公文写作与商业简报中，常用以警示「过度修饰导致反效果」，强调简洁精准的重要性。',
+            example: { trad: '高明的設計講求留白與克制，任何無助於傳達核心理念的裝飾都是畫蛇添足。', simp: '高明的设计讲求留白与克制，任何无助于传达核心理念的装饰都是画蛇添足。', pinyin: 'Gāomíng de shèjì jiǎngqiú liúbái yǔ kèzhì, rènhé wúzhù yú chuándá héxīn lǐniàn de zhuāngshì dōu shì huàshétiānzú.', zhuyin: 'ㄍㄠ ㄇㄧㄥˊ ㄉㄜ˙ ㄕㄜˋ ㄐㄧˋ ㄐㄧㄤˇ ㄑㄧㄡˊ ㄌㄧㄡˊ ㄅㄞˊ ㄩˇ ㄎㄜˋ ㄓˋ。', en: 'Masterful design values negative space and restraint; any ornament that fails to serve the core idea is superfluous.' }
+          }
+        },
+        scenes: [
+          { labelTrad: '第 1 幕：成語與讀音', labelSimp: '第 1 幕：成语与读音', captionTrad: '畫蛇添足 (huà shé tiān zú)', captionSimp: '画蛇添足 (huà shé tiān zú)' },
+          { labelTrad: '第 2 幕：先畫好一條蛇', labelSimp: '第 2 幕：先画好一条蛇', captionTrad: '本來已經完美畫好了一條蛇', captionSimp: '本来已经完美画好了一条蛇' },
+          { labelTrad: '第 3 幕：多餘畫上四隻腳', labelSimp: '第 3 幕：多余画上四只脚', captionTrad: '多此一舉添上四隻腳，反而不像蛇！', captionSimp: '多此一举添上四只脚，反而不像蛇！' },
+          { labelTrad: '第 4 幕：實境例句跟讀', labelSimp: '第 4 幕：实境例句跟读', captionTrad: '這張畫已經很美了，別畫蛇添足！', captionSimp: '这张画已经很美了，别画蛇添足！' }
+        ],
+        ccq: {
+          qTrad: '老師提問：如果你稱讚設計師「你最後加的那一筆真是畫蛇添足」，設計師會開心嗎？',
+          qSimp: '老师提问：如果你称赞设计师「你最后加的那一笔真是画蛇添足」，设计师会开心吗？',
+          options: [
+            { textTrad: 'A. 不會開心，因為「畫蛇添足」是批評多此一舉、弄糟了作品', textSimp: 'A. 不会开心，因为「画蛇添足」是批评多此一举、弄糟了作品', correct: true },
+            { textTrad: 'B. 會非常開心，因為這是讚美他畫得非常完美', textSimp: 'B. 会非常开心，因为这是赞美他画得非常完美', correct: false }
+          ],
+          explainTrad: '完全正確！稱讚關鍵一筆應該用「畫龍點睛」，「畫蛇添足」是批評多餘不當的修飾。',
+          explainSimp: '完全正确！称赞关键一笔应该用「画龙点睛」，「画蛇添足」是批评多余不当的修饰。'
+        }
+      }
+    };
+
+    // =========================================================================
+    // 3. PROCEDURAL VOCABULARY SYNTHESIZER (FOR ANY ARBITRARY VOCABULARY INPUT)
+    // =========================================================================
+    function createProceduralVocabData(rawWord) {
+      const word = rawWord.trim();
+      const chars = Array.from(word);
+
+      // Detect likely semantic theme for bespoke studio illustration
+      let visualTheme = 'card';
+      let posTrad = chars.length === 4 ? '四字成語' : '常用生詞';
+      let posSimp = chars.length === 4 ? '四字成语' : '常用生词';
+
+      if (/[雨傘雲雪風雷電]/.test(word)) visualTheme = 'umbrella';
+      else if (/[泳水海河湖洗泡淚湯茶咖啡飲喝]/.test(word)) visualTheme = 'drink_water';
+      else if (/[羞愛心怕怒喜悲笑哭羨慕感動]/.test(word)) visualTheme = 'emotion';
+      else if (/[蛇龍馬虎鳥魚貓狗花樹山]/.test(word)) visualTheme = 'nature';
+      else if (/[跑跳走搬打包買賣吃看聽寫讀]/.test(word)) visualTheme = 'action';
+
+      const data = {
+        trad: word,
+        simp: word,
+        pinyin: 'shēng cí',
+        zhuyin: 'ㄕㄥ ㄘˊ',
+        posTrad,
+        posSimp,
+        en: `Mandarin vocabulary: "${word}"`,
+        visualTheme,
+        mnemonicTrad: `構詞記憶法：觀察「${word}」的每個漢字部件（${chars.join(' ＋ ')}），透過字義組合與生活情境畫面建立長期記憶。`,
+        mnemonicSimp: `构词记忆法：观察「${word}」的每个汉字部件（${chars.join(' ＋ ')}），通过字义组合与生活情境画面建立长期记忆。`,
+        collocationsTrad: [`常用「${word}」`, `學習「${word}」`, `生動表達`],
+        collocationsSimp: [`常用「${word}」`, `学习「${word}」`, `生动表达`],
+        synonymsTrad: '建議搭配情境圖片與實境對話練習掌握語義邊界',
+        synonymsSimp: '建议搭配情境图片与实境对话练习掌握语义边界',
+        levels: {
+          novice: {
+            defTrad: `認識生詞「${word}」的基本意思與正確發音，能在簡單情境中聽懂。`,
+            defSimp: `认识生词「${word}」的基本意思与正确发音，能在简单情境中听懂。`,
+            example: { trad: `這是一個很有用的生詞：「${word}」。`, simp: `这是一个很有用的生词：「${word}」。`, pinyin: `Zhè shì yí gè hěn yǒuyòng de shēngcí: "${word}".`, zhuyin: 'ㄓㄜˋ ㄕˋ ㄧˊ ㄍㄜˋ ㄏㄣˇ ㄧㄡˇ ㄩㄥˋ ㄉㄜ˙ ㄕㄥ ㄘˊ。', en: `This is a very useful vocabulary word: "${word}".` }
+          },
+          elementary: {
+            defTrad: `在日常生活中正確使用「${word}」來描述人物、動作或狀態。`,
+            defSimp: `在日常生活中正确使用「${word}」来描述人物、动作或状态。`,
+            example: { trad: `今天的華語課我們學會了「${word}」這個生詞，大家都會用了。`, simp: `今天的汉语课我们学会了「${word}」这个生词，大家都会用了。`, pinyin: `Jīntiān de Huáyǔ kè wǒmen xuéhuì le "${word}" zhège shēngcí.`, zhuyin: 'ㄐㄧㄣ ㄊㄧㄢ ㄉㄜ˙ ㄏㄨㄚˊ ㄩˇ ㄎㄜˋ ㄨㄛˇ ㄇㄣ˙ ㄒㄩㄝˊ ㄏㄨㄟˋ ㄌㄜ˙。', en: `In today's Mandarin class we learned the word "${word}".` }
+          },
+          intermediate: {
+            defTrad: `理解「${word}」的字面義與引申義，並能與相關詞語自然搭配。`,
+            defSimp: `理解「${word}」的字面义与引申义，并能与相关词语自然搭配。`,
+            example: { trad: `只要多結合生活情境造句，就能自然地把「${word}」運用在對話裡。`, simp: `只要多结合生活情境造句，就能自然地把「${word}」运用在对话里。`, pinyin: `Zhǐyào duō jiéhé shēnghuó qíngjìng zàojù, jiù néng zìrán yùnyòng "${word}".`, zhuyin: 'ㄓˇ ㄧㄠˋ ㄉㄨㄛ ㄐㄧㄝˊ ㄏㄜˊ ㄕㄥ ㄏㄨㄛˊ ㄑㄧㄥˊ ㄐㄧㄥˋ ㄗㄠˋ ㄐㄩˋ。', en: `By practicing with real-life contexts, you can naturally use "${word}" in conversation.` }
+          },
+          advanced: {
+            defTrad: `精準掌握「${word}」的語體色彩（口語或書面）與情感態度，提升表達地道度。`,
+            defSimp: `精准掌握「${word}」的语体色彩（口语或书面）与情感态度，提升表达地道度。`,
+            example: { trad: `在深入討論主題時，恰如其分地使用「${word}」能讓表達更加生動傳神。`, simp: `在深入探讨主题时，恰如其分地使用「${word}」能让表达更加生动传神。`, pinyin: `Zài shēnrù tǎolùn zhǔtí shí, qiàrúqífèn de shǐyòng "${word}" néng ràng biǎodá gèngjiā shēngdòng.`, zhuyin: 'ㄗㄞˋ ㄕㄣ ㄖㄨˋ ㄊㄠˇ ㄌㄨㄣˋ ㄓㄨˇ ㄊㄧˊ ㄕˊ。', en: `Using "${word}" appropriately during in-depth discussions makes expression vivid.` }
+          }
+        },
+        scenes: [
+          { labelTrad: '第 1 幕：生詞與標準發音', labelSimp: '第 1 幕：生词与标准发音', captionTrad: `${word} — 標準讀音示範`, captionSimp: `${word} — 标准读音示范` },
+          { labelTrad: '第 2 幕：情境畫面演示', labelSimp: '第 2 幕：情境画面演示', captionTrad: `觀察「${word}」在真實生活裡的畫面`, captionSimp: `观察「${word}」在真实生活里的画面` },
+          { labelTrad: '第 3 幕：詞義拆解聯想', labelSimp: '第 3 幕：词义拆解联想', captionTrad: `拆解「${chars.join(' ＋ ')}」理解核心詞義`, captionSimp: `拆解「${chars.join(' ＋ ')}」理解核心词义` },
+          { labelTrad: '第 4 幕：實境例句跟讀', labelSimp: '第 4 幕：实境例句跟读', captionTrad: `今天的華語課我們學會了「${word}」！`, captionSimp: `今天的汉语课我们学会了「${word}」！` }
+        ],
+        ccq: {
+          qTrad: `老師提問：學習生詞「${word}」時，哪一種方式最能幫助記憶它的詞義？`,
+          qSimp: `老师提问：学习生词「${word}」时，哪一种方式最能帮助记忆它的词义？`,
+          options: [
+            { textTrad: `A. 結合視覺情境畫面、字形線索與真實例句一起記憶`, textSimp: `A. 结合视觉情境画面、字形线索与真实例句一起记忆`, correct: true },
+            { textTrad: 'B. 只看一遍拼寫，不聽發音也不看任何情境', textSimp: 'B. 只看一遍拼写，不听发音也不看任何情境', correct: false }
+          ],
+          explainTrad: `答對了！視覺畫面＋聲音＋情境例句的多感官聯結，是記憶生詞最有效的方法。`,
+          explainSimp: `答对了！视觉画面＋声音＋情境例句的多感官联结，是记忆生词最有效的方法。`
+        }
+      };
+
+      return data;
+    }
+
+    // =========================================================================
+    // 4. GEMINI API INTEGRATION (LEXICAL JSON + AI ILLUSTRATION GENERATION)
+    // =========================================================================
+    async function fetchLexicalDataFromGemini(word) {
+      const systemPrompt = `You are a professional TCSOL (Teaching Chinese to Speakers of Other Languages) vocabulary specialist.
+Focus STRICTLY on lexical vocabulary words (nouns, verbs, adjectives, idioms). NEVER treat the input as a grammar pattern or discuss grammar rules.
+Given the Mandarin vocabulary word "${word}", return a structured JSON object with:
+- trad, simp, pinyin (with tone marks), zhuyin (Bopomofo), posTrad (e.g. 名詞 (N.), 動詞 (V.), 形容詞 (Adj.), 四字成語), posSimp, en (concise English gloss)
+- imagePrompt: a detailed, vivid English visual prompt describing a clean, warm editorial storybook illustration depicting the exact meaning of "${word}" in a real-life scene with NO text inside the image.
+- mnemonicTrad, mnemonicSimp: character etymology, radical cue, or visual association mnemonic (strictly vocabulary meaning, no grammar).
+- collocationsTrad, collocationsSimp: array of 4-5 common word collocations.
+- synonymsTrad, synonymsSimp: brief string listing synonyms/antonyms.
+- levels: novice, elementary, intermediate, advanced (each with defTrad, defSimp, and example: {trad, simp, pinyin, zhuyin, en}).
+- scenes: array of 4 short video storyboard scenes (labelTrad, labelSimp, captionTrad, captionSimp).
+- ccq: { qTrad, qSimp, options: [{textTrad, textSimp, correct}], explainTrad, explainSimp }.`;
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const levelSchema = {
+        type: "OBJECT",
+        properties: {
+          defTrad: { type: "STRING" },
+          defSimp: { type: "STRING" },
+          example: {
+            type: "OBJECT",
+            properties: {
+              trad: { type: "STRING" },
+              simp: { type: "STRING" },
+              pinyin: { type: "STRING" },
+              zhuyin: { type: "STRING" },
+              en: { type: "STRING" }
+            },
+            required: ["trad", "simp", "pinyin", "zhuyin", "en"]
+          }
+        },
+        required: ["defTrad", "defSimp", "example"]
+      };
+
+      const payload = {
+        contents: [{ parts: [{ text: `Analyze the Mandarin vocabulary word: "${word}"` }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              trad: { type: "STRING" },
+              simp: { type: "STRING" },
+              pinyin: { type: "STRING" },
+              zhuyin: { type: "STRING" },
+              posTrad: { type: "STRING" },
+              posSimp: { type: "STRING" },
+              en: { type: "STRING" },
+              imagePrompt: { type: "STRING" },
+              mnemonicTrad: { type: "STRING" },
+              mnemonicSimp: { type: "STRING" },
+              collocationsTrad: { type: "ARRAY", items: { type: "STRING" } },
+              collocationsSimp: { type: "ARRAY", items: { type: "STRING" } },
+              synonymsTrad: { type: "STRING" },
+              synonymsSimp: { type: "STRING" },
+              levels: {
+                type: "OBJECT",
+                properties: {
+                  novice: levelSchema,
+                  elementary: levelSchema,
+                  intermediate: levelSchema,
+                  advanced: levelSchema
+                },
+                required: ["novice", "elementary", "intermediate", "advanced"]
+              },
+              scenes: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    labelTrad: { type: "STRING" },
+                    labelSimp: { type: "STRING" },
+                    captionTrad: { type: "STRING" },
+                    captionSimp: { type: "STRING" }
+                  },
+                  required: ["labelTrad", "labelSimp", "captionTrad", "captionSimp"]
+                }
+              },
+              ccq: {
+                type: "OBJECT",
+                properties: {
+                  qTrad: { type: "STRING" },
+                  qSimp: { type: "STRING" },
+                  options: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        textTrad: { type: "STRING" },
+                        textSimp: { type: "STRING" },
+                        correct: { type: "BOOLEAN" }
+                      },
+                      required: ["textTrad", "textSimp", "correct"]
+                    }
+                  },
+                  explainTrad: { type: "STRING" },
+                  explainSimp: { type: "STRING" }
+                },
+                required: ["qTrad", "qSimp", "options", "explainTrad", "explainSimp"]
+              }
+            },
+            required: ["trad", "simp", "pinyin", "zhuyin", "posTrad", "posSimp", "en", "imagePrompt", "mnemonicTrad", "mnemonicSimp", "collocationsTrad", "collocationsSimp", "synonymsTrad", "synonymsSimp", "levels", "scenes", "ccq"]
+          }
+        }
+      };
+
+      const res = await fetchWithRetry(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error('No lexical JSON returned');
+      return JSON.parse(rawText);
+    }
+
+    async function fetchIllustrationFromGeminiImage(promptText) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{
+          role: 'user',
+          parts: [{ text: `${promptText}. Style: warm editorial children's storybook & educational flashcard illustration, rich colors, clear focal subject, clean background, NO text, NO letters, NO Chinese characters inside the artwork.` }]
+        }],
+        generationConfig: {
+          responseModalities: ['IMAGE'],
+          imageConfig: { aspectRatio: "16:9" }
+        }
+      };
+
+      const res = await fetchWithRetry(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+      const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+      if (!part) throw new Error('No image inlineData returned');
+      return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+    }
+
+    async function fetchWithRetry(url, options, maxRetries = 2) {
+      let delay = 800;
+      for (let i = 0; i <= maxRetries; i++) {
+        try {
+          const response = await fetch(url, options);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response;
+        } catch (err) {
+          if (i === maxRetries) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. MAIN GENERATION FLOW
+    // =========================================================================
+    async function generateVocabMedia() {
+      const inputEl = document.getElementById('vocab-input');
+      const rawWord = inputEl.value.trim();
+      if (!rawWord) {
+        showToast('請輸入一個華語生詞（例如：傘、游泳、害羞）', 'error');
+        return;
+      }
+
+      // Check history cache first
+      const cached = state.history.find(item => item.trad === rawWord || item.simp === rawWord);
+      if (cached) {
+        applyVocabToStudio(cached);
+        showToast(`已載入生詞「${rawWord}」的圖片與教學影片`);
+        return;
+      }
+
+      const overlay = document.getElementById('media-loading-overlay');
+      overlay.classList.remove('hidden');
+
+      let vocabObj = VOCAB_BANK[rawWord] ? { ...VOCAB_BANK[rawWord] } : null;
+
+      try {
+        if (!vocabObj) {
+          vocabObj = await fetchLexicalDataFromGemini(rawWord);
+          vocabObj.visualTheme = createProceduralVocabData(rawWord).visualTheme;
+        }
+      } catch (err) {
+        vocabObj = createProceduralVocabData(rawWord);
+      }
+
+      // Attempt to generate a real AI illustration via gemini-3.1-flash-image
+      const imgPrompt = vocabObj.imagePrompt || `A vivid, culturally authentic educational illustration clearly depicting the meaning of the Mandarin word "${vocabObj.trad}" (${vocabObj.en})`;
+      try {
+        const dataUrl = await fetchIllustrationFromGeminiImage(imgPrompt);
+        vocabObj._aiImageUrl = dataUrl;
+      } catch (imgErr) {
+        vocabObj._aiImageUrl = null;
+      }
+
+      overlay.classList.add('hidden');
+      addToHistory(vocabObj);
+      applyVocabToStudio(vocabObj);
+      showToast(`已為生詞「${getText(vocabObj.trad, vocabObj.simp)}」生成示意圖片與教學影片！`);
+    }
+
+    async function regenerateAIImageOnly() {
+      if (!state.currentVocab) return;
+      const overlay = document.getElementById('media-loading-overlay');
+      overlay.classList.remove('hidden');
+      const v = state.currentVocab;
+      const prompt = v.imagePrompt || `A warm, expressive educational storybook illustration showing "${v.trad}" (${v.en}), clear visual focus, no text`;
+      try {
+        const dataUrl = await fetchIllustrationFromGeminiImage(prompt);
+        v._aiImageUrl = dataUrl;
+        loadAIImageElement(dataUrl);
+        showToast('已重新繪製 AI 生詞示意圖片！');
+      } catch (e) {
+        renderStudioIllustrationCanvas(0.5);
+        showToast('已使用工作室向量引擎重繪示意圖');
+      } finally {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function quickSelectVocab(word, level) {
+      document.getElementById('vocab-input').value = word;
+      if (level) state.level = level;
+      generateVocabMedia();
+    }
+
+    function addToHistory(vocabObj) {
+      const idx = state.history.findIndex(v => v.trad === vocabObj.trad);
+      if (idx !== -1) state.history.splice(idx, 1);
+      state.history.unshift(vocabObj);
+      if (state.history.length > 10) state.history.pop();
+    }
+
+    function applyVocabToStudio(vocabObj) {
+      state.currentVocab = vocabObj;
+      state.aiImageObj = null;
+      state.aiImageDataUrl = vocabObj._aiImageUrl || null;
+      state.videoProgress = 0;
+      state.lastSpokenScene = -1;
+
+      if (state.aiImageDataUrl) {
+        loadAIImageElement(state.aiImageDataUrl);
+      } else {
+        document.getElementById('vocab-ai-image').classList.add('hidden');
+        document.getElementById('vocab-image-canvas').classList.remove('hidden');
+        renderStudioIllustrationCanvas(0.5);
+      }
+
+      renderAllUI();
+      startVideoLoop();
+    }
+
+    function loadAIImageElement(dataUrl) {
+      const imgEl = document.getElementById('vocab-ai-image');
+      const canvasEl = document.getElementById('vocab-image-canvas');
+      const img = new Image();
+      img.onload = () => {
+        state.aiImageObj = img;
+        imgEl.src = dataUrl;
+        imgEl.classList.remove('hidden');
+        canvasEl.classList.add('hidden');
+      };
+      img.src = dataUrl;
+    }
+
+    // =========================================================================
+    // 6. HIGH-DETAIL HTML5 CANVAS STUDIO ILLUSTRATOR (IMAGE & VIDEO SCENES)
+    // =========================================================================
+    function drawSceneArtworkOnContext(ctx, w, h, vocab, animPhase) {
+      const theme = vocab.visualTheme || 'card';
+
+      // Warm paper-sky backdrop gradient
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+      bgGrad.addColorStop(0, '#F4EFE4');
+      bgGrad.addColorStop(1, '#E6DEC8');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Decorative subtle framing ring
+      ctx.save();
+      ctx.strokeStyle = 'rgba(201, 74, 56, 0.16)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.48, 250, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      const bob = Math.sin(animPhase * Math.PI * 2) * 10;
+
+      if (theme === 'umbrella') {
+        // Soft rainy sky & puddles
+        ctx.fillStyle = '#DCE6EC';
+        ctx.fillRect(0, 0, w, h * 0.72);
+        ctx.fillStyle = '#C7D5DF';
+        ctx.fillRect(0, h * 0.72, w, h * 0.28);
+
+        // Animated falling raindrops
+        ctx.strokeStyle = '#5B8FB9';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 28; i++) {
+          const rx = ((i * 97) % (w - 80)) + 40;
+          const ry = ((i * 53 + animPhase * 420) % (h * 0.68));
+          // Keep rain above canopy
+          if (Math.hypot(rx - w * 0.52, ry - h * 0.42) > 165 || ry < h * 0.25) {
+            ctx.beginPath();
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - 6, ry + 18);
+            ctx.stroke();
+          }
+        }
+
+        // Vivid Cinnabar Red Umbrella
+        const cx = w * 0.52;
+        const cy = h * 0.44 + bob * 0.6;
+
+        // Handle
+        ctx.strokeStyle = '#6E472B';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 115);
+        ctx.lineTo(cx, cy + 125);
+        ctx.arc(cx - 22, cy + 125, 22, 0, Math.PI, false);
+        ctx.stroke();
+
+        // Canopy
+        ctx.fillStyle = '#C94A38';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 165, Math.PI, 0, false);
+        ctx.quadraticCurveTo(cx + 110, cy - 22, cx + 55, cy);
+        ctx.quadraticCurveTo(cx, cy - 22, cx - 55, cy);
+        ctx.quadraticCurveTo(cx - 110, cy - 22, cx - 165, cy);
+        ctx.fill();
+
+        // Canopy ribs highlight
+        ctx.strokeStyle = '#F7B2A6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 165);
+        ctx.quadraticCurveTo(cx - 65, cy - 90, cx - 55, cy);
+        ctx.moveTo(cx, cy - 165);
+        ctx.quadraticCurveTo(cx + 65, cy - 90, cx + 55, cy);
+        ctx.stroke();
+
+      } else if (theme === 'swim' || theme === 'drink_water') {
+        // Turquoise swimming pool water
+        const waterGrad = ctx.createLinearGradient(0, h * 0.25, 0, h);
+        waterGrad.addColorStop(0, '#5BC0BE');
+        waterGrad.addColorStop(1, '#1C7293');
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, h * 0.3, w, h * 0.7);
+
+        // Animated water ripples
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 4;
+        for (let row = 0; row < 4; row++) {
+          const yBase = h * 0.42 + row * 72;
+          ctx.beginPath();
+          for (let x = 60; x <= w - 60; x += 20) {
+            const wy = yBase + Math.sin((x * 0.025) + animPhase * Math.PI * 2 + row) * 8;
+            if (x === 60) ctx.moveTo(x, wy);
+            else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+        }
+
+        // Swimmer figure with swimming cap & goggles
+        const sx = w * 0.45 + Math.sin(animPhase * Math.PI * 2) * 35;
+        const sy = h * 0.48 + bob * 0.5;
+        // Head
+        ctx.fillStyle = '#F7C59F';
+        ctx.beginPath();
+        ctx.arc(sx + 55, sy - 10, 34, 0, Math.PI * 2);
+        ctx.fill();
+        // Swim cap
+        ctx.fillStyle = '#C94A38';
+        ctx.beginPath();
+        ctx.arc(sx + 55, sy - 14, 34, Math.PI, 0, false);
+        ctx.fill();
+        // Goggles
+        ctx.fillStyle = '#1D232A';
+        ctx.fillRect(sx + 62, sy - 14, 24, 11);
+        // Reaching arm
+        ctx.strokeStyle = '#F7C59F';
+        ctx.lineWidth = 16;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy + 5);
+        ctx.quadraticCurveTo(sx + 55, sy - 58 + bob, sx + 125, sy - 12);
+        ctx.stroke();
+
+      } else if (theme === 'shy' || theme === 'emotion') {
+        // Warm rosy pastel halo
+        ctx.fillStyle = '#FCECE9';
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.46, 175, 0, Math.PI * 2);
+        ctx.fill();
+
+        const cx = w * 0.5;
+        const cy = h * 0.47 + bob * 0.4;
+
+        // Character Face
+        ctx.fillStyle = '#FFE0C8';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 105, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hair
+        ctx.fillStyle = '#2E3640';
+        ctx.beginPath();
+        ctx.arc(cx, cy - 15, 108, Math.PI * 0.95, Math.PI * 2.05, false);
+        ctx.fill();
+
+        // Rosy blushing cheeks (pulsing!)
+        const blushAlpha = 0.45 + Math.abs(Math.sin(animPhase * Math.PI * 2)) * 0.35;
+        ctx.fillStyle = `rgba(201, 74, 56, ${blushAlpha})`;
+        ctx.beginPath();
+        ctx.ellipse(cx - 52, cy + 20, 24, 14, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 52, cy + 20, 24, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Shy downcast curved eyes & gentle smile
+        ctx.strokeStyle = '#1D232A';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx - 38, cy + 2, 14, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx + 38, cy + 2, 14, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy + 36, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+
+      } else if (theme === 'snake') {
+        // Parchment scroll painting canvas
+        ctx.fillStyle = '#FFFDF9';
+        ctx.strokeStyle = '#C28B32';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.roundRect(w * 0.2, h * 0.18, w * 0.6, h * 0.58, 24);
+        ctx.fill();
+        ctx.stroke();
+
+        // Winding Jade Green Snake Body
+        ctx.strokeStyle = '#256D5B';
+        ctx.lineWidth = 26;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.3, h * 0.52);
+        ctx.bezierCurveTo(w * 0.38, h * 0.3, w * 0.48, h * 0.66, w * 0.56, h * 0.44);
+        ctx.bezierCurveTo(w * 0.62, h * 0.32, w * 0.68, h * 0.45, w * 0.72, h * 0.46);
+        ctx.stroke();
+
+        // Snake Head & Red Forked Tongue
+        ctx.fillStyle = '#256D5B';
+        ctx.beginPath();
+        ctx.ellipse(w * 0.73, h * 0.46, 22, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#C94A38';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.75, h * 0.46);
+        ctx.lineTo(w * 0.78, h * 0.43);
+        ctx.moveTo(w * 0.75, h * 0.46);
+        ctx.lineTo(w * 0.78, h * 0.49);
+        ctx.stroke();
+
+        // Superfluous Red Feet ("添足") highlighted with dashed warning circles
+        const footPositions = [w * 0.42, w * 0.55];
+        footPositions.forEach(fx => {
+          ctx.strokeStyle = '#C94A38';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(fx, h * 0.54);
+          ctx.lineTo(fx - 10, h * 0.65);
+          ctx.lineTo(fx - 22, h * 0.65);
+          ctx.moveTo(fx - 10, h * 0.65);
+          ctx.lineTo(fx + 2, h * 0.67);
+          ctx.stroke();
+
+          ctx.setLineDash([6, 4]);
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(fx - 8, h * 0.62, 26, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+      } else {
+        // Clean Editorial Vocabulary Centerpiece Card for any arbitrary word
+        const cardW = 460;
+        const cardH = 260;
+        const cx = (w - cardW) / 2;
+        const cy = (h - cardH) / 2 - 20 + bob * 0.4;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.shadowColor = 'rgba(29, 35, 42, 0.12)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 10;
+        ctx.beginPath();
+        ctx.roundRect(cx, cy, cardW, cardH, 28);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+
+        ctx.strokeStyle = '#C94A38';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Tianzige grid guides inside card
+        ctx.strokeStyle = '#ECE6D8';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(cx + 24, cy + cardH / 2);
+        ctx.lineTo(cx + cardW - 24, cy + cardH / 2);
+        ctx.moveTo(cx + cardW / 2, cy + 24);
+        ctx.lineTo(cx + cardW / 2, cy + cardH - 24);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const wordText = getText(vocab.trad, vocab.simp);
+        const fontSize = wordText.length <= 2 ? 116 : wordText.length <= 4 ? 82 : 56;
+        ctx.fillStyle = '#1D232A';
+        ctx.font = `bold ${fontSize}px "Noto Serif TC", serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(wordText, w / 2, cy + cardH / 2 + 6);
+      }
+    }
+
+    function renderStudioIllustrationCanvas(phase = 0.5) {
+      const canvas = document.getElementById('vocab-image-canvas');
+      if (!canvas || !state.currentVocab) return;
+      const ctx = canvas.getContext('2d');
+      drawSceneArtworkOnContext(ctx, canvas.width, canvas.height, state.currentVocab, phase);
+    }
+
+    // =========================================================================
+    // 7. MULTI-SCENE VOCABULARY VIDEO RENDERER & REAL .WEBM FILE EXPORTER
+    // =========================================================================
+    function renderVideoFrameCanvas() {
+      const canvas = document.getElementById('vocab-video-canvas');
+      if (!canvas || !state.currentVocab) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const v = state.currentVocab;
+
+      const totalScenes = 4;
+      const rawScene = Math.min(totalScenes - 1, Math.floor(state.videoProgress * totalScenes));
+      const sceneLocalProgress = (state.videoProgress * totalScenes) - rawScene;
+
+      // Trigger synchronized Mandarin TTS when entering a new scene during playback
+      if (state.videoPlaying && state.videoVoiceEnabled && rawScene !== state.lastSpokenScene && !state.isRecording) {
+        state.lastSpokenScene = rawScene;
+        triggerSceneSpeech(rawScene);
+      }
+
+      // Draw background artwork (either AI image with gentle Ken Burns zoom or Canvas Studio Art)
+      if (state.aiImageObj) {
+        ctx.fillStyle = '#1D232A';
+        ctx.fillRect(0, 0, w, h);
+        const scale = 1.0 + Math.sin(state.videoProgress * Math.PI) * 0.08;
+        const dw = w * scale;
+        const dh = h * scale;
+        ctx.drawImage(state.aiImageObj, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      } else {
+        drawSceneArtworkOnContext(ctx, w, h, v, state.videoProgress * 3);
+      }
+
+      // Scene-specific pedagogical overlays
+      const wordText = getText(v.trad, v.simp);
+      const posText = getText(v.posTrad, v.posSimp);
+      const lvlData = v.levels[state.level] || v.levels.elementary;
+      const scenes = v.scenes || [];
+      const sceneInfo = scenes[rawScene] || { labelTrad: `第 ${rawScene + 1} 幕`, captionTrad: wordText };
+
+      // Top-left Scene Pill
+      ctx.fillStyle = 'rgba(29, 35, 42, 0.82)';
+      ctx.beginPath();
+      ctx.roundRect(36, 32, 330, 46, 23);
+      ctx.fill();
+      ctx.fillStyle = '#FCFBF8';
+      ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(getText(sceneInfo.labelTrad, sceneInfo.labelSimp), 60, 55);
+
+      // Top-right POS Tag
+      ctx.fillStyle = '#C94A38';
+      ctx.beginPath();
+      ctx.roundRect(w - 190, 32, 154, 46, 23);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(posText, w - 113, 55);
+
+      // Center Spotlight Card depending on Scene
+      if (rawScene === 0) {
+        // Scene 1: Vocabulary Word + Phonetics + English Gloss Hero Card
+        ctx.fillStyle = 'rgba(252, 251, 248, 0.94)';
+        ctx.beginPath();
+        ctx.roundRect(w * 0.22, h * 0.22, w * 0.56, h * 0.44, 28);
+        ctx.fill();
+        ctx.strokeStyle = '#C94A38';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#1D232A';
+        ctx.font = `bold ${wordText.length <= 2 ? 112 : 76}px "Noto Serif TC", serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(wordText, w / 2, h * 0.41);
+
+        if (state.phonetic !== 'none') {
+          const phonStr = state.phonetic === 'pinyin' ? v.pinyin : state.phonetic === 'zhuyin' ? v.zhuyin : `${v.pinyin}  ｜  ${v.zhuyin}`;
+          ctx.fillStyle = '#256D5B';
+          ctx.font = 'bold 28px "Noto Sans TC", sans-serif';
+          ctx.fillText(phonStr, w / 2, h * 0.53);
+        }
+
+        ctx.fillStyle = '#576270';
+        ctx.font = 'italic 22px Inter, sans-serif';
+        ctx.fillText(v.en, w / 2, h * 0.60);
+      } else if (rawScene === 2) {
+        // Scene 3: Lexical Mnemonic & Collocations Card
+        ctx.fillStyle = 'rgba(252, 251, 248, 0.94)';
+        ctx.beginPath();
+        ctx.roundRect(w * 0.14, h * 0.24, w * 0.72, h * 0.42, 24);
+        ctx.fill();
+        ctx.strokeStyle = '#256D5B';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#256D5B';
+        ctx.font = 'bold 24px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`【生詞記憶理據】${wordText}`, w / 2, h * 0.33);
+
+        const mnemonic = getText(v.mnemonicTrad, v.mnemonicSimp);
+        wrapCanvasText(ctx, mnemonic, w / 2, h * 0.43, w * 0.64, 34, '#1D232A', '23px "Noto Sans TC", sans-serif');
+      } else if (rawScene === 3) {
+        // Scene 4: Contextual Example Sentence Card
+        ctx.fillStyle = 'rgba(252, 251, 248, 0.95)';
+        ctx.beginPath();
+        ctx.roundRect(w * 0.12, h * 0.26, w * 0.76, h * 0.38, 24);
+        ctx.fill();
+        ctx.strokeStyle = '#C28B32';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        const exZh = getText(lvlData.example.trad, lvlData.example.simp);
+        wrapCanvasText(ctx, exZh, w / 2, h * 0.39, w * 0.68, 40, '#1D232A', 'bold 30px "Noto Sans TC", sans-serif');
+
+        if (state.phonetic !== 'none') {
+          ctx.fillStyle = '#256D5B';
+          ctx.font = '20px "Noto Sans TC", sans-serif';
+          ctx.fillText(lvlData.example.pinyin, w / 2, h * 0.54);
+        }
+      }
+
+      // Bottom Subtitle Bar (Always visible across all 4 scenes)
+      ctx.fillStyle = 'rgba(29, 35, 42, 0.90)';
+      ctx.fillRect(0, h - 96, w, 96);
+
+      // Progress bar line at top of subtitle bar
+      ctx.fillStyle = '#C94A38';
+      ctx.fillRect(0, h - 96, w * state.videoProgress, 6);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 28px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(getText(sceneInfo.captionTrad, sceneInfo.captionSimp), w / 2, h - 46);
+
+      // Update UI Scrubber & Scene Highlight Buttons
+      updateVideoPlayerControlsUI(rawScene);
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, color, font) {
+      ctx.fillStyle = color;
+      ctx.font = font;
+      ctx.textAlign = 'center';
+      const chars = Array.from(text);
+      let line = '';
+      let currY = y;
+      for (let i = 0; i < chars.length; i++) {
+        const testLine = line + chars[i];
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line, x, currY);
+          line = chars[i];
+          currY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line, x, currY);
+    }
+
+    function startVideoLoop() {
+      cancelAnimationFrame(state.animFrameId);
+      state.lastFrameTimestamp = performance.now();
+
+      function tick(now) {
+        const dt = (now - state.lastFrameTimestamp) / 1000;
+        state.lastFrameTimestamp = now;
+
+        if (state.videoPlaying && state.mediaTab === 'video') {
+          state.videoProgress += (dt * state.videoSpeed) / state.videoDurationSec;
+          if (state.videoProgress >= 1.0) {
+            if (state.isRecording) {
+              state.videoProgress = 1.0;
+              renderVideoFrameCanvas();
+              return;
+            }
+            state.videoProgress = 0;
+            state.lastSpokenScene = -1;
+          }
+          renderVideoFrameCanvas();
+        }
+        state.animFrameId = requestAnimationFrame(tick);
+      }
+      state.animFrameId = requestAnimationFrame(tick);
+    }
+
+    function updateVideoPlayerControlsUI(activeSceneIdx) {
+      const slider = document.getElementById('video-timeline-slider');
+      if (slider) slider.value = Math.round(state.videoProgress * 1000);
+
+      const currSec = Math.floor(state.videoProgress * state.videoDurationSec);
+      const totalSec = state.videoDurationSec;
+      document.getElementById('video-time-current').textContent = `00:${String(currSec).padStart(2, '0')}`;
+      document.getElementById('video-time-total').textContent = `00:${String(totalSec).padStart(2, '0')}`;
+
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById(`scene-btn-${i}`);
+        if (!btn) continue;
+        btn.className = i === activeSceneIdx
+          ? 'py-1.5 px-2 rounded-lg bg-cinnabar-500 text-white font-bold truncate transition-all cursor-pointer'
+          : 'py-1.5 px-2 rounded-lg bg-white/10 text-slateink-400 hover:text-white font-semibold truncate transition-all cursor-pointer';
+      }
+    }
+
+    function triggerSceneSpeech(sceneIdx) {
+      if (!state.currentVocab || !('speechSynthesis' in window)) return;
+      const v = state.currentVocab;
+      const lvlData = v.levels[state.level] || v.levels.elementary;
+      let textToSpeak = '';
+      if (sceneIdx === 0 || sceneIdx === 1) {
+        textToSpeak = getText(v.trad, v.simp);
+      } else if (sceneIdx === 3) {
+        textToSpeak = getText(lvlData.example.trad, lvlData.example.simp);
+      }
+      if (textToSpeak) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(textToSpeak);
+        u.lang = state.script === 'trad' ? 'zh-TW' : 'zh-CN';
+        u.rate = state.videoSpeed * 0.92;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function toggleVideoPlay() {
+      state.videoPlaying = !state.videoPlaying;
+      document.getElementById('icon-video-play').className = state.videoPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+      document.getElementById('label-video-play').textContent = state.videoPlaying ? '暫停' : '播放';
+    }
+
+    function restartVideo() {
+      state.videoProgress = 0;
+      state.lastSpokenScene = -1;
+      state.videoPlaying = true;
+      document.getElementById('icon-video-play').className = 'fa-solid fa-pause';
+      document.getElementById('label-video-play').textContent = '暫停';
+      renderVideoFrameCanvas();
+    }
+
+    function scrubVideo(val) {
+      state.videoProgress = Math.min(0.999, Math.max(0, Number(val) / 1000));
+      state.lastSpokenScene = -1;
+      renderVideoFrameCanvas();
+    }
+
+    function jumpVideoScene(sceneIdx) {
+      state.videoProgress = (sceneIdx * 0.25) + 0.01;
+      state.lastSpokenScene = -1;
+      renderVideoFrameCanvas();
+    }
+
+    function setVideoSpeed(val) {
+      state.videoSpeed = parseFloat(val) || 1.0;
+    }
+
+    function toggleVideoVoiceover() {
+      state.videoVoiceEnabled = !state.videoVoiceEnabled;
+      const btn = document.getElementById('btn-video-voice');
+      const icon = document.getElementById('icon-video-voice');
+      if (state.videoVoiceEnabled) {
+        btn.className = 'px-2.5 py-2 rounded-xl bg-jade-600 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer';
+        icon.className = 'fa-solid fa-volume-high';
+      } else {
+        window.speechSynthesis.cancel();
+        btn.className = 'px-2.5 py-2 rounded-xl bg-white/10 text-slateink-400 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer';
+        icon.className = 'fa-solid fa-volume-xmark';
+      }
+    }
+
+    // Real HTML5 Canvas -> MediaRecorder Video Export (.webm / .mp4)
+    async function exportVideoFile() {
+      if (state.isRecording) return;
+      const canvas = document.getElementById('vocab-video-canvas');
+      if (!canvas || typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+        showToast('您的瀏覽器不支援直接錄製匯出影片，請改用 Chrome 或 Edge 瀏覽器', 'error');
+        return;
+      }
+
+      state.isRecording = true;
+      state.videoProgress = 0;
+      state.videoPlaying = true;
+      state.videoSpeed = 1.0;
+      document.getElementById('video-speed-select').value = '1';
+
+      const recIndicator = document.getElementById('recording-indicator');
+      const recText = document.getElementById('recording-progress-text');
+      const exportBtn = document.getElementById('btn-export-video');
+      recIndicator.classList.remove('hidden');
+      exportBtn.disabled = true;
+      exportBtn.classList.add('opacity-60');
+
+      const stream = canvas.captureStream(30);
+      const mimeTypes = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+      const chosenMime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      const recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+      const chunks = [];
+
+      recorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+
+      recorder.onstop = () => {
+        const ext = chosenMime.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(chunks, { type: chosenMime || 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `詞境工坊_生詞教學影片_${getText(state.currentVocab.trad, state.currentVocab.simp)}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        state.isRecording = false;
+        state.videoProgress = 0;
+        recIndicator.classList.add('hidden');
+        exportBtn.disabled = false;
+        exportBtn.classList.remove('opacity-60');
+        showToast(`生詞教學影片 (.${ext}) 已匯出下載完成！`);
+      };
+
+      recorder.start();
+
+      // Update progress UI while recording the 12s animation
+      const progressPoller = setInterval(() => {
+        const pct = Math.min(100, Math.round(state.videoProgress * 100));
+        recText.textContent = `正在錄製高清教學影片... ${pct}%`;
+        if (state.videoProgress >= 1.0) {
+          clearInterval(progressPoller);
+          if (recorder.state === 'recording') recorder.stop();
+        }
+      }, 200);
+    }
+
+    // =========================================================================
+    // 8. PNG IMAGE DOWNLOAD (COMPOSITING ARTWORK + FLASHCARD OVERLAY)
+    // =========================================================================
+    function downloadVocabPNG() {
+      if (!state.currentVocab) return;
+      const v = state.currentVocab;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = 1280;
+      outCanvas.height = 720;
+      const ctx = outCanvas.getContext('2d');
+
+      if (state.aiImageObj) {
+        ctx.drawImage(state.aiImageObj, 0, 0, 1280, 720);
+      } else {
+        drawSceneArtworkOnContext(ctx, 1280, 720, v, 0.5);
+      }
+
+      if (state.showImageOverlay) {
+        const lvlData = v.levels[state.level] || v.levels.elementary;
+        const wordText = getText(v.trad, v.simp);
+        const posText = getText(v.posTrad, v.posSimp);
+        const defText = getText(lvlData.defTrad, lvlData.defSimp);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        ctx.beginPath();
+        ctx.roundRect(40, 500, 620, 180, 24);
+        ctx.fill();
+        ctx.strokeStyle = '#DDD4C0';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = '#1D232A';
+        ctx.font = 'bold 54px "Noto Serif TC", serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(wordText, 68, 522);
+
+        if (state.phonetic !== 'none') {
+          const phonStr = state.phonetic === 'pinyin' ? v.pinyin : state.phonetic === 'zhuyin' ? v.zhuyin : `${v.pinyin} ｜ ${v.zhuyin}`;
+          ctx.fillStyle = '#256D5B';
+          ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+          ctx.fillText(phonStr, 68, 588);
+        }
+
+        ctx.fillStyle = '#576270';
+        ctx.font = '20px "Noto Sans TC", sans-serif';
+        ctx.fillText(defText.slice(0, 26) + (defText.length > 26 ? '...' : ''), 68, 626);
+      }
+
+      const dataUrl = outCanvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `詞境工坊_生詞示意圖_${getText(v.trad, v.simp)}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('已下載高解析生詞示意圖片 (PNG)！');
+    }
+
+    // =========================================================================
+    // 9. UI RENDERING & STATE HELPERS
+    // =========================================================================
+    function getText(trad, simp) {
+      return state.script === 'trad' ? trad : simp;
+    }
+
+    function showToast(msg, type = 'success') {
+      const banner = document.getElementById('toast-banner');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      icon.className = type === 'error'
+        ? 'fa-solid fa-circle-exclamation text-cinnabar-500 text-base'
+        : 'fa-solid fa-circle-check text-jade-500 text-base';
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 3400);
+    }
+
+    function renderAllUI() {
+      const v = state.currentVocab;
+      if (!v) return;
+
+      // Global toggles styling
+      document.getElementById('btn-script-trad').className = state.script === 'trad'
+        ? 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-slateink-900 text-white cursor-pointer'
+        : 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slateink-600 hover:text-slateink-900 cursor-pointer';
+      document.getElementById('btn-script-simp').className = state.script === 'simp'
+        ? 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all bg-slateink-900 text-white cursor-pointer'
+        : 'px-2.5 py-1 rounded-lg text-xs font-bold transition-all text-slateink-600 hover:text-slateink-900 cursor-pointer';
+
+      ['both', 'pinyin', 'zhuyin', 'none'].forEach(m => {
+        document.getElementById(`btn-phon-${m}`).className = state.phonetic === m
+          ? 'px-2 py-1 rounded-lg text-xs font-bold transition-all bg-jade-600 text-white cursor-pointer'
+          : 'px-2 py-1 rounded-lg text-xs font-bold transition-all text-slateink-600 hover:text-slateink-900 cursor-pointer';
+      });
+
+      // Media tabs styling
+      const isImg = state.mediaTab === 'image';
+      document.getElementById('tab-media-image').className = isImg
+        ? 'px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-cinnabar-600 border-t-2 border-x border-t-cinnabar-500 border-x-paper-200 -mb-px transition-all flex items-center gap-2 cursor-pointer'
+        : 'px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold text-slateink-600 hover:text-slateink-900 border-transparent transition-all flex items-center gap-2 cursor-pointer';
+      document.getElementById('tab-media-video').className = !isImg
+        ? 'px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold bg-slateink-900 text-white border-t-2 border-x border-t-cinnabar-500 border-x-slateink-900 -mb-px transition-all flex items-center gap-2 cursor-pointer'
+        : 'px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold text-slateink-600 hover:text-slateink-900 border-transparent transition-all flex items-center gap-2 cursor-pointer';
+
+      document.getElementById('panel-image-stage').classList.toggle('hidden', !isImg);
+      document.getElementById('panel-video-stage').classList.toggle('hidden', isImg);
+
+      // Word Header & Image Flashcard Overlay
+      const wordText = getText(v.trad, v.simp);
+      const posText = getText(v.posTrad, v.posSimp);
+      document.getElementById('display-word').textContent = wordText;
+      document.getElementById('word-pos-badge').textContent = posText;
+      document.getElementById('display-en-gloss').textContent = v.en;
+
+      const phonContainer = document.getElementById('display-phonetics');
+      if (state.phonetic === 'none') {
+        phonContainer.innerHTML = `<span class="text-xs px-2 py-0.5 rounded bg-paper-200 text-slateink-600">已隱藏注音</span>`;
+      } else {
+        let pHtml = '';
+        if (state.phonetic === 'both' || state.phonetic === 'pinyin') {
+          pHtml += `<span class="px-2 py-0.5 rounded bg-jade-100 text-jade-600">${v.pinyin}</span>`;
+        }
+        if (state.phonetic === 'both' || state.phonetic === 'zhuyin') {
+          pHtml += `<span class="px-2 py-0.5 rounded bg-paper-200 text-slateink-800">${v.zhuyin}</span>`;
+        }
+        phonContainer.innerHTML = pHtml;
+      }
+
+      const lvlData = v.levels[state.level] || v.levels.elementary;
+      document.getElementById('overlay-word').textContent = wordText;
+      document.getElementById('overlay-pos').textContent = posText;
+      document.getElementById('overlay-phon').textContent = state.phonetic === 'none'
+        ? ''
+        : state.phonetic === 'pinyin' ? v.pinyin : state.phonetic === 'zhuyin' ? v.zhuyin : `${v.pinyin} ｜ ${v.zhuyin}`;
+      document.getElementById('overlay-meaning').textContent = getText(lvlData.defTrad, lvlData.defSimp);
+
+      // Level Buttons
+      document.querySelectorAll('.level-btn').forEach(btn => {
+        const l = btn.getAttribute('data-level');
+        btn.className = l === state.level
+          ? 'level-btn text-left p-2.5 rounded-xl border-2 border-cinnabar-500 bg-cinnabar-100/60 text-slateink-900 transition-all cursor-pointer'
+          : 'level-btn text-left p-2.5 rounded-xl border border-paper-300 bg-paper-50 hover:bg-paper-100 text-slateink-600 transition-all cursor-pointer';
+      });
+
+      const levelLabels = {
+        novice: '入門 Novice (A1)',
+        elementary: '初級 Elementary (A2)',
+        intermediate: '中級 Intermediate (B1-B2)',
+        advanced: '高級 Advanced (C1-C2)'
+      };
+      document.getElementById('current-level-tag').textContent = levelLabels[state.level];
+      document.getElementById('vocab-definition-text').textContent = getText(lvlData.defTrad, lvlData.defSimp);
+      document.getElementById('vocab-mnemonic-text').textContent = getText(v.mnemonicTrad, v.mnemonicSimp);
+
+      // Collocations & Synonyms
+      const colls = getText(v.collocationsTrad, v.collocationsSimp) || [];
+      document.getElementById('vocab-collocations').innerHTML = colls.map(c =>
+        `<span class="px-2 py-0.5 rounded-md bg-white border border-paper-300 text-xs font-semibold text-slateink-800">${c}</span>`
+      ).join('');
+      document.getElementById('vocab-synonyms').textContent = getText(v.synonymsTrad, v.synonymsSimp);
+
+      // Graded Example Sentence
+      let exSentence = getText(lvlData.example.trad, lvlData.example.simp);
+      if (exSentence.includes(wordText)) {
+        exSentence = exSentence.replaceAll(wordText, `<span class="px-1 py-0.5 rounded bg-cinnabar-100 text-cinnabar-600 font-bold border-b-2 border-cinnabar-500">${wordText}</span>`);
+      }
+      const exPhon = state.phonetic === 'none' ? ''
+        : state.phonetic === 'pinyin' ? lvlData.example.pinyin
+        : state.phonetic === 'zhuyin' ? lvlData.example.zhuyin
+        : `${lvlData.example.pinyin} ｜ ${lvlData.example.zhuyin}`;
+
+      document.getElementById('vocab-examples-list').innerHTML = `
+        <div class="bg-paper-50 rounded-xl p-3.5 border border-paper-200 flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-sm font-bold text-slateink-900 leading-relaxed">${exSentence}</div>
+            ${exPhon ? `<div class="text-xs text-jade-600 font-medium">${exPhon}</div>` : ''}
+            <div class="text-xs text-slateink-400 italic">${lvlData.example.en}</div>
+          </div>
+          <button onclick="speakSentence('${getText(lvlData.example.trad, lvlData.example.simp).replace(/'/g, "\\'")}')" class="p-2 rounded-lg bg-white hover:bg-jade-100 text-jade-600 border border-paper-300 shrink-0 cursor-pointer" title="朗讀例句">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </button>
+        </div>
+      `;
+
+      // CCQ
+      document.getElementById('ccq-question-text').textContent = getText(v.ccq.qTrad, v.ccq.qSimp);
+      document.getElementById('ccq-feedback-box').classList.add('hidden');
+      document.getElementById('ccq-options-list').innerHTML = v.ccq.options.map((opt, idx) => `
+        <button onclick="answerCCQ(${idx})" class="ccq-choice-btn w-full text-left p-3 rounded-xl bg-paper-50 hover:bg-paper-100 border border-paper-300 text-xs font-medium text-slateink-800 transition-all cursor-pointer">
+          ${getText(opt.textTrad, opt.textSimp)}
+        </button>
+      `).join('');
+
+      // History Pills
+      document.getElementById('vocab-history-pills').innerHTML = state.history.map(item => {
+        const label = getText(item.trad, item.simp);
+        const active = item.trad === v.trad;
+        return `
+          <button onclick="quickSelectVocab('${item.trad.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+            active ? 'bg-slateink-900 text-white border-slateink-900' : 'bg-paper-50 hover:bg-paper-100 text-slateink-800 border-paper-300'
+          }">
+            ${label}
+          </button>
+        `;
+      }).join('');
+
+      if (!state.aiImageObj) renderStudioIllustrationCanvas(0.5);
+      if (state.mediaTab === 'video') renderVideoFrameCanvas();
+    }
+
+    function switchMediaTab(tab) {
+      state.mediaTab = tab;
+      if (tab === 'video') {
+        state.videoProgress = 0;
+        state.lastSpokenScene = -1;
+        state.videoPlaying = true;
+        document.getElementById('icon-video-play').className = 'fa-solid fa-pause';
+        document.getElementById('label-video-play').textContent = '暫停';
+      } else {
+        window.speechSynthesis.cancel();
+      }
+      renderAllUI();
+    }
+
+    function toggleImageOverlay() {
+      state.showImageOverlay = document.getElementById('toggle-overlay-checkbox').checked;
+      document.getElementById('image-card-overlay').classList.toggle('hidden', !state.showImageOverlay);
+    }
+
+    function setScript(s) { state.script = s; renderAllUI(); }
+    function setPhonetic(p) { state.phonetic = p; renderAllUI(); }
+    function setLevel(l) { state.level = l; renderAllUI(); }
+
+    function answerCCQ(idx) {
+      const ccq = state.currentVocab.ccq;
+      const opt = ccq.options[idx];
+      const box = document.getElementById('ccq-feedback-box');
+      document.querySelectorAll('.ccq-choice-btn').forEach((b, i) => {
+        b.classList.remove('border-jade-600', 'bg-jade-100', 'border-cinnabar-500', 'bg-cinnabar-100');
+        if (i === idx) {
+          b.classList.add(opt.correct ? 'border-jade-600' : 'border-cinnabar-500');
+          b.classList.add(opt.correct ? 'bg-jade-100' : 'bg-cinnabar-100');
+        }
+      });
+      box.classList.remove('hidden', 'bg-jade-100', 'text-jade-600', 'border-jade-500', 'bg-cinnabar-100', 'text-cinnabar-600', 'border-cinnabar-500');
+      if (opt.correct) {
+        box.classList.add('bg-jade-100', 'text-jade-600', 'border-jade-500');
+        box.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>${getText(ccq.explainTrad, ccq.explainSimp)}`;
+      } else {
+        box.classList.add('bg-cinnabar-100', 'text-cinnabar-600', 'border-cinnabar-500');
+        box.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1"></i>再想一想！請觀察左方的生詞示意圖與詞義解釋。`;
+      }
+    }
+
+    function speakVocab(rate = 1.0) {
+      if (!state.currentVocab) return;
+      speakSentence(getText(state.currentVocab.trad, state.currentVocab.simp), rate);
+    }
+
+    function speakSentence(text, rate = 0.95) {
+      if (!('speechSynthesis' in window)) {
+        showToast('瀏覽器不支援語音合成', 'error');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = state.script === 'trad' ? 'zh-TW' : 'zh-CN';
+      u.rate = rate;
+      window.speechSynthesis.speak(u);
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    window.onload = function () {
+      const starter = { ...VOCAB_BANK['傘'] };
+      addToHistory(starter);
+      applyVocabToStudio(starter);
+    };
+  </script>
+</body>
+</html>
